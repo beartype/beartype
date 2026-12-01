@@ -380,6 +380,7 @@ def _coerce_hint_root_func_deduplicate(hint: Hint) -> Hint:
     # Note that hint deduplication reduces space consumption across the active
     # Python interpreter and is thus intrinsically valuable.
     if is_hint_cacheworthy(hint):
+    # if False:
         # print(f'Self-caching type hint {repr(hint)}...')
 
         #FIXME: [SPEED] Globalize the

@@ -654,23 +654,14 @@ def get_hint_pep_typeargs_packed(
     # either case, preserve this hint as is.
 
     # ....................{ PEP 585                        }....................
-    #FIXME: Revise comment up, please. *sigh*
-    # If this hint is a PEP 585-compliant unsubscripted generic, defer to the
-    # lower-level PEP 585-specific variant of this getter. Deciding this tuple
-    # is surprisingly non-trivial for PEP 585-compliant unsubscripted generics.
-    # Why? Because Python fails to correctly define the "__parameters__" dunder
-    # attribute deferred to below for PEP 585-compliant generics. This is why QA
-    # can't have Pythonic things, people.
-    #
-    # Note that we only do so for the proper subset of *UNSUBSCRIPTED* PEP
-    # 585-compliant generics (rather than both subscripted and unsubscripted PEP
-    # 585-compliant generics). No idea, honestly. It's all stupidly complicated,
-    # we're tired, and it's frankly late. The current approach produces somewhat
-    # saner results from unit tests and is thus the "correct" approach. *sigh*
-    # if is_hint_pep585_generic_unsubbed(hint):
+    # If this hint is a PEP 585-compliant generic, defer to the lower-level PEP
+    # 585-specific variant of this getter. Deciding this tuple is surprisingly
+    # non-trivial for PEP 585-compliant generics. Why? Because Python fails to
+    # correctly define the "__parameters__" dunder attribute deferred to below
+    # for PEP 585-compliant generics. This is why QA can't have Pythonic things.
     if is_hint_pep585_generic(hint):
         return get_hint_pep585_generic_typeargs_packed(hint)
-    # Else, this hint is *NOT* a PEP 585-compliant unsubscripted generic.
+    # Else, this hint is *NOT* a PEP 585-compliant generic.
 
     # ....................{ PEP 484                        }....................
     # Value of the "__parameters__" dunder attribute on this hint if this hint

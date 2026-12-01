@@ -98,8 +98,8 @@ def iter_hint_pep560_bases_unerased(
     hint : Hint
         Generic to be inspected.
     exception_cls : TypeException, default: BeartypeDecorHintPep560Exception
-        Type of exception to be raised in the event of fatal error. Defaults to
-        :exc:`.BeartypeDecorHintPep560Exception`.
+        Type of exception to be raised in the event of a fatal error. Defaults
+        to :exc:`.BeartypeDecorHintPep560Exception`.
     exception_prefix : str, default: ''
         Human-readable substring prefixing raised exception messages. Defaults
         to the empty string.

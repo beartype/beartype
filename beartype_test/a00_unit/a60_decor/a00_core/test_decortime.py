@@ -6,7 +6,7 @@
 '''
 **Beartype decorator time consumption** unit tests.
 
-This submodule unit tests time-specific concerns surrounding the
+This submodule exercises time-specific concerns surrounding the
 :func:`beartype.beartype` decorator as a safety guard against regressions back
 to previously unsafe behaviour.
 '''

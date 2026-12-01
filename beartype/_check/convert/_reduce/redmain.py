@@ -296,6 +296,7 @@ def reduce_hint(
     # ....................{ SEARCH                         }....................
     # Attempt to...
     try:
+    # if True:
         # Repeatedly reduce this hint to increasingly irreducible hints until
         # this hint is no longer reducible. This algorithm iteratively reduces
         # this hint with a battery of increasingly non-trivial reductions. For

@@ -12,6 +12,17 @@ against :pep:`525`-compliant asynchronous generator factories).
 This private submodule is *not* intended for importation by downstream callers.
 '''
 
+# ....................{ TODO                               }....................
+#FIXME: Under Python >= 3.16, conditionally reduce "CODE_PEP525_RETURN_CHECKED"
+#to merely the PEP 828-compliant "async yield from" expression when the
+#currently decorated asynchronous generator factory is either:
+#* Unannotated *OR*...
+#* Annotated by only ignorable type hints (e.g., "typing.Any").
+#
+#PEP 828 is, of course, implemented at the C layer and thus *CONSIDERABLY*
+#faster than the pure-Python analogue implemented below. See also PEP 828 at:
+#    https://peps.python.org/pep-0828
+
 # ....................{ IMPORTS                            }....................
 from beartype._data.check.code.datacodename import (
     ARG_NAME_FUNC,
@@ -89,9 +100,9 @@ from beartype._data.check.code.datacodename import (
 # 3. Type-checking. Obviously, the original snippet in PEP 380 fails to apply
 #    type-checking. Thankfully, doing so is mostly trivial. Thus, we do.
 #
-# Lastly, note that Asynchronous generators *CANNOT* return values -- unlike
+# Lastly, note that asynchronous generators *CANNOT* return values -- unlike
 # synchronous generators, which may. While the original snippet in PEP 380
-# handles such returns, the snippet below *CANNOT* and is thus somewhat terser.
+# handles these returns, the snippet below *CANNOT* and is thus somewhat terser.
 CODE_PEP525_RETURN_CHECKED = f'''
     #!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
     # [BEGIN "async yield from"] What follows is the pure-Python implementation

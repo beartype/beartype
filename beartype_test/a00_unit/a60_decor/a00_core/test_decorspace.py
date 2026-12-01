@@ -6,7 +6,7 @@
 '''
 **Beartype decorator space consumption** unit tests.
 
-This submodule unit tests space-specific concerns surrounding the
+This submodule exercises space-specific concerns surrounding the
 :func:`beartype.beartype` decorator as a safety guard against regressions back
 to previously unsafe behaviour.
 '''

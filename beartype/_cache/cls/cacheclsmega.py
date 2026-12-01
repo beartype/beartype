@@ -118,35 +118,6 @@ class CacheMegaStrongSubclassABC(CacheMegaStrongABC):
     All methods explicitly defined by this class are thread-safe.
     '''
 
-    # ..................{ FACTORIES                          }..................
-    @abstractmethod
-    def _make_value(
-        self,
-
-        # Subclass-specific variadic parameters passed from the parent
-        # cache_value() method.
-        *args, **kwargs
-    ) -> object:
-        '''
-        **Value factory** (i.e., subclass-specific private method accepting the
-        key followed by all subclass-specific variadic parameters passed by the
-        external caller to the parent call of the public
-        :meth:`.cache_value` method and returning the value to be
-        associated with this key).
-
-        Parameters
-        ----------
-        All parameters are passed as is to subclass-specific concrete
-        implementation of this abstract method.
-
-        Returns
-        -------
-        object
-            **Value** (i.e., arbitrary object) associated with this key.
-        '''
-
-        pass
-
     # ..................{ CACHERS                            }..................
     def cache_value(
         self,
@@ -229,6 +200,35 @@ class CacheMegaStrongSubclassABC(CacheMegaStrongABC):
 
             # Return this value.
             return value_new
+
+    # ..................{ FACTORIES                          }..................
+    @abstractmethod
+    def _make_value(
+        self,
+
+        # Subclass-specific variadic parameters passed from the parent
+        # cache_value() method.
+        *args, **kwargs
+    ) -> object:
+        '''
+        **Value factory** (i.e., subclass-specific private method accepting the
+        key followed by all subclass-specific variadic parameters passed by the
+        external caller to the parent call of the public
+        :meth:`.cache_value` method and returning the value to be
+        associated with this key).
+
+        Parameters
+        ----------
+        All parameters are passed as is to subclass-specific concrete
+        implementation of this abstract method.
+
+        Returns
+        -------
+        object
+            **Value** (i.e., arbitrary object) associated with this key.
+        '''
+
+        pass
 
 # ....................{ SUBCLASSES                         }....................
 #FIXME: Submit back to StackOverflow, preferably under this question:

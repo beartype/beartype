@@ -96,13 +96,13 @@ def is_hint_pep585_builtin_subbed(hint: Hint) -> bool:
 
     Caveats
     -------
-    **This tester returns** :data:`False` for :pep:`585`-compliant generics,
-    which fail to satisfy the same API as all other :pep:`585`-compliant type
-    hints. Why? Because :pep:`560`-type erasure erases the low-level superclass
-    detected by this tester on :pep:`585`-compliant generics immediately after
-    those generics are declared, preventing their subsequent detection as
-    :pep:`585`-compliant. Instead, :pep:`585`-compliant generics are only
-    detectable by calling either:
+    **This tester unavoidably returns** :data:`False` for :pep:`585`-compliant
+    generics, which fail to satisfy the same API as all other
+    :pep:`585`-compliant type hints. Why? Because :pep:`560`-compliant type
+    erasure erases the low-level superclass detected by this tester on
+    :pep:`585`-compliant generics immediately after those generics are declared,
+    preventing their subsequent detection as :pep:`585`-compliant. Instead,
+    :pep:`585`-compliant generics are only detectable by calling either:
 
     * The high-level PEP-agnostic
       :func:`beartype._util.hint.pep.utilpeptest.is_hint_pep484585_generic`
@@ -117,12 +117,13 @@ def is_hint_pep585_builtin_subbed(hint: Hint) -> bool:
     Returns
     -------
     bool
-        :data:`True` only if this object is a :pep:`585`-compliant type hint.
+        :data:`True` only if this object is a :pep:`585`-compliant subscripted
+        builtin type hint.
     '''
 
     # Avoid circular import dependencies.
     from beartype._util.hint.pep.proposal.pep484585.generic.pep484585gentest import (
-        is_hint_pep484585_generic)
+        is_hint_pep484585_generic_subbed)
 
     # Return true only if this hint...
     return (
@@ -130,7 +131,7 @@ def is_hint_pep585_builtin_subbed(hint: Hint) -> bool:
         # PEP 585-compliant builtin *AND*...
         isinstance(hint, HintGenericSubscriptedType) and
         # Is *NOT* a PEP 484- or -585-compliant subscripted generic.
-        not is_hint_pep484585_generic(hint)  # pyright: ignore
+        not is_hint_pep484585_generic_subbed(hint)  # pyright: ignore
     )
 
 
@@ -197,24 +198,37 @@ def is_hint_pep585_generic_subbed(hint: Hint) -> bool:
 
     # Return true only if...
     return (
-        # An object originates this hint *AND*...
+        # Some object originates this hint *AND*...
         hint_origin is not None and
         # This origin object is an unsubscripted generic type, which would then
         # imply this hint to be a subscripted generic. If this strikes you as
-        # insane, you're not alone.
+        # insane, you're not alone. QA Hell is home to us all, stranger.
         is_hint_pep585_generic_unsubbed(hint_origin)
     )
 
 
 #FIXME: Unit test us up, please.
-@callable_cached
+#FIXME: *HMM*. We suspect that the @callable_cached decorator memoizing
+#exceptions was at the root of the issue here. This suggests that we *MIGHT* be
+#able to continue using @callable_cached by refactoring @callable_cached to
+#accept a new "is_cache_exceptions: bool = True" parameter, which we would then
+#disable by calling here like so:
+#    @callable_cached(is_cache_exceptions=False)
+#
+#No idea. Quite a bit of work for possibly no payoff. Thus, test this first by
+#manually disabling exception caching in @callable_cached and seeing if that
+#corrects this specific issue. *sigh*
 def is_hint_pep585_generic_unsubbed(hint: Hint) -> bool:
     '''
     :data:`True` only if the passed object is a :pep:`585`-compliant
     **unsubscripted generic** (i.e., type originally subclassing at least one
     subscripted :pep:`585`-compliant pseudo-superclass).
 
-    This tester is memoized for efficiency.
+    This tester is internally memoized for efficiency. This tester is
+    intentionally *not* memoized via the ``@callable_cached`` decorator, as
+    doing so inexplicably ignited infinite recursion in obscure edge cases. Why?
+    No idea, honestly. We have no idea. Neither do you. For unknown reasons,
+    manual memoization resolves the issue.
 
     Parameters
     ----------
@@ -226,15 +240,23 @@ def is_hint_pep585_generic_unsubbed(hint: Hint) -> bool:
     bool
         :data:`True` only if this object is a :pep:`585`-compliant unsubscripted
         generic.
+
+    See Also
+    --------
+    :func:`beartype_test.a00_unit.a60_decor.a00_core.test_decorrecurse.test_decor_recurse_infinite`
+        Unit test implicitly exercising the infinite recursion previously
+        accidentally induced by this tester when this tester was decorated by
+        the ``@callable_cached`` decorator.
     '''
 
     # ....................{ IMPORTS                        }....................
     # Avoid circular import dependencies.
-    from beartype._util.hint.pep.utilpepget import get_hint_pep_childs
+    # return False
     from beartype._util.hint.pep.proposal.pep560 import (
         is_hint_pep560,
         iter_hint_pep560_bases_unerased,
     )
+    from beartype._util.hint.pep.utilpepget import get_hint_pep_childs
 
     # ....................{ NOOP                           }....................
     # If it is *NOT* the case that...
@@ -284,6 +306,12 @@ def is_hint_pep585_generic_unsubbed(hint: Hint) -> bool:
     # unsubscripted generic, continue testing.
 
     # ....................{ SEARCH                         }....................
+    #FIXME: Comment us up, yo! *sigh*
+    is_hint_unsubbed = _hint_to_is_hint_pep585_generic_unsubbed.get(hint)
+    if is_hint_unsubbed is not None:
+        return is_hint_unsubbed
+    is_hint_unsubbed = False
+
     #FIXME: [SPEED] Optimize into a "while" loop. *sigh*
     # For each transitive pseudo-superclass of this PEP 560-compliant hint...
     #
@@ -311,15 +339,18 @@ def is_hint_pep585_generic_unsubbed(hint: Hint) -> bool:
         # subclasses a PEP 585-compliant generic. By transitivity, this hint
         # *MUST* be a PEP 585-compliant generic as well. Return true!
         if is_hint_pep585_builtin_subbed(hint_base):
-            return True
+            is_hint_unsubbed = True
+            break
         # Else, this pseudo-superclass is *NOT* a PEP 585-compliant subscripted
         # generic. In this case, continue to the next pseudo-superclass.
 
     # ....................{ RETURN                         }....................
+    _hint_to_is_hint_pep585_generic_unsubbed[hint] = is_hint_unsubbed
+
     # Since *NO* such pseudo-superclasses are PEP 585-compliant subscripted
     # generics, this hint is *NOT* a PEP 585-compliant generic. In this case,
     # return false.
-    return False
+    return is_hint_unsubbed
 
 # ....................{ GETTERS                            }....................
 def get_hint_pep585_generic_bases_unerased(
@@ -755,3 +786,11 @@ def get_hint_pep585_generic_typeargs_packed(
 
     # Return a tuple coerced from the keys of this dictionary.
     return hint_typeargs
+
+# ....................{ PRIVATE ~ globals                  }....................
+#FIXME: Docstring us up, yo! *sigh*
+#FIXME: Refactor this thread-unsafe global into a proper "CacheMegaStrongCaller"
+#object calling the cache_func_return_passed_arg() method above in the
+#is_hint_pep585_generic_unsubbed() tester. *WHATEVAHS*. Fine for now! *shrug*
+#FIXME: Clear in "cacheclear", please. Quite important... *sigh*
+_hint_to_is_hint_pep585_generic_unsubbed: dict[Hint, bool] = {}
