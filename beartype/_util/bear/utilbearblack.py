@@ -19,7 +19,7 @@ from beartype._data.shame.module.datashamemodtype import (
     BLACKLIST_MODULE_NAME_TO_TYPE_NAMES,
     BLACKLIST_TYPE_MRO_ROOT_MODULE_NAME_TO_TYPE_NAMES,
 )
-from threading import Lock
+from threading import RLock
 from weakref import WeakKeyDictionary
 
 # ....................{ TESTERS                            }....................
@@ -78,13 +78,14 @@ def is_object_blacklisted(obj: object) -> bool:
     :data:`.BLACKLIST_PACKAGE_NAMES`
         Detailed discussion of beartype-blacklisting.
     '''
+    # return _is_object_blacklisted(obj)
+
+    # True only if this object is beartype-blacklisted, initialized to false
+    # for safety.
+    is_obj_blacklisted: bool | None = False
 
     # In a non-reentrant thread lock isolated to this tester...
     with _is_object_blacklisted_lock:
-        # True only if this object is beartype-blacklisted, initialized to false
-        # for safety.
-        is_obj_blacklisted: bool | None = False
-
         # Attempt to...
         try:
             # Memoized boolean previously returned by the first prior call of
@@ -346,11 +347,21 @@ this number increases:
 '''
 
 # ....................{ PRIVATE ~ globals                  }....................
-_is_object_blacklisted_lock = Lock()
+_is_object_blacklisted_lock = RLock()
 '''
-**Non-reentrant beartype blacklist thread lock** (i.e., low-level thread locking
+**Reentrant beartype blacklist thread lock** (i.e., low-level thread locking
 mechanism implemented as a highly efficient C extension, defined as an global
-for non-reentrant reuse elsewhere as a context manager).
+for reentrant reuse elsewhere as a context manager).
+
+Note that this lock *must* be reentrant. Why? No idea, honestly. In theory, a
+non-reentrant lock *should* have sufficed here. Indeed, this lock was defined
+for an entire year as a non-reentrant lock. Then the
+:func:`beartype_test.a00_unit.a60_decor.a00_core.test_decorrecurse.test_decor_recurse_infinite`
+unit test arose. When defined as a non-reentrant lock, that test indefinitely
+blocks on this lock. Why? The likeliest culprit is probably the infinite
+recursion induced by that test, which then induces the call stack to be unwound
+in such a way as to somehow trigger accidental recursion in the
+:func:`.is_object_blacklisted` tester blocking on this lock. Look. No one knows.
 '''
 
 

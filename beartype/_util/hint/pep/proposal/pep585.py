@@ -218,6 +218,7 @@ def is_hint_pep585_generic_subbed(hint: Hint) -> bool:
 #No idea. Quite a bit of work for possibly no payoff. Thus, test this first by
 #manually disabling exception caching in @callable_cached and seeing if that
 #corrects this specific issue. *sigh*
+@callable_cached
 def is_hint_pep585_generic_unsubbed(hint: Hint) -> bool:
     '''
     :data:`True` only if the passed object is a :pep:`585`-compliant
@@ -306,14 +307,11 @@ def is_hint_pep585_generic_unsubbed(hint: Hint) -> bool:
     # unsubscripted generic, continue testing.
 
     # ....................{ SEARCH                         }....................
-    #FIXME: Comment us up, yo! *sigh*
-    is_hint_unsubbed = _hint_to_is_hint_pep585_generic_unsubbed.get(hint)
-    if is_hint_unsubbed is not None:
-        return is_hint_unsubbed
+    # True only if this PEP 585-compliant type is an unsubscripted generic.
     is_hint_unsubbed = False
 
     #FIXME: [SPEED] Optimize into a "while" loop. *sigh*
-    # For each transitive pseudo-superclass of this PEP 560-compliant hint...
+    # For each transitive pseudo-superclass of this PEP 560-compliant type...
     #
     # Unsurprisingly, PEP 585-compliant generics have absolutely *NO*
     # commonality with PEP 484-compliant generics. While the latter are
@@ -345,8 +343,6 @@ def is_hint_pep585_generic_unsubbed(hint: Hint) -> bool:
         # generic. In this case, continue to the next pseudo-superclass.
 
     # ....................{ RETURN                         }....................
-    _hint_to_is_hint_pep585_generic_unsubbed[hint] = is_hint_unsubbed
-
     # Since *NO* such pseudo-superclasses are PEP 585-compliant subscripted
     # generics, this hint is *NOT* a PEP 585-compliant generic. In this case,
     # return false.
@@ -786,11 +782,3 @@ def get_hint_pep585_generic_typeargs_packed(
 
     # Return a tuple coerced from the keys of this dictionary.
     return hint_typeargs
-
-# ....................{ PRIVATE ~ globals                  }....................
-#FIXME: Docstring us up, yo! *sigh*
-#FIXME: Refactor this thread-unsafe global into a proper "CacheMegaStrongCaller"
-#object calling the cache_func_return_passed_arg() method above in the
-#is_hint_pep585_generic_unsubbed() tester. *WHATEVAHS*. Fine for now! *shrug*
-#FIXME: Clear in "cacheclear", please. Quite important... *sigh*
-_hint_to_is_hint_pep585_generic_unsubbed: dict[Hint, bool] = {}
