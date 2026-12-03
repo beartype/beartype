@@ -66,9 +66,180 @@ For :pep:`8` compliance, this specifier has the canonical name
 ``VERSION_PARTS``).
 '''
 
-# ....................{ IMPORTS ~ late                     }....................
-# Import from the "beartype" codebase *AFTER* initializing this submodule above,
-# thus validating the active Python interpreter to satisfy requirements.
+# ....................{ IMPORTS ~ late : beartype          }....................
+# Import from the standard Python library *AFTER* initializing this submodule
+# above but *BEFORE* importing from any further "beartype" subpackages or
+# submodules below, thus validating the active Python interpreter to satisfy
+# our requirements.
+
+#FIXME: If this ever becomes too annoying to maintain, note that an LLM came up
+#with a fascinating alternative that does *NOT* require any of this "sys" filter
+#machinery. Instead, it hackily catches and ignores the weirdo
+#"ImportCycleError" exception raised by the spurious "beartype.claw" failure.
+#While clever, that approach looks kinda sus af, honestly. The approach taken
+#below is definitely the "official" way to do this sort of thing, which probably
+#makes it more robust against internal CPython refactoring. See also the
+#aforementioned LLM PR for the hacky alternative:
+#    https://github.com/beartype/beartype/pull/777/changes
+def _init_pep810() -> None:
+    '''
+    Explicitly guard this package against the non-default ``"all"`` value for
+    the :pep:`810`-compliant ``${PYTHON_LAZY_IMPORTS}`` environment variable.
+
+    Note that this this guard *must* be instated *before* importing from any
+    other :mod:`beartype`-specific subpackage or submodule below. Until this
+    guard is instated, *all* other imports are considered harmful. After this
+    guard is instated, *all* other imports are considered safe.
+
+    :mod:`beartype` disapproves of shadow madness that wastes everyone's time.
+    :mod:`beartype` understands that no one cares (or read this). Mayhap the
+    :mod:`beartype` "doth protest too much" -- or mayhap humanity internalized
+    so much shadow madness over so many centuries that we're all habitually numb
+    to the daily increases in shadow madness now.
+
+    PEP 810: "Because apparently we hate ourselves that much."
+
+    See Also
+    --------
+    https://github.com/beartype/beartype/issues/776
+        Issue resolved by this guard.
+    '''
+
+    # ....................{ VERSION                        }....................
+    # Attempt to dynamically retrieve the PEP 810-compliant filter setter
+    # function first introduced into the standard "sys" module by CPython 3.15.
+    # Since this early-time _main() function *CANNOT* safely import from the
+    # "beartype._util" subpackage (as evidenced by the "beartype._util"
+    # submodule explicitly guarded against below), this circuity prevails! \o/
+    import sys
+    set_lazy_imports_filter = getattr(sys, 'set_lazy_imports_filter', None)
+
+    # If this filter setter does *NOT* exist, the active Python interpreter
+    # fails to support PEP 810 and thus targets Python <= 3.14. In this case,
+    # silently reduce to a noop.
+    if set_lazy_imports_filter is None:
+        return
+    # Else, this interpreter supports PEP 810 and thus targets Python >= 3.15.
+
+    # ....................{ IMPORTS                        }....................
+    # Defer PEP 810-specific imports until validating that this interpreter
+    # supports PEP 810.
+    from sys import get_lazy_imports_filter  # type: ignore[attr-defined,import-not-found]
+
+    # ....................{ LOCALS                         }....................
+    # Frozen set of all PEP 810-hostile "beartype"-specific submodules (i.e.,
+    # submodules that do *NOT* support implicit lazy module loading when the
+    # the "PYTHON_LAZY_IMPORTS=all" environment variable is set).
+    #
+    # This set was constructed by inspection of exception tracebacks raised by
+    # the "test_claw_extraprocess_executable_package()" unit test, which sucked.
+    _BEARTYPE_PEP810_HOSTILE_TRG_MODULE_NAMES = frozenset((
+        'beartype.claw._clawtest',
+        'beartype._data.shame.module.datashamemodclaw',
+        'beartype._util.module.utilmodinitted',
+    ))
+
+    # Previous third-party lazy import callback filter if an external
+    # third-party instated such a callback *OR* "None" otherwise (i.e., if *NO*
+    # third-party instated such a callback).
+    #
+    # Note that the standard "sys" API for managing such filters is profoundly
+    # deficient -- officially supporting only *ONE* such filter (rather than a
+    # list of zero or more such filters). To prevent the filter instated below
+    # from maliciously overriding this prior filter, we store this filter here
+    # and then piggyback the filter we define below onto this filter.
+    filter_external_lazy_imports = get_lazy_imports_filter()
+
+    # ....................{ CLOSURES                       }....................
+    def filter_beartype_lazy_imports(
+        src_module_name: str,
+        trg_module_name: str,
+        trg_from_attr_names: tuple[str, ...] | None,
+    ) -> bool:
+        '''
+        :pep:`810`-compliant **lazy import callback filter** (i.e., closure
+        called by standard :mod:`importlib` machinery on *every* importation if
+        some user globally enables lazy imports, returning :data:`True` only if
+        this filter permits this importation to be lazily deferred).
+
+        Parameters
+        ----------
+        src_module_name : str
+            Fully-qualified name of the source module performing this import.
+        trg_module_name : str
+            Fully-qualified name of the target module being imported.
+        trg_from_attr_names : tuple[str, ...] | None
+            Either:
+
+            * If this import is of the form ``from ... import ...``, a non-empty
+              tuple of the unqualified basenames of all attributes being
+              imported from that target module into that source module.
+            * Else, :data:`None`.
+
+        Returns
+        -------
+        bool
+            Either:
+
+            * If the target module being imported is :pep:`810`-hostile (i.e.,
+              is in the ``_BEARTYPE_PEP810_HOSTILE_TRG_MODULE_NAMES`` frozen
+              set accessible to this closure), :data:`False`.
+            * Else, :data:`True`.
+        '''
+        # assert isinstance(src_module_name, str), (
+        #     f'{repr(src_module_name)} not string.')
+        assert isinstance(trg_module_name, str), (
+            f'{repr(trg_module_name)} not string.')
+        # assert (
+        #     trg_from_attr_names is None or
+        #     isinstance(trg_from_attr_names, tuple)
+        # ), (f'{repr(trg_from_attr_names)} neither tuple nor None.')
+
+        # If the fully-qualified name of the target module being imported is
+        # PEP 810-hostile, force "importlib" machinery to import that module
+        # eagerly rather than lazily.
+        if trg_module_name in _BEARTYPE_PEP810_HOSTILE_TRG_MODULE_NAMES:
+            # print(f'Ignoring PEP 810-hostile module import "{trg_module_name}"!')
+            return False  # Import eagerly
+        # Else, the fully-qualified name of the target module being imported is
+        # possibly PEP 810-friendly (conditionally depending on whether an
+        # external third-party previously instated a similar filter or not).
+        # print(f'Accepting PEP 810-friendly lazy import "{trg_attr_name}"!')
+
+        # Return either...
+        return (
+            # If *NO* external third-party previously instated a similar filter,
+            # permit "importlib" machinery to import that module lazily;
+            True
+            if filter_external_lazy_imports is None else
+            # Else, defer to this prior filter to avoid destroying that external
+            # third-party. Thanks for nuffin', standard "sys" module. *sigh*
+            #
+            # Note that the names of these parameters are specific to that
+            # third-party and thus effectively positional-only. Ergo, we
+            # intentionally pass these parameters positionally. *moar sigh*
+            filter_external_lazy_imports(
+                src_module_name, trg_module_name, trg_from_attr_names)
+        )
+
+    # Instate our package-specific lazy import callback filter closure defined
+    # above as Python's new global lazy import callback filter, silently
+    # overriding any prior such filter instated by an external third-party.
+    set_lazy_imports_filter(filter_beartype_lazy_imports)
+
+
+# Explicitly guard this package against the non-default "all" value for
+# the PEP 810-compliant "${PYTHON_LAZY_IMPORTS}" environment variable.
+_init_pep810()
+
+# Delete this private function to prevent accidental leakage to end users. Ugh!
+del _init_pep810
+
+# ....................{ IMPORTS ~ late : beartype          }....................
+# Import from the "beartype" codebase *AFTER* both initializing this submodule
+# *AND* explicitly guarding against the PEP 810-compliant
+# "PYTHON_LAZY_IMPORTS=all" environment variable above, thus validating the
+# active Python interpreter to yet again satisfy our requirements.
 
 # Publicize the private @beartype._decor.beartype decorator as
 # @beartype.beartype, preserving all implementation details as private.

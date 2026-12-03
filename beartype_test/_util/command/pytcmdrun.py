@@ -292,10 +292,13 @@ def run_command_forward_stderr_return_stdout(
     # exception on command failure (including failure due to a timeout).
     command_result = _run_command(
         command_words=command_words, popen_kwargs=popen_kwargs)
+    # from subprocess import check_output
+    # command_result = check_output(command_words, **popen_kwargs)
 
     # Standard output emitted by this command, stripped of all trailing
     # newlines.
     command_stdout = command_result.stdout.rstrip('\n')
+    # command_stdout = command_result.rstrip('\n')
 
     # Return this standard output.
     return command_stdout
@@ -503,7 +506,6 @@ def _init_popen_kwargs(
     return popen_kwargs
 
 # ....................{ PRIVATE ~ runners                  }....................
-#FIXME: Call above in lieu of subprocess_run(), please. *sigh*
 def _run_command(
     command_words: CommandWords,
     popen_kwargs: _HintPopenKwargs,
@@ -544,6 +546,8 @@ def _run_command(
 
     # Attempt to...
     try:
+        # print(f'Running {repr(command_words)} under {repr(popen_kwargs)}...')
+
         # Run this shell command in a subprocess of the active Python process.
         command_result = subprocess_run(command_words, **popen_kwargs)
     # If this command failed to halt before triggering a timeout, the "timeout"
