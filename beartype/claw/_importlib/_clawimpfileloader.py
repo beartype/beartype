@@ -38,6 +38,24 @@ from importlib import (  # type: ignore[attr-defined]
 from importlib.machinery import SourceFileLoader
 from importlib.util import decode_source
 from types import CodeType
+
+# ..................{ CONSTANTS ~ lazy                     }..................
+# Tuple of all exceptions raised when a lazy import (PEP 810, introduced by
+# Python >= 3.15 and enabled process-wide via the "PYTHON_LAZY_IMPORTS=all"
+# environment variable) is forced while its own package is only partially
+# initialized. Under lazy imports, *EVERY* import performed by this submodule
+# (including the importation of the "is_beartype_claw_initted_partial" tester
+# above) is implicitly deferred until first use. Forcing such a deferred
+# import while the "beartype" codebase is still being imported raises the
+# builtin "ImportCycleError" exception, defined *ONLY* by Python >= 3.15.
+# Older Python versions support neither lazy imports nor that exception, in
+# which case this tuple is intentionally empty (and thus matches nothing).
+if IS_PYTHON_AT_LEAST_3_15:
+    from builtins import ImportCycleError
+
+    _LAZY_IMPORT_CYCLE_ERRORS = (ImportCycleError,)
+else:
+    _LAZY_IMPORT_CYCLE_ERRORS: tuple = ()
 from typing import Optional
 
 # ....................{ CLASSES                            }....................
@@ -206,6 +224,35 @@ class BeartypeSourceFileLoader(SourceFileLoader):
     #   object dynamically compiled from the passed in-memory bytes.
 
     def get_code(self, fullname: str) -> Optional[CodeType]:
+        # Under PEP 810 lazy imports (see "_LAZY_IMPORT_CYCLE_ERRORS" above),
+        # *EVERY* import performed by this submodule (including those at
+        # module scope above) is implicitly deferred until first use. Forcing
+        # such a deferred import while the "beartype" codebase is only
+        # partially initialized raises "ImportCycleError". That exception can
+        # *ONLY* arise from a circular import, which here implies that same
+        # codebase is still being imported. In that case, this import
+        # machinery may *NOT* safely type-check anything yet; preserve that
+        # module as is by deferring to our superclass, exactly as if the
+        # partial-initialization guard performed below had applied. Once the
+        # "beartype" codebase has been fully imported, deferred imports are
+        # forced safely and this handler is never reached.
+        try:
+            return self._get_code_type_checked(fullname)
+        except _LAZY_IMPORT_CYCLE_ERRORS as exception:
+            # Fully-qualified name of the module whose importation cycled.
+            cycle_module_name = exception.name or ''
+
+            # If that module resides outside the "beartype" codebase, this
+            # cycle is unrelated to this machinery. Reraise it as is.
+            if not (
+                cycle_module_name == 'beartype' or
+                cycle_module_name.startswith('beartype.')
+            ):
+                raise
+
+            return super().get_code(fullname)
+
+    def _get_code_type_checked(self, fullname: str) -> Optional[CodeType]:
         '''
         Dynamically import the module with the passed fully-qualified name by
         creating and returning the code object underlying that module.
