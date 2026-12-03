@@ -22,6 +22,30 @@ from pprint import pformat
 # replacing that function with our beartype-specific variant in the
 # "beartype.claw._importlib._clawimpfileloader" submodule.
 from importlib.util import cache_from_source as cache_from_source_original
+from beartype._util.py.utilpyversion import IS_PYTHON_AT_LEAST_3_15
+
+# If the active Python interpreter targets Python >= 3.15 (the first Python
+# version to support PEP 810 lazy imports, enabled process-wide via the
+# "PYTHON_LAZY_IMPORTS=all" environment variable), force the immediate
+# resolution of the importation above *NOW* (i.e., at importation time of this
+# submodule). Under lazy imports, *EVERY* import (including this import) is
+# implicitly deferred until first use. Deferring this import is lethally
+# dangerous. Why? Because this global is first used only from the body of the
+# cache_from_source_beartype() function defined below, which is only called
+# *AFTER* the "beartype.claw._importlib._clawimpfileloader" submodule has
+# temporarily monkey-patched the original cache_from_source() function with
+# that function. Resolving this deferred import at that time would thus
+# erroneously capture the monkey-patch itself rather than the original
+# function, inducing unbounded recursion (and thus memory exhaustion) when
+# that function then calls this allegedly "original" function. Forcing
+# resolution here is guaranteed to capture the original function. Why?
+# Because importing this submodule is itself only ever triggered by evaluating
+# the right-hand side of the assignment applying that monkey-patch -- an
+# evaluation necessarily preceding that monkey-patch.
+if IS_PYTHON_AT_LEAST_3_15:
+    # Access an arbitrary dunder attribute, implicitly forcing resolution of
+    # this deferred import into the original function.
+    cache_from_source_original.__name__  # noqa: B018
 
 # ....................{ SUBCLASSES                         }....................
 class ModuleNameToBeartypeConf(dict[str, 'BeartypeConf']):
