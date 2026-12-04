@@ -21,7 +21,14 @@ from pprint import pformat
 # "importlib._bootstrap_external" submodule, preserved *BEFORE* temporarily
 # replacing that function with our beartype-specific variant in the
 # "beartype.claw._importlib._clawimpfileloader" submodule.
-from importlib.util import cache_from_source as cache_from_source_original
+#
+# Note that this assignment intentionally reads the attribute *HERE*, at
+# importation time. Under PEP 810 global lazy imports (i.e.,
+# "PYTHON_LAZY_IMPORTS=all"), a lazy "from importlib.util import ..." would
+# instead resolve only after that function has been monkey-patched, thus
+# capturing the monkey-patch itself and recursing infinitely.
+import importlib.util as _importlib_util
+cache_from_source_original = _importlib_util.cache_from_source
 
 # ....................{ SUBCLASSES                         }....................
 class ModuleNameToBeartypeConf(dict[str, 'BeartypeConf']):
