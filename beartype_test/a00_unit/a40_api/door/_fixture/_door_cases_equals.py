@@ -216,6 +216,14 @@ def door_cases_equals() -> 'tuple[tuple[object, object, bool]]':
         # hints subscripted by each of those child hints individually. Brutal!
         (Literal[1, 2], Literal[1] | Literal[2], True,),
 
+        # PEP 586-compliant "Literal[None]" is semantically equivalent to both
+        # PEP 484-compliant "None" and its type "NoneType".
+        (None, Literal[None], True,),
+        (NoneType, Literal[None], True,),
+        (Literal[None], Literal[None], True,),
+        (Literal[None, 1], None | Literal[1], True,),
+        (Literal[None] | int, None | int, True,),
+
         # ..................{ PEP 593                        }..................
         # PEP 593-compliant "typing.Annotated" hints.
 

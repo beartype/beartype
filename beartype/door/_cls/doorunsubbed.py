@@ -58,6 +58,20 @@ class UnsubscriptedTypeHint(TypeHint):
         # if self._origin_type is complex and branch._origin_type in {complex, float, int}:
         #     return True
 
+        # Avoid circular import dependencies.
+        from beartype._cave._cavefast import NoneType
+        from beartype.door._cls.pep.doorpep586 import LiteralTypeHint
+
+        # If this hint is "NoneType" (which also wraps "None") and that branch is
+        # a PEP 586-compliant literal hint (e.g., "Literal[None]" or
+        # "Literal[None, 1]"), return true only if "None" is one of the literal
+        # values subscripting that branch.
+        if (
+            self._origin_type is NoneType and
+            isinstance(branch, LiteralTypeHint)
+        ):
+            return None in branch._args_frozenset
+
         # Return true only if...
         return (
             # The passed branch is also unsubscripted *AND*...

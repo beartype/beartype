@@ -200,24 +200,33 @@ class LiteralTypeHint(TypeHint):
         # Specifically...
         if len(self._args) >= 2:
             # Tuple comprised of one new PEP 586-compliant literal hint
-            # subscripted by each child hint subscripting this hint. For
-            # example, if this hint is "Literal[1, 2]", this tuple is
-            # "(Literal[1], Literal[2])".
+            # subscripted by each child hint subscripting this hint (or
+            # "NoneType" for the "None" singleton, which compares equal to
+            # "Literal[None]"). For example, if this hint is "Literal[1, 2]",
+            # this tuple is "(Literal[1], Literal[2])".
             #
             # Note that this _get_hint() getter is effectively memoized by our
             # superclass. Ergo, neither this nor the following union need be
             # explicitly memoized by us. We give thanks for small favours! \o/
             union_literals = tuple(
+                NoneType
+                if hints_child is None else
                 make_hint_pep586_literal((hints_child,))
                 for hints_child in self._args
             )
 
             # PEP 484- or 604-compliant union subscripted by these new PEP
-            # 586-compliant literal hints. For example, if this hint is
-            # "Literal[1, 2]", this union is "Literal[1] | Literal[2])".
-            wrapper_hashable = make_hint_pep484604_union(union_literals)
+            # 586-compliant literal hints, wrapped in "TypeHint" so its hash
+            # matches that of "UnionTypeHint" (e.g., "None | Literal[1]").
+            return hash(TypeHint(make_hint_pep484604_union(union_literals)))
+        # Else if this literal hint is subscripted solely by the "None"
+        # singleton (i.e., "Literal[None]"), hash this hint as "None" to
+        # preserve consistency with "NoneTypeHint._get_hash()".
+        elif len(self._args) == 1 and self._args[0] is None:
+            return hash(None)
         # Else, this PEP 586-compliant literal hint is subscripted by either one
-        # or no child hints. In either case, preserve this default hashable.
+        # non-None child hint or no child hints. In either case, preserve this
+        # default hashable.
 
         # Hash this hashable object, yo! *sigh*
         return hash(wrapper_hashable)
