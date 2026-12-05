@@ -51,7 +51,10 @@ def door_cases_subhint() -> 'tuple[tuple[object, object, bool]]':
     import collections.abc
     import typing
     from abc import ABCMeta
-    from beartype._cave._cavefast import HintPep604Type
+    from beartype._cave._cavefast import (
+        HintPep604Type,
+        NoneType,
+    )
     from beartype._util.cls.utilclstest import is_type_subclass_proper
     from beartype._util.py.utilpyversion import (
         IS_PYTHON_AT_LEAST_3_12,
@@ -570,6 +573,21 @@ def door_cases_subhint() -> 'tuple[tuple[object, object, bool]]':
         # arbitrary other child hints). Again, the converse is *NOT* true.
         (Literal[1, 2], Literal[1] | Literal[2] | Literal[3], True,),
         (Literal[1] | Literal[2] | Literal[3], Literal[1, 2], False,),
+
+        # PEP 586-compliant "Literal[None]" is semantically equivalent to both
+        # PEP 484-compliant "None" and its type "NoneType" (so all 3x3 pairs are
+        # subhints of one another), and "None"/"NoneType" are subhints of
+        # multi-argument "Literal" hints containing "None".
+        (None, Literal[None], True),
+        (NoneType, Literal[None], True),
+        (Literal[None], None, True),
+        (Literal[None], NoneType, True),
+        (Literal[None], Literal[None], True),
+        (None, Literal[None, 1], True),
+        (NoneType, Literal[None, 1], True),
+        (Literal[None], Literal[None, 1], True),
+        (None, Literal[1, 2], False),
+        (NoneType, Literal[1, 2], False),
 
         # ..................{ PEP 589                        }..................
         # PEP 589-compliant type hints.
