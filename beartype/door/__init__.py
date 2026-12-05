@@ -48,6 +48,8 @@ from beartype.door._cls.pep.pep484.doorpep484any import (
     AnyTypeHint as AnyTypeHint)
 from beartype.door._cls.pep.pep484.doorpep484newtype import (
     NewTypeTypeHint as NewTypeTypeHint)
+from beartype.door._cls.pep.pep484.doorpep484none import (
+    NoneTypeHint as NoneTypeHint)
 from beartype.door._cls.pep.pep484.doorpep484typevar import (
     TypeVarTypeHint as TypeVarTypeHint)
 from beartype.door._cls.doorunsubbed import (

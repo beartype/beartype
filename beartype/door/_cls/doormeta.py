@@ -14,9 +14,8 @@ This private submodule is *not* intended for importation by downstream callers.
 
 # ....................{ IMPORTS                            }....................
 from beartype._cache.cls.cacheclsmega import CacheMegaStrongCaller
-from beartype._cave._cavefast import NoneType
-from beartype._util.cls.metacls.utilmetaclsslot import BeartypeSlottedABCMeta
 from beartype._data.typing.datatypingport import Hint
+from beartype._util.cls.metacls.utilmetaclsslot import BeartypeSlottedABCMeta
 from threading import RLock
 from typing import TYPE_CHECKING
 
@@ -177,32 +176,6 @@ class _TypeHintMetaclass(BeartypeSlottedABCMeta):
         # ................{ IMPORTS                            }................
         # Avoid circular import dependencies.
         from beartype.door._cls._doormap import get_typehint_subclass
-
-        # ................{ REDUCTION                          }................
-        # Reduce this hint to a more amenable form suitable for mapping to a
-        # concrete "TypeHint" subclass if desired.
-        #
-        # Note that this reduction intentionally ignores the entire
-        # "beartype._check.convert" subpackage. Although submodules of that
-        # subpackage do perform various coercions, reductions, and sanitizations
-        # of low-level PEP-compliant type hints, they do so only for the express
-        # purpose of dynamic code generation. That subpackage is *NOT*
-        # general-purpose and is, in fact, harmful in this context. Why? Because
-        # that subpackage erodes the semantic meaning from numerous type hints
-        # that this subpackage necessarily preserves.
-        #
-        # ................{ REDUCTION ~ pep 484 : none         }................
-        # If this is the PEP 484-compliant "None" singleton, reduce this hint to
-        # the type of that singleton. While *NOT* explicitly defined by the
-        # "typing" module, PEP 484 explicitly supports this singleton:
-        #     When used in a type hint, the expression None is considered
-        #     equivalent to type(None).
-        #
-        # The "None" singleton is used to type callables lacking an explicit
-        # "return" statement and thus absurdly common. Ergo, detect this early.
-        if hint is None:
-            hint = NoneType  # type: ignore[assignment]
-        # Else, this is *NOT* the PEP 484-compliant "None" singleton.
 
         # ................{ INSTANTIATION                      }................
         # Concrete "TypeHint" subclass handling this hint if this hint is

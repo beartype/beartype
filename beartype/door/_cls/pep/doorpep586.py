@@ -16,6 +16,7 @@ from beartype.door._cls.doorabc import (
     TypeHint,
     TupleTypeHints,
 )
+from beartype._cave._cavefast import NoneType
 from beartype._data.typing.datatypingport import Hint
 from beartype._util.cache.func.utilcacheproperty import (
     get_property_var_name,
@@ -99,15 +100,14 @@ class LiteralTypeHint(TypeHint):
         '''
 
         # Tuple of the types of all child hints subscripting this hint.
-        union_childs = tuple(
-            type(literal_child) for literal_child in self._args)
+        union_types = tuple(type(hints_child) for hints_child in self._args)
 
         # PEP 484- or 604-compliant union subscripted by these types.
-        union_child_types = make_hint_pep484604_union(union_childs)
+        hint_union_types = make_hint_pep484604_union(union_types)
         # print(f'union_child_types: {union_child_types}')
 
         # Return this union wrapped by "TypeHint".
-        return TypeHint(union_child_types)  # pyright: ignore
+        return TypeHint(hint_union_types)  # pyright: ignore
 
     # ..................{ PRIVATE ~ testers                  }..................
     def _is_subhint(self, other: TypeHint) -> bool:
@@ -207,15 +207,15 @@ class LiteralTypeHint(TypeHint):
             # Note that this _get_hint() getter is effectively memoized by our
             # superclass. Ergo, neither this nor the following union need be
             # explicitly memoized by us. We give thanks for small favours! \o/
-            union_childs = tuple(
-                make_hint_pep586_literal((literal_child,))
-                for literal_child in self._args
+            union_literals = tuple(
+                make_hint_pep586_literal((hints_child,))
+                for hints_child in self._args
             )
 
             # PEP 484- or 604-compliant union subscripted by these new PEP
             # 586-compliant literal hints. For example, if this hint is
             # "Literal[1, 2]", this union is "Literal[1] | Literal[2])".
-            wrapper_hashable = make_hint_pep484604_union(union_childs)
+            wrapper_hashable = make_hint_pep484604_union(union_literals)
         # Else, this PEP 586-compliant literal hint is subscripted by either one
         # or no child hints. In either case, preserve this default hashable.
 

@@ -629,6 +629,10 @@ class ContextManagerNoop(object):
         pass
 
 # ....................{ CLASSES ~ enum                     }....................
+#FIXME: The test-specific "MasterlessDecreeVenomlessWhich*" enumerations are,
+#honestly, insanely named. So are their enumeration members. Also,
+#"MasterlessDecreeVenomlessWhichInt" should define unique members distinct from
+#"MasterlessDecreeVenomlessWhich" for disambiguity. *shrug*
 class MasterlessDecreeVenomlessWhich(Enum):
     '''
     Arbitrary enumeration whose members are accessed elsewhere as integers,

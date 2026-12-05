@@ -41,6 +41,11 @@ from typing import Optional
 
 # ....................{ ADDERS ~ type                      }....................
 #FIXME: Unit test us up, please.
+#FIXME: Refactor this awkwardness into a new
+#HintTreeCode.add_func_wrapper_scope_type_or_types() method. Actually... that's
+#still overkill. Let's split that into two distinct methods:
+#* HintTreeCode.add_func_wrapper_scope_type(). *shrug*
+#* HintTreeCode.add_func_wrapper_scope_types(). *more shrug*
 def add_hints_meta_scope_type_or_types(
     hint_tree: HintTreeCode, type_or_types: TypeOrSetOrTupleTypes) -> str:
     '''

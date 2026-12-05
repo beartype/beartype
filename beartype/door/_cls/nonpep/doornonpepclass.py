@@ -27,8 +27,8 @@ class ClassTypeHint(UnsubscriptedTypeHint):
 
     Caveats
     -------
-    This wrapper also intentionally wraps :pep:`484`-compliant :data:``None`
-    type hints as the simple type of the :data:``None` singleton, as :pep:`484`
+    This wrapper also intentionally wraps :pep:`484`-compliant :data:`None`
+    type hints as the simple type of the :data:`None` singleton, as :pep:`484`
     standardized the reduction of the former to the latter:
 
          When used in a type hint, the expression None is considered equivalent
@@ -57,7 +57,7 @@ class ClassTypeHint(UnsubscriptedTypeHint):
     def __init__(self, hint: Hint) -> None:
 
         #FIXME: Unit test up this edge case, please. *sigh*
-        # If this hint is *NOT* a type.
+        # If this hint is *NOT* a type, raise an exception.
         die_unless_type(hint)
         # Else, this hint is a type.
 

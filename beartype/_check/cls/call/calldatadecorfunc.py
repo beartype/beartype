@@ -201,7 +201,7 @@ class BeartypeCallDecorFuncData(BeartypeCallDecorFuncMinimalData):
         Unqualified basename of the type-checking wrapper function to be
         generated and returned by the current invocation of the
         :func:`beartype.beartype` decorator.
-    func_wrapper_scope : LexicalScopeMutable
+    func_wrapper_scope : BeartypeCheckExprScopeUnfrozen
         **Local scope** (i.e., dictionary mapping from the name to value of
         each attribute referenced in the signature) of this wrapper function.
     '''

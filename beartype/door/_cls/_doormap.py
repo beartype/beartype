@@ -19,15 +19,14 @@ from beartype.door._cls.pep.doorpep586 import LiteralTypeHint
 from beartype.door._cls.pep.doorpep593 import AnnotatedTypeHint
 from beartype.door._cls.pep.pep484.doorpep484any import AnyTypeHint
 from beartype.door._cls.pep.pep484.doorpep484newtype import NewTypeTypeHint
+from beartype.door._cls.pep.pep484.doorpep484none import NoneTypeHint
 from beartype.door._cls.pep.pep484.doorpep484typevar import TypeVarTypeHint
-from beartype.door._cls.doorunsubbed import (
-    UnsubscriptedTypeHint)
+from beartype.door._cls.doorsubbed import SubscriptedTypeHint
+from beartype.door._cls.doorunsubbed import UnsubscriptedTypeHint
 from beartype.door._cls.pep.pep484585.doorpep484585callable import (
     CallableTypeHint)
 from beartype.door._cls.pep.pep484585.doorpep484585generic import (
     GenericTypeHint)
-from beartype.door._cls.doorsubbed import (
-    SubscriptedTypeHint)
 from beartype.door._cls.pep.pep484585.doorpep484585tuple import (
     TupleFixedTypeHint,
     TupleVariableTypeHint,
@@ -36,6 +35,7 @@ from beartype.roar import (
     BeartypeDoorNonpepException,
     # BeartypeDoorPepUnsupportedException,
 )
+from beartype._cave._cavefast import NoneType
 from beartype._data.typing.datatypingport import Hint
 from beartype._data.hint.sign.datahintsigncls import HintSign
 from beartype._data.hint.sign.datahintsigns import (
@@ -44,12 +44,14 @@ from beartype._data.hint.sign.datahintsigns import (
     HintSignCallable,
     HintSignLiteral,
     HintSignNewType,
+    HintSignNone,
     HintSignPep484585GenericSubbed,
     HintSignPep484585GenericUnsubbed,
     HintSignTuple,
     HintSignPep484585TupleFixed,
     HintSignTypeVar,
 )
+from beartype._util.kind.maplike.utilmapfrozen import FrozenDict
 from beartype._util.hint.pep.utilpepget import get_hint_pep_childs
 from beartype._util.hint.pep.utilpepsign import get_hint_pep_sign_or_none
 from beartype._util.hint.pep.utilpeptest import is_hint_pep_typing
@@ -79,6 +81,22 @@ def get_typehint_subclass(hint: Hint) -> type[TypeHint]:
         If the passed hint is *not* actually a PEP-compliant type hint.
     '''
 
+    # ................{ REDUCTION                              }................
+    # Reduce this hint to a more amenable form suitable for mapping to a
+    # concrete "TypeHint" subclass if desired.
+    #
+    # Note that this reduction intentionally ignores the entire
+    # "beartype._check.convert" subpackage. Although submodules of that
+    # subpackage do perform various coercions, reductions, and sanitizations of
+    # low-level PEP-compliant type hints, they do so only for the express
+    # purpose of dynamic code generation. That subpackage is *NOT*
+    # general-purpose and is, in fact, harmful in this context. Why? Because
+    # that subpackage erodes the semantic meaning from numerous type hints that
+    # this subpackage necessarily preserves.
+
+    #FIXME: Although *NO* reductions are currently necessary, they certainly
+    #could be at some future date. Let's preserve this subsection until then.
+
     # ..................{ LOCALS                             }..................
     # Sign uniquely identifying this hint if any *OR* "None" otherwise (i.e., if
     # this hint is either a valid PEP-noncompliant class, an invalid
@@ -86,11 +104,11 @@ def get_typehint_subclass(hint: Hint) -> type[TypeHint]:
     # valid PEP-compliant hint currently unsupported by beartype).
     hint_sign = get_hint_pep_sign_or_none(hint)
 
-    # ..................{ SUBCLASS                           }..................
     # Concrete "TypeHint" subclass to be returned.
     wrapper_subclass: type[TypeHint] = None  # type: ignore[assignment]
 
-    # If this hint is uniquely identified by a sign...
+    # ..................{ SIGN                               }..................
+    # If this hint is uniquely identified by a sign and is thus PEP-compliant...
     if hint_sign is not None:
         #FIXME: [SPEED] As a negligible optimization, globalize the
         #_HINT_SIGN_TO_TYPEHINT_SUBTYPE.get() method to avoid repeated lookups here.
@@ -103,7 +121,7 @@ def get_typehint_subclass(hint: Hint) -> type[TypeHint]:
 
         # If...
         if (
-            # This hint is superficially handled by a "catch-all" subscripted
+            # This hint is superficially handled by a catch-all subscripted
             # "TypeHint" subclass despite possibly being unsubscripted *AND*...
             wrapper_subclass in TYPEHINT_SUBTYPES_SUBSCRIPTED_CATCHALL and
             # This hint is unsubscripted...
@@ -112,15 +130,25 @@ def get_typehint_subclass(hint: Hint) -> type[TypeHint]:
             # print('Here!')
             # This hint is more accurately handled by the catch-all
             # "UnsubscriptedTypeHint" subclass, which handles *ALL*
-            # unsubscripted hints *NOT* handled by some finer-grained subclass.
+            # unsubscripted hints *NOT* handled by finer-grained subclasses.
             wrapper_subclass = UnsubscriptedTypeHint
+        # Else, either this hint is not superficially handled by such a
+        # catch-all or this hint is subscripted.
+    # Else, this hint is *NOT* uniquely identified by a sign and is thus
+    # PEP-noncompliant.
 
-    # If *NO* "TypeHint" subclass handling this hint has been authored yet...
+    # ..................{ TYPE                               }..................
+    # If *NO* "TypeHint" subclass handling this hint has been authored yet, this
+    # hint is either PEP-noncompliant *OR* PEP-compliant but currently
+    # unsupported by the "TypeHint" API. In either case...
     if wrapper_subclass is None:
-        # If this hint is a type, prefer the concrete "TypeHint" subclass
-        # handling all such types.
+        # If this hint is a type...
         if isinstance(hint, type):
-            wrapper_subclass = ClassTypeHint
+            # "TypeHint" subclass handling this type if any *OR* the catch-all
+            # "ClassTypeHint" subclass, which handles *ALL* PEP-noncompliant
+            # isinstanceable types *NOT* handled by finer-grained subclasses.
+            wrapper_subclass = _HINT_TYPE_TO_TYPEHINT_SUBTYPE.get(
+                hint, ClassTypeHint)
         # Else, this hint is *NOT* a type.
         #
         # If this hint is *NOT* published by the standard "typing" submodule,
@@ -131,7 +159,7 @@ def get_typehint_subclass(hint: Hint) -> type[TypeHint]:
         # "TypeHint" subclass implemented by us, raise an exception.
         elif not is_hint_pep_typing(hint):
             raise BeartypeDoorNonpepException(
-                f'Type hint {repr(hint)} '
+                f'PEP-noncompliant type hint {repr(hint)} '
                 f'currently unsupported by "beartype.door.TypeHint".'
             )
         # Else, this hint is published by the standard "typing" submodule and
@@ -141,25 +169,36 @@ def get_typehint_subclass(hint: Hint) -> type[TypeHint]:
         else:
             wrapper_subclass = UnsubscriptedTypeHint
         # print(f'[type fallback] hint: {repr(hint)}; sign: {repr(hint_sign)}; wrapper: {repr(wrapper_subclass)}')
+    # Else, a "TypeHint" subclass handling this hint has been authored. Preserve
+    # that subclass as is.
 
     # ..................{ RETURN                             }..................
     # Return this subclass.
     # print(f'Mapped hint {hint} sign {hint_sign} to subclass {wrapper_subclass}!')
     return wrapper_subclass
 
-# ....................{ PRIVATE ~ globals                  }....................
-# Further initialized below by the _init() function.
+# ....................{ PRIVATE ~ globals : dict           }....................
+# Further initialized below by the _init() function and thus intentionally *NOT*
+# defined here to be a "FrozenDict".
 _HINT_SIGN_TO_TYPEHINT_SUBTYPE: dict[HintSign, type[TypeHint]] = {
-    HintSignAnnotated:                AnnotatedTypeHint,
+    # ....................{ PEP ~ 484                      }....................
     HintSignAny:                      AnyTypeHint,
-    HintSignCallable:                 CallableTypeHint,
-    HintSignLiteral:                  LiteralTypeHint,
     HintSignNewType:                  NewTypeTypeHint,
-    HintSignTuple:                    TupleVariableTypeHint,
-    HintSignPep484585TupleFixed:      TupleFixedTypeHint,
+    HintSignNone:                     NoneTypeHint,
     HintSignTypeVar:                  TypeVarTypeHint,
+
+    # ....................{ PEP ~ (484|585)                }....................
+    HintSignCallable:                 CallableTypeHint,
     HintSignPep484585GenericSubbed:   GenericTypeHint,
     HintSignPep484585GenericUnsubbed: GenericTypeHint,
+    HintSignPep484585TupleFixed:      TupleFixedTypeHint,
+    HintSignTuple:                    TupleVariableTypeHint,
+
+    # ....................{ PEP ~ 586                      }....................
+    HintSignLiteral:                  LiteralTypeHint,
+
+    # ....................{ PEP ~ 593                      }....................
+    HintSignAnnotated:                AnnotatedTypeHint,
 }
 '''
 Dictionary mapping from each sign uniquely identifying PEP-compliant type hints
@@ -167,6 +206,18 @@ to the :class:`.TypeHint` subclass handling those hints.
 '''
 
 
+_HINT_TYPE_TO_TYPEHINT_SUBTYPE: FrozenDict[type, TypeHint] = FrozenDict({
+    # ....................{ PEP ~ 484                      }....................
+    # PEP 484 mandates that the type of the "None" singleton and that singleton
+    # be equated as semantically equivalent.
+    NoneType: NoneTypeHint,
+})
+'''
+Dictionary mapping from each type uniquely identifying PEP-compliant type hints
+to the :class:`.TypeHint` subclass handling those hints.
+'''
+
+# ....................{ PRIVATE ~ globals : set            }....................
 TYPEHINT_SUBTYPES_SUBSCRIPTED_CATCHALL = frozenset((
     SubscriptedTypeHint,
     TupleVariableTypeHint,

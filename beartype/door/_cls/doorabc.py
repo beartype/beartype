@@ -44,6 +44,7 @@ from typing import (
     TYPE_CHECKING,
     Any,
     Generic,
+    Optional,
     overload,
 )
 
@@ -177,7 +178,7 @@ class TypeHint(Generic[T_Hint], metaclass=_TypeHintMetaclass):
             Low-level type hint to be wrapped by this wrapper.
         '''
 
-        # ..................{ SIMPLE                         }..................
+        # ..................{ EASY                           }..................
         # Nullify all instance variables *NOT* explicitly initialized below.
         self._hash = None
         self._repr = None
@@ -190,63 +191,18 @@ class TypeHint(Generic[T_Hint], metaclass=_TypeHintMetaclass):
         # Sign uniquely identifying this and that hint if any *OR* "None"
         self._hint_sign = get_hint_pep_sign_or_none(hint)
 
-        # ..................{ ORIGIN                         }..................
-        #FIXME: *NOPE*. The get_hint_pep_origin_type_or_none() getter returns
-        #non-types and is thus fundamentally unsafe. Call the higher-level
-        #get_hint_pep_origin_type_isinstanceable() getter instead, please.
+        # ..................{ HARD                           }..................
+        # Instance variables whose assignments are intentionally deferred until
+        # *AFTER* assigning all other instance variables above, enabling
+        # subclass implementations of the private factory methods called below
+        # to access those instance variables.
+
+        # Tuple of all low-level child hints of this hint.
+        self._args = self._make_args()
+
         # Type originating this hint if any *OR* "None" otherwise (i.e., if this
         # hint originates from *NO* type).
-        self._origin_type = get_hint_pep_origin_type_or_none(  # type: ignore[assignment]
-            hint=hint,
-            # If this hint is a type defining the "__origin__" dunder attribute
-            # to be a non-type, fallback to euphemistically claiming that this
-            # hint originates from "itself." Boooo!
-            is_self_fallback=True,
-        )
-
-        # If this hint still lacks an origin type...
-        if self._origin_type is None:
-            # Fallback to euphemistically claiming that this hint originates
-            # from either...
-            self._origin_type = (
-                # This hint itself if this hint is an unsubscripted type,
-                # detected when...
-                hint
-                if (
-                    # This hint is a type *AND*...
-                    isinstance(hint, type) and
-                    #FIXME: Overly specific and thus non-ideal. Ideally, we
-                    #instead want to test whether this type is isinstanceable.
-                    #Notably, replace this specific test with this general test:
-                    #   is_type_isinstanceable(hint)
-                    # This type is unsubscripted.
-                    #
-                    # Note that types are subscriptable in edge cases. However,
-                    # such types tend to be neither isinstanceable nor
-                    # issubclassable and are thus unusable. This includes:
-                    # * PEP 585-compliant hints under Python <= 3.10: e.g.,
-                    #       >>> Annotated[list[str], 'ugh'].__origin__
-                    #       list[str]  # <-- really weird, but okay
-                    #       >>> isinstance(list[str], type)
-                    #       True  # <-- actually, wait. this is super messed-up!
-                    #       >>> issubclass(list, list[str]) TypeError:
-                    #       issubclass() argument 2 cannot be a parameterized
-                    #       generic  # <-- what a friggin' surprise
-                    not get_hint_pep_childs(hint)
-                ) else
-                # Else, this hint is *NOT* itself a unsubscripted type. In this
-                # case, the root superclass of *ALL* classes. Doing so
-                # guarantees sanity when this instance variable is passed as
-                # either the first or second parameters to the issubclass()
-                # builtin elsewhere. More "Ugh."
-                object
-            )
-
-        # ..................{ ARGS                           }..................
-        # Tuple of all low-level child type hints of this hint *AFTER* defining
-        # all other instance variables. Deferring this call allows subclass
-        # _make_args() implementations to access these instance variables.
-        self._args = self._make_args()
+        self._origin_type = self._make_origin_type()
 
     # ..................{ DUNDERS ~ hash                     }..................
     def __hash__(self) -> int:
@@ -1015,7 +971,7 @@ class TypeHint(Generic[T_Hint], metaclass=_TypeHintMetaclass):
         the :meth:`TypeHint.__init__` method assigns to the :attr:`_args`
         instance variable of this wrapper.
 
-        Subclasses are advised to override this method to set the :attr:`_args`
+        Subclasses are advised to override this method to set the :attr:`._args`
         instance variable of this wrapper in a subclass-specific manner.
 
         Caveats
@@ -1032,6 +988,76 @@ class TypeHint(Generic[T_Hint], metaclass=_TypeHintMetaclass):
 
         # We are the one-liner. We are the codebase.
         return get_hint_pep_childs(self._hint)
+
+
+    def _make_origin_type(self) -> type:
+        '''
+        Isinstanceable type originating this type hint if any *or* the root
+        :class:`object` superclass otherwise (i.e., if this type hint originates
+        from *no* type).
+
+        Subclasses are advised to override this method to set the
+        :attr:`._origin_type` instance variable of this wrapper in a
+        subclass-specific manner.
+        '''
+
+        #FIXME: *NOPE*. The get_hint_pep_origin_type_or_none() getter returns
+        #non-types and is thus fundamentally unsafe. Call the higher-level
+        #get_hint_pep_origin_type_isinstanceable_or_none() getter instead,
+        #please. *sigh*
+        # Type originating this hint if any *OR* "None" otherwise (i.e., if this
+        # hint originates from *NO* type).
+        origin_type = get_hint_pep_origin_type_or_none(  # type: ignore[assignment]
+            hint=self._hint,
+            # If this hint is a type defining the "__origin__" dunder attribute
+            # to be a non-type, fallback to euphemistically claiming that this
+            # hint originates from "itself." Boooo!
+            is_self_fallback=True,
+        )
+
+        #FIXME: Pretty sus af logic, honestly. All logic below pertaining to
+        #unsubscripted hints, for example, should probably instead reside in the
+        #"UnsubscriptedTypeHint" subclass. *shrug*
+        # If this hint still lacks an origin type...
+        if origin_type is None:
+            # Fallback to euphemistically claiming that this hint originates
+            # from either...
+            origin_type = (
+                # This hint itself if this hint is an unsubscripted type,
+                # detected when...
+                self._hint
+                if (
+                    # This hint is a type *AND*...
+                    isinstance(self._hint, type) and
+                    #FIXME: Overly specific and thus non-ideal. Ideally, we
+                    #instead want to test whether this type is isinstanceable.
+                    #Notably, replace this specific test with this general test:
+                    #   is_type_isinstanceable(hint)
+                    # This type is unsubscripted.
+                    #
+                    # Note that types are subscriptable in edge cases. However,
+                    # such types tend to be neither isinstanceable nor
+                    # issubclassable and are thus unusable. This includes:
+                    # * PEP 585-compliant hints under Python <= 3.10: e.g.,
+                    #       >>> Annotated[list[str], 'ugh'].__origin__
+                    #       list[str]  # <-- really weird, but okay
+                    #       >>> isinstance(list[str], type)
+                    #       True  # <-- actually, wait. this is super messed-up!
+                    #       >>> issubclass(list, list[str]) TypeError:
+                    #       issubclass() argument 2 cannot be a parameterized
+                    #       generic  # <-- what a friggin' surprise
+                    not get_hint_pep_childs(self._hint)
+                ) else
+                # Else, this hint is *NOT* itself a unsubscripted type. In this
+                # case, the root superclass of *ALL* classes. Doing so
+                # guarantees sanity when this instance variable is passed as
+                # either the first or second parameters to the issubclass()
+                # builtin elsewhere. More "Ugh."
+                object
+            )
+
+        # Return this origin type.
+        return origin_type
 
     # ..................{ PRIVATE ~ testers : subhint        }..................
     def _is_subhint(self, other: 'TypeHint') -> bool:
