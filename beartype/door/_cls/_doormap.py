@@ -14,7 +14,7 @@ This private submodule is *not* intended for importation by downstream callers.
 # ....................{ IMPORTS                            }....................
 from beartype.door._cls.doorabc import TypeHint
 from beartype.door._cls.nonpep.doornonpepclass import ClassTypeHint
-from beartype.door._cls.pep.doorpep484604 import UnionTypeHint
+from beartype.door._cls.pep.doorpep484604union import UnionTypeHint
 from beartype.door._cls.pep.doorpep586 import LiteralTypeHint
 from beartype.door._cls.pep.doorpep593 import AnnotatedTypeHint
 from beartype.door._cls.pep.pep484.doorpep484any import AnyTypeHint
@@ -277,7 +277,7 @@ def _init() -> None:
 
         # Sanitize the fully-qualified module name of this public subclass from
         # the private submodule declaring this subclass (e.g.,
-        # "beartype.door._cls.pep.doorpep484604.UnionTypeHint") to the public
+        # "beartype.door._cls.pep.doorpep484604union.UnionTypeHint") to the public
         # "beartype.door" subpackage to both improve the readability of
         # exceptions and discourage users from violating privacy encapsulation.
         typehint_cls.__module__ = 'beartype.door'

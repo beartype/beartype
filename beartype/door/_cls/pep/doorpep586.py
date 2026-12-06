@@ -16,7 +16,7 @@ from beartype.door._cls.doorabc import (
     TypeHint,
     TupleTypeHints,
 )
-from beartype._cave._cavefast import NoneType
+# from beartype._cave._cavefast import NoneType
 from beartype._data.typing.datatypingport import Hint
 from beartype._util.cache.func.utilcacheproperty import (
     get_property_var_name,
@@ -25,6 +25,7 @@ from beartype._util.cache.func.utilcacheproperty import (
 from beartype._util.hint.pep.proposal.pep586 import make_hint_pep586_literal
 from beartype._util.hint.pep.proposal.pep484.pep484604union import (
     make_hint_pep484604_union)
+from collections.abc import Hashable
 
 # ....................{ SUBCLASSES                         }....................
 class LiteralTypeHint(TypeHint):
@@ -109,6 +110,72 @@ class LiteralTypeHint(TypeHint):
         # Return this union wrapped by "TypeHint".
         return TypeHint(hint_union_types)  # pyright: ignore
 
+    # ..................{ PRIVATE ~ factories                }..................
+    def _make_hash(self) -> int:
+
+        # Low-level hashable object to be hashed below as the hash for this
+        # wrapper, defaulting to the literal hint encapsulated by this wrapper.
+        wrapper_hashable: Hashable = self._hint
+
+        # If this PEP 586-compliant literal hint is subscripted by two or more
+        # child hints, return the hash of a new PEP 484- or 604-compliant union
+        # over one new PEP 586-compliant literal hint subscripted by each such
+        # child hint individually rather than simply returning the hash of this
+        # hint as is. Why? To preserve consistency between this hint and that
+        # union, which compare equal and *MUST* thus share the same hash: e.g.,
+        #     >>> from beartype.door import TypeHint
+        #     >>> from typing import Literal
+        #     >>> foo = TypeHint(Literal[1, 2])
+        #     >>> bar = TypeHint(Literal[1] | Literal[2])
+        #     >>> foo == bar
+        #     True  # <-- woah
+        #     >>> hash(foo) == hash(bar)
+        #     True  # <-- this edge case requires this edge case logic *sigh*
+        #
+        # Specifically...
+        if len(self._args) >= 2:
+            # Tuple comprised of one new PEP 586-compliant literal hint
+            # subscripted by each child hint subscripting this hint. For
+            # example, if this hint is "Literal[1, 2]", this tuple is
+            # "(Literal[1], Literal[2])".
+            #
+            # Note that this _get_hint() getter is effectively memoized by our
+            # superclass. Ergo, neither this nor the following union need be
+            # explicitly memoized by us. We give thanks for small favours! \o/
+            union_literals = tuple(
+                make_hint_pep586_literal((hints_child,))
+                for hints_child in self._args
+            )
+
+            # Return the same hash as that returned by the hint wrapper wrapping
+            # a PEP 484- or 604-compliant union subscripted by these new PEP
+            # 586-compliant literal hints (e.g., "UnionTypeHint(Literal[1] |
+            # Literal[2]))" if this hint is "Literal[1, 2]") rather than simply
+            # returning the hash of that union as is. Why? To preserve
+            # consistency between this hint and that union wrapper, which
+            # compare equal and *MUST* thus share the same hash.
+            wrapper_hashable = TypeHint(
+                make_hint_pep484604_union(union_literals))
+        # Else, this PEP 586-compliant literal hint is subscripted by either one
+        # or no child hints.
+        #
+        # If this hint is subscripted *ONLY* by the PEP 484-compliant "None"
+        # singleton (i.e., "Literal[None]"), return the same hash as that
+        # returned by the hint wrapper wrapping that singleton (i.e.,
+        # "NoneTypeHint(None)") rather than simply returning the hash of this
+        # hint as is. Why? To preserve consistency between this hint and that
+        # wrapper, which compare equal and *MUST* thus share the same hash.
+        elif len(self._args) == 1 and self._args[0] is None:
+            wrapper_hashable = TypeHint(None)  # pyright: ignore
+        # Else, this hint is *NOT* subscripted only by the PEP 484-compliant
+        # "None" singleton (i.e., "Literal[None]").
+        #
+        # This hint is thus subscripted by either one non-"None" child hint *OR*
+        # no child hints. In either case, preserve this default hashable.
+
+        # Hash this hashable object, yo! *sigh*
+        return hash(wrapper_hashable)
+
     # ..................{ PRIVATE ~ testers                  }..................
     def _is_subhint(self, other: TypeHint) -> bool:
 
@@ -160,7 +227,6 @@ class LiteralTypeHint(TypeHint):
                 #          for hint_child in self._args_wrapped_tuple
                 #      )
                 self._union_arg_types_wrapped <= other or
-                # self._union_arg_types_wrapped <= other
                 # Else, the type of each child hint subscripting this literal is
                 # *NOT* a subhint (e.g., subclass) of the passed hint. However,
                 # this literal *COULD* still be a subhint of that hint according
@@ -174,50 +240,3 @@ class LiteralTypeHint(TypeHint):
                 super()._is_subhint(other)
             )
         )
-
-    # ..................{ PRIVATE ~ getters                  }..................
-    def _get_hash(self) -> int:
-
-        # Low-level hashable object to be hashed below as the hash for this
-        # wrapper, defaulting to the literal hint encapsulated by this wrapper.
-        wrapper_hashable = self._hint
-
-        # If this PEP 586-compliant literal hint is subscripted by two or more
-        # child hints, return the hash of a new PEP 484- or 604-compliant union
-        # over one new PEP 586-compliant literal hint subscripted by each such
-        # child hint individually (rather than simply returning the hash of this
-        # hint as is). Why? To preserve consistency between this hint and that
-        # union, which compare equal and *MUST* thus share the same hash: e.g.,
-        #     >>> from beartype.door import TypeHint
-        #     >>> from typing import Literal
-        #     >>> foo = TypeHint(Literal[1, 2])
-        #     >>> bar = TypeHint(Literal[1] | Literal[2])
-        #     >>> foo == bar
-        #     True  # <-- woah
-        #     >>> hash(foo) == hash(bar)
-        #     True  # <-- this edge case requires this edge case logic *sigh*
-        #
-        # Specifically...
-        if len(self._args) >= 2:
-            # Tuple comprised of one new PEP 586-compliant literal hint
-            # subscripted by each child hint subscripting this hint. For
-            # example, if this hint is "Literal[1, 2]", this tuple is
-            # "(Literal[1], Literal[2])".
-            #
-            # Note that this _get_hint() getter is effectively memoized by our
-            # superclass. Ergo, neither this nor the following union need be
-            # explicitly memoized by us. We give thanks for small favours! \o/
-            union_literals = tuple(
-                make_hint_pep586_literal((hints_child,))
-                for hints_child in self._args
-            )
-
-            # PEP 484- or 604-compliant union subscripted by these new PEP
-            # 586-compliant literal hints. For example, if this hint is
-            # "Literal[1, 2]", this union is "Literal[1] | Literal[2])".
-            wrapper_hashable = make_hint_pep484604_union(union_literals)
-        # Else, this PEP 586-compliant literal hint is subscripted by either one
-        # or no child hints. In either case, preserve this default hashable.
-
-        # Hash this hashable object, yo! *sigh*
-        return hash(wrapper_hashable)

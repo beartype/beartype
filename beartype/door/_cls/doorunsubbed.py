@@ -34,6 +34,31 @@ class UnsubscriptedTypeHint(TypeHint):
         # unsubscripted and could thus be said to only have ignorable arguments.
         return True
 
+    # ..................{ PRIVATE ~ factories                }..................
+    def _make_hash(self) -> int:
+
+        # Low-level hashable object encapsulated by this high-level wrapper to
+        # be hashed below as the hash for this wrapper, defined as either...
+        wrapper_hashable = (
+            # * If this hint originates from an origin type (e.g., "typing.List"
+            #   originates from "list"), that origin type.
+            # * Else if this hint is itself a type (e.g., "list"), that type.
+            #
+            # Note that this is the common case and thus tested first.
+            self._origin_type
+            if self._origin_type is not object else
+            # Else, this hint neither originates from an origin type *OR* is
+            # itself a type. In this case, our superclass defaulted this
+            # "_origin_type" instance variable to the root "object" superclass!
+            # Although trivial, hashing that superclass would invite hash
+            # collisions by erroneously hashing unsubscripted hints to the same
+            # hash. Avoid such nonsense by falling back to this hint as is. Ugh.
+            self._hint
+        )
+
+        # Hash this wrapper by this hashable.
+        return hash(wrapper_hashable)
+
     # ..................{ PRIVATE ~ testers                  }..................
     def _is_subhint_branch(self, branch: TypeHint) -> bool:
         # print(f'Entering ClassTypeHint._is_subhint_branch({self}, {branch})...')
@@ -66,28 +91,3 @@ class UnsubscriptedTypeHint(TypeHint):
             # unsubscripted type originating that branch.
             issubclass(self._origin_type, branch._origin_type)
         )
-
-    # ..................{ PRIVATE ~ getters                  }..................
-    def _get_hash(self) -> int:
-
-        # Low-level hashable object encapsulated by this high-level wrapper to
-        # be hashed below as the hash for this wrapper, defined as either...
-        wrapper_hashable = (
-            # * If this hint originates from an origin type (e.g., "typing.List"
-            #   originates from "list"), that origin type.
-            # * Else if this hint is itself a type (e.g., "list"), that type.
-            #
-            # Note that this is the common case and thus tested first.
-            self._origin_type
-            if self._origin_type is not object else
-            # Else, this hint neither originates from an origin type *OR* is
-            # itself a type. In this case, our superclass defaulted this
-            # "_origin_type" instance variable to the root "object" superclass!
-            # Although trivial, hashing that superclass would invite hash
-            # collisions by erroneously hashing unsubscripted hints to the same
-            # hash. Avoid such nonsense by falling back to this hint as is. Ugh.
-            self._hint
-        )
-
-        # Hash this wrapper by this hashable.
-        return hash(wrapper_hashable)

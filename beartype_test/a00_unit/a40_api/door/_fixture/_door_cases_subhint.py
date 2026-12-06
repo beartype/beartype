@@ -51,7 +51,10 @@ def door_cases_subhint() -> 'tuple[tuple[object, object, bool]]':
     import collections.abc
     import typing
     from abc import ABCMeta
-    from beartype._cave._cavefast import HintPep604Type
+    from beartype._cave._cavefast import (
+        HintPep604Type,
+        NoneType,
+    )
     from beartype._util.cls.utilclstest import is_type_subclass_proper
     from beartype._util.py.utilpyversion import (
         IS_PYTHON_AT_LEAST_3_12,
@@ -117,7 +120,7 @@ def door_cases_subhint() -> 'tuple[tuple[object, object, bool]]':
     # ..................{ CLASSES                            }..................
     #FIXME: Redundant type definitions. Just import the equivalent types we
     #already define from relevant submodules of the
-    #"beartype_test.a00_util.data" subpackage (e.g., "data_type").
+    #"beartype_test.a00_util.data" subpackage (e.g., "data_type"). *sigh*
 
     class MuhThing:
         def muh_method(self):
@@ -204,6 +207,23 @@ def door_cases_subhint() -> 'tuple[tuple[object, object, bool]]':
         # "Any" nested inside subscripted hints is assignable to concrete types.
         (List[Any], List[int], True),
         (List[Any], List[str], True),
+
+        # ..................{ PEP 484 ~ argless : none       }..................
+        # PEP 484-compliant "None" singleton and its type are semantically
+        # equivalent to and thus subhints of one another. *sigh*
+        (None, NoneType, True),
+        (NoneType, None, True),
+
+        # PEP 484-compliant "None" singleton and its type are semantically
+        # equivalent to and thus subhints of PEP 586-compliant literal hints
+        # subscripted by the PEP 484-compliant "None" singleton and zero or more
+        # other arbitrary literals. *moar sigh*
+        (None,     Literal[None], True),
+        (NoneType, Literal[None], True),
+        (None,     Literal[None, 1], True),
+        (NoneType, Literal[None, 1], True),
+        (None,     Literal[1, 2], False),
+        (NoneType, Literal[1, 2], False),
 
         # ..................{ PEP 484 ~ argless : number     }..................
         # Blame Guido.
@@ -543,33 +563,52 @@ def door_cases_subhint() -> 'tuple[tuple[object, object, bool]]':
 
         # PEP 586-compliant literal hints are subhints of larger PEP
         # 586-compliant literal hints subscripted by a superset of the same
-        # child hints subscripting the former. The converse is *NOT* true.
+        # child literals subscripting the former. The converse is *NOT* true.
         (Literal[7, 8], Literal[7, 8, 9], True),
         (Literal[7, 8, 9], Literal[7, 8], False),
+        (Literal[None], Literal[None, 1], True),
 
-        # PEP 586-compliant literal hints are subhints of the types of the child
-        # hints subscripting those literal hints. The converse is *NOT* true.
-        # See the LiteralTypeHint._is_subhint() method for further discussion.
+        # PEP 586-compliant literal hints subscripted by one child literal are
+        # subhints of the type of that literal. The converse is *NOT* true. See
+        # the LiteralTypeHint._is_subhint() method for further discussion.
         (Literal[7], int, True),
         (int, Literal[7], False),
         (Literal['Gainst the hot season'], str, True),
         (str, Literal['Gainst the hot season'], False),
 
-        (Literal[7, 8, '3'], Union[int, str], True),
-        (Literal[7, 8, '3'], Union[list, int], False),
+        # PEP 586-compliant literal hints subscripted by *ONLY* the PEP
+        # 484-compliant "None" singleton are semantically equivalent to and thus
+        # subhints of both that singleton and its type. Ergo, each pairwise
+        # permutation of these hints are subhints of both one another *AND*
+        # themselves. See above for similar cases comparing "None" and
+        # "NoneType" against "Literal[None]". You just love to see the QA.
+        (Literal[None], Literal[None], True),
+        (Literal[None], None, True),
+        (Literal[None], NoneType, True),
 
-        # PEP 586-compliant hints subscripted by one child hint are subhints of
-        # PEP 484-compliant unions subscripted by that some PEP 586-compliant
-        # hints and arbitrary other child hints. The converse is *NOT* true.
+        # PEP 586-compliant hints subscripted by one child literal are subhints
+        # of PEP 484-compliant unions subscripted by that same PEP 586-compliant
+        # child literal and arbitrary other child hints. As always, the converse
+        # is *NOT* true.
         (Literal[True], Union[Literal[True], Literal[False]], True),
         (Union[Literal[True], Literal[False]], Literal[True], False),
 
-        # PEP 586-compliant hints subscripted by two or more child hints are
+        # PEP 586-compliant hints subscripted by two or more child literals are
         # subhints of PEP 604-compliant unions subscripted by PEP 586-compliant
-        # hints subscripted by each of those child hints individually (and
+        # hints subscripted by each of those child literals individually (and
         # arbitrary other child hints). Again, the converse is *NOT* true.
-        (Literal[1, 2], Literal[1] | Literal[2] | Literal[3], True,),
-        (Literal[1] | Literal[2] | Literal[3], Literal[1, 2], False,),
+        (Literal[1, 2], Literal[1] | Literal[2] | Literal[3], True),
+        (Literal[1] | Literal[2] | Literal[3], Literal[1, 2], False),
+
+        # PEP 586-compliant hints subscripted by two or more child literals such
+        # that the cardinality of the set of the types of those literals is
+        # greater than one (i.e., those literals are instances of at least two
+        # different types) are subhints of PEP 604-compliant unions subscripted
+        # by those types (and arbitrary other child hints). Again, the converse
+        # is *NOT* true.
+        (Literal[7, 8, '3'], Union[int, str], True),
+        (Union[int, str], Literal[7, 8, '3'], False),
+        (Literal[7, 8, '3'], Union[list, int], False),
 
         # ..................{ PEP 589                        }..................
         # PEP 589-compliant type hints.

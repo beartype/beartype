@@ -231,26 +231,10 @@ class TypeHint(Generic[T_Hint], metaclass=_TypeHintMetaclass):
         # Else, this is the first call of this dunder method.
 
         # Compute the hash value of this wrapper in a subclass-specific manner.
-        self._hash = self._get_hash()
+        self._hash = self._make_hash()
 
         # Return this hash value.
         return self._hash
-
-
-    def _get_hash(self) -> int:
-        '''
-        Unmemoized hash of this immutable wrapper.
-
-        This hash is defined in a subclass-specific manner, defaulting to the
-        hash of the lower-level immutable type hint wrapped by this wrapper.
-
-        This method is intentionally *not* memoized and should thus *never* be
-        called directly. This method exists *only* to abstract away memoization
-        concerns from subclasses overriding this method.
-        '''
-
-        # Trivially hash "TypeHint" wrappers by the type hints they wrap, yo!
-        return hash(self._hint)
 
     # ..................{ DUNDERS ~ repr                     }..................
     def __repr__(self) -> str:
@@ -414,7 +398,7 @@ class TypeHint(Generic[T_Hint], metaclass=_TypeHintMetaclass):
         '''
 
         # Avoid circular import dependencies.
-        from beartype.door._cls.pep.doorpep484604 import UnionTypeHint
+        from beartype.door._cls.pep.doorpep484604union import UnionTypeHint
         from beartype.door._cls.pep.pep484.doorpep484any import AnyTypeHint
 
         #!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
@@ -963,6 +947,119 @@ class TypeHint(Generic[T_Hint], metaclass=_TypeHintMetaclass):
     # Subclasses are encouraged to override these concrete methods defaulting to
     # general-purpose implementations suitable for most subclasses.
 
+    # ..................{ PRIVATE ~ properties : read-only   }..................
+    # Read-only properties intentionally defining *NO* corresponding setter.
+
+    @property  # type: ignore
+    @property_cached
+    def _args_wrapped_tuple(self) -> tuple['TypeHint', ...]:
+        '''
+        Tuple of the zero or more high-level **child type hint wrappers** (i.e.,
+        :class:`TypeHint` instances) wrapping the low-level child hints
+        subscripting (indexing) the low-level parent hint wrapped by this
+        wrapper.
+
+        This attribute is intentionally defined as a memoized property to
+        minimize space and time consumption for use cases *not* accessing this
+        attribute.
+        '''
+
+        # One-liner, don't fail us now!
+        return tuple(TypeHint(hint_child) for hint_child in self._args)
+
+
+    @property  # type: ignore
+    @property_cached
+    def _args_wrapped_frozenset(self) -> frozenset['TypeHint']:
+        '''
+        Frozen set of the zero or more high-level **child type hint wrappers**
+        (i.e., :class:`TypeHint` instances) wrapping the low-level child hints
+        subscripting (indexing) the low-level parent hint wrapped by this
+        wrapper.
+
+        This attribute is intentionally defined as a memoized property to
+        minimize space and time consumption for use cases *not* accessing this
+        attribute.
+        '''
+
+        # World end dominator in the far haze, one-liner! *wat*
+        return frozenset(self._args_wrapped_tuple)
+
+
+    @property  # type: ignore
+    @property_cached
+    def _branches(self) -> Collection['TypeHint']:
+        '''
+        Immutable collection of all **branches** (i.e., high-level type hint
+        wrappers encapsulating all low-level child hints subscripting (indexing)
+        the low-level parent hint encapsulated by this high-level parent type
+        hint wrapper if this is a **union** (i.e.,
+        :class:`beartype.door.UnionTypeHint` object) *or* the 1-tuple containing
+        only this instance itself otherwise) of this type hint wrapper.
+
+        This property enables the child hints of both :pep:`484`- and
+        :pep:`604`-compliant unions (e.g., :attr:`typing.Union`,
+        :attr:`typing.Optional`, and ``|``-delimited type objects) to be handled
+        transparently *without* special cases in subclass implementations.
+        '''
+
+        # Default to returning the 1-tuple containing only this instance, as
+        # *ALL* subclasses (except "UnionTypeHint") require this default.
+        return (self,)
+
+
+    @property  # type: ignore
+    @property_cached
+    def _is_args_ignorable(self) -> bool:
+        '''
+        :data:`True` only if this hint is effectively **unsubscripted** (i.e.,
+        either indexed by *no* child type hints or only indexed by ignorable
+        child type hints).
+
+        If :data:`True`, this hint can be trivially and efficiently evaluated
+        by simply inspecting its :attr:`_origin` property. Relevant type hints
+        include:
+
+        * Unsubscripted type hint factories (e.g., ``Tuple``, ``Callable``).
+        * Type hints subscripted only by ignorable child type hints (e.g.,
+          ``Tuple[Any, ...]``, ``Callable[..., Any]``).
+
+        This boolean trivializes comparisons between syntactically unrelated
+        type hints that are nonetheless semantically equivalent: e.g.,
+
+        .. code-block:: pycon
+
+           >>> from beartype.door import TypeHint
+           >>> from typing import Any, Tuple
+
+           # These type hints are all semantically equivalent despite being
+           # mostly syntactically unrelated.
+           >>> TypeHint(tuple) == TypeHint(typing.Tuple) == \
+           ... TypeHint(typing.Tuple[Any, ...])
+           True
+
+        Note that this property is *not* equivalent to the :meth:`is_ignorable`
+        property. Although related, a non-ignorable parent type hint can
+        trivially have ignorable child type hints (e.g., ``list[typing.Any]``).
+        '''
+        # print(f'[_is_args_ignorable] {self}._args_wrapped_tuple: {self._args_wrapped_tuple}')
+
+        # If this hint is unsubscripted, return true immediately.
+        if not self._args:
+            return True
+        # Else, this hint is subscripted.
+
+        # For each child hint subscripting this parent hint...
+        for hint_child in self._args_wrapped_tuple:
+            # If this child hint is unignorable, return false immediately.
+            if not hint_child.is_ignorable:
+                return False
+            # Else, this child hint is ignorable.
+        # Else, all child hints are ignorable.
+
+        # Return true. The truth of Plato's QA cave has now been discerned.
+        return True
+
     # ..................{ PRIVATE ~ factories                }..................
     def _make_args(self) -> tuple:
         '''
@@ -971,13 +1068,16 @@ class TypeHint(Generic[T_Hint], metaclass=_TypeHintMetaclass):
         the :meth:`TypeHint.__init__` method assigns to the :attr:`_args`
         instance variable of this wrapper.
 
-        Subclasses are advised to override this method to set the :attr:`._args`
-        instance variable of this wrapper in a subclass-specific manner.
+        This method is explicitly called at wrapper instantiation time by the
+        :meth:`.__init__` constructor. This method defaults to returning the
+        tuple of all child type hints subscripting the parent type hint wrapped
+        by this wrapper. Subclasses may override this method to set the
+        :attr:`._args` instance variable in a subclass-specific manner.
 
         Caveats
         -------
         Note that this method is intentionally *not* annotated as returning a
-        tuple of valid type hints (e.g., ``Tuple[Hint, ...]``). Although most
+        tuple of valid type hints (e.g., ``tuple[Hint, ...]``). Although most
         child hints *are* valid type hints outside the context of this parent
         hint, some are not. Examples include:
 
@@ -990,15 +1090,39 @@ class TypeHint(Generic[T_Hint], metaclass=_TypeHintMetaclass):
         return get_hint_pep_childs(self._hint)
 
 
+    def _make_hash(self) -> int:
+        '''
+        Hash of this immutable type hint wrapper.
+
+        This method is *not* explicitly called at wrapper instantiation time by
+        the :meth:`.__init__` constructor; instead, this method is lazily called
+        in a Just-in-Time manner by the first call to the :meth:`__hash__`
+        dunder method. Why? Efficiency. In both the average and worst cases,
+        hashing arbitrary type hints is a recursive :math:`O(n)` operation for
+        :math:`n` the number of child type hints transitively subscripting the
+        parent type hint wrapped by this wrapper. Ergo, we do so *only* as
+        needed.
+
+        This method defaults to returning the hash of the lower-level immutable
+        type hint wrapped by this wrapper. Subclasses may override this method
+        to set the :attr:`._hash` instance variable in a subclass-specific
+        manner.
+        '''
+
+        # Trivially hash "TypeHint" wrappers by the type hints they wrap, yo!
+        return hash(self._hint)
+
+
     def _make_origin_type(self) -> type:
         '''
         Isinstanceable type originating this type hint if any *or* the root
         :class:`object` superclass otherwise (i.e., if this type hint originates
         from *no* type).
 
-        Subclasses are advised to override this method to set the
-        :attr:`._origin_type` instance variable of this wrapper in a
-        subclass-specific manner.
+        This method is explicitly called at wrapper instantiation time by the
+        :meth:`.__init__` constructor. This method defaults to returning the
+        expected type. Subclasses may override this method to set the
+        :attr:`._origin_type` instance variable in a subclass-specific manner.
         '''
 
         #FIXME: *NOPE*. The get_hint_pep_origin_type_or_none() getter returns
@@ -1217,119 +1341,6 @@ class TypeHint(Generic[T_Hint], metaclass=_TypeHintMetaclass):
         # that branch.
 
         # Return true! We have liftoff.
-        return True
-
-    # ..................{ PRIVATE ~ properties : read-only   }..................
-    # Read-only properties intentionally defining *NO* corresponding setter.
-
-    @property  # type: ignore
-    @property_cached
-    def _args_wrapped_tuple(self) -> tuple['TypeHint', ...]:
-        '''
-        Tuple of the zero or more high-level **child type hint wrappers** (i.e.,
-        :class:`TypeHint` instances) wrapping the low-level child hints
-        subscripting (indexing) the low-level parent hint wrapped by this
-        wrapper.
-
-        This attribute is intentionally defined as a memoized property to
-        minimize space and time consumption for use cases *not* accessing this
-        attribute.
-        '''
-
-        # One-liner, don't fail us now!
-        return tuple(TypeHint(hint_child) for hint_child in self._args)
-
-
-    @property  # type: ignore
-    @property_cached
-    def _args_wrapped_frozenset(self) -> frozenset['TypeHint']:
-        '''
-        Frozen set of the zero or more high-level **child type hint wrappers**
-        (i.e., :class:`TypeHint` instances) wrapping the low-level child hints
-        subscripting (indexing) the low-level parent hint wrapped by this
-        wrapper.
-
-        This attribute is intentionally defined as a memoized property to
-        minimize space and time consumption for use cases *not* accessing this
-        attribute.
-        '''
-
-        # World end dominator in the far haze, one-liner! *wat*
-        return frozenset(self._args_wrapped_tuple)
-
-
-    @property  # type: ignore
-    @property_cached
-    def _branches(self) -> Collection['TypeHint']:
-        '''
-        Immutable collection of all **branches** (i.e., high-level type hint
-        wrappers encapsulating all low-level child hints subscripting (indexing)
-        the low-level parent hint encapsulated by this high-level parent type
-        hint wrapper if this is a **union** (i.e.,
-        :class:`beartype.door.UnionTypeHint` object) *or* the 1-tuple containing
-        only this instance itself otherwise) of this type hint wrapper.
-
-        This property enables the child hints of both :pep:`484`- and
-        :pep:`604`-compliant unions (e.g., :attr:`typing.Union`,
-        :attr:`typing.Optional`, and ``|``-delimited type objects) to be handled
-        transparently *without* special cases in subclass implementations.
-        '''
-
-        # Default to returning the 1-tuple containing only this instance, as
-        # *ALL* subclasses (except "UnionTypeHint") require this default.
-        return (self,)
-
-
-    @property  # type: ignore
-    @property_cached
-    def _is_args_ignorable(self) -> bool:
-        '''
-        :data:`True` only if this hint is effectively **unsubscripted** (i.e.,
-        either indexed by *no* child type hints or only indexed by ignorable
-        child type hints).
-
-        If :data:`True`, this hint can be trivially and efficiently evaluated
-        by simply inspecting its :attr:`_origin` property. Relevant type hints
-        include:
-
-        * Unsubscripted type hint factories (e.g., ``Tuple``, ``Callable``).
-        * Type hints subscripted only by ignorable child type hints (e.g.,
-          ``Tuple[Any, ...]``, ``Callable[..., Any]``).
-
-        This boolean trivializes comparisons between syntactically unrelated
-        type hints that are nonetheless semantically equivalent: e.g.,
-
-        .. code-block:: pycon
-
-           >>> from beartype.door import TypeHint
-           >>> from typing import Any, Tuple
-
-           # These type hints are all semantically equivalent despite being
-           # mostly syntactically unrelated.
-           >>> TypeHint(tuple) == TypeHint(typing.Tuple) == \
-           ... TypeHint(typing.Tuple[Any, ...])
-           True
-
-        Note that this property is *not* equivalent to the :meth:`is_ignorable`
-        property. Although related, a non-ignorable parent type hint can
-        trivially have ignorable child type hints (e.g., ``list[typing.Any]``).
-        '''
-        # print(f'[_is_args_ignorable] {self}._args_wrapped_tuple: {self._args_wrapped_tuple}')
-
-        # If this hint is unsubscripted, return true immediately.
-        if not self._args:
-            return True
-        # Else, this hint is subscripted.
-
-        # For each child hint subscripting this parent hint...
-        for hint_child in self._args_wrapped_tuple:
-            # If this child hint is unignorable, return false immediately.
-            if not hint_child.is_ignorable:
-                return False
-            # Else, this child hint is ignorable.
-        # Else, all child hints are ignorable.
-
-        # Return true. The truth of Plato's QA cave has now been discerned.
         return True
 
 # ....................{ HINTS                              }....................

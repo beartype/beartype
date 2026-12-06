@@ -183,13 +183,15 @@ class UnionTypeHint(TypeHint):
             # eventually be "branch_that" and thus trigger this conditional,
             # thus correctly obliterating all previously accumulated results.
             if isinstance(branch_this, AnyTypeHint):
-                # Reduces this list to the 1-list containing *ONLY* "Any",
-                # thus correctly obliterating all previously accumulated
-                # subhint-unique child hints.
+                # Reduces this list to the 1-list containing *ONLY* "Any", thus
+                # obliterating *ALL* previously accumulated subhint-unique child
+                # hints.
                 branches_unique = [branch_this]
 
                 # Immediately halt this outer "while" loop.
                 break
+            # Else, this child hint is *NOT* the PEP 484-compliant "typing.Any"
+            # catch-all singleton.
 
             # 0-based index of the child hint subscripting this union currently
             # being visited by the inner "while" loop below.
@@ -318,21 +320,15 @@ class UnionTypeHint(TypeHint):
         # Return this hashable.
         return wrapper_hashable
 
+    # ..................{ PRIVATE ~ factories                }..................
+    def _make_hash(self) -> int:
+
+        # Hash this union by the hashable collection of all subhint-unique
+        # branches (i.e., child hints) subscripting this union.
+        return hash(self._branches_unique_frozenset_or_hint_child)
+
     # ..................{ PRIVATE ~ testers                  }..................
     def _is_equal(self, other: TypeHint) -> bool:
-
-        #FIXME: Unnecessarily complicated, probably. Probably, *ALL* of the
-        #logic below can just be trivially reduced to:
-        #    return (
-        #        self._branches_unique == other._branches_unique
-        #        if isinstance(other, UnionTypeHint) else
-        #        super()._is_equal(other)
-        #    )
-        # return (
-        #     self._branches_unique == other._branches_unique
-        #     if isinstance(other, UnionTypeHint) else
-        #     super()._is_equal(other)
-        # )
 
         # Avoid circular import dependencies.
         from beartype.door._cls.pep.pep484.doorpep484any import AnyTypeHint
@@ -368,7 +364,7 @@ class UnionTypeHint(TypeHint):
         # equality-hash consistency.
         #
         # The only sane alternative is to compare subhint-unique child hints,
-        # which is also unsurprisingly what the _get_hash() method defined below
+        # which is also unsurprisingly what the _make_hash() method defined below
         # underlying the sibling __hash__() dunder method does.
         elif isinstance(other, UnionTypeHint):
             return (
@@ -385,15 +381,11 @@ class UnionTypeHint(TypeHint):
             self._branches_unique_frozenset_or_hint_child, AnyTypeHint):
             # print('Here!')
             return self._branches_unique_frozenset_or_hint_child == other
-        # Else, this union is *NOT* subscripted by "Any". In this case, perform
-        # the boolean syllogism performed by our superclass method.
-        else:
-            # print('There!')
-            # print(f'_branches_unique: {self._branches_unique}')
-            return (
-                self.is_subhint(other) and
-                other.is_subhint(self)
-            )
+        # Else, this union is *NOT* subscripted by "Any".
+        # print(f'_branches_unique: {self._branches_unique}')
+
+        # Fallback to the boolean syllogism performed by our superclass method.
+        return self.is_subhint(other) and other.is_subhint(self)
 
 
     def _is_subhint(self, other: TypeHint) -> bool:
@@ -462,10 +454,3 @@ class UnionTypeHint(TypeHint):
     def _is_subhint_branch(self, branch: TypeHint) -> bool:  # pragma: no cover
         raise NotImplementedError(
             'UnionTypeHint._is_subhint_branch() unsupported.')
-
-    # ..................{ PRIVATE ~ getters                  }..................
-    def _get_hash(self) -> int:
-
-        # Hash this union by the hashable collection of all subhint-unique
-        # branches (i.e., child hints) subscripting this union.
-        return hash(self._branches_unique_frozenset_or_hint_child)

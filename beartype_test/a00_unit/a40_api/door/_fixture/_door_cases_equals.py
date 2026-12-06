@@ -210,11 +210,21 @@ def door_cases_equals() -> 'tuple[tuple[object, object, bool]]':
 
         # PEP 586-compliant hints are equal to themselves. *sigh*
         (Literal[1, 2], Literal[1, 2], True,),
+        (Literal[None], Literal[None], True,),
 
         # PEP 586-compliant hints subscripted by two or more child hints are
         # equal to PEP 604-compliant unions subscripted by PEP 586-compliant
         # hints subscripted by each of those child hints individually. Brutal!
         (Literal[1, 2], Literal[1] | Literal[2], True,),
+        (Literal[1, None], Literal[None] | Literal[1], True,),
+
+        # PEP 586-compliant hints subscripted by *ONLY* the PEP 484-compliant
+        # "None" singleton (i.e., "Literal[None]") are semantically equivalent
+        # to both that singleton and its type under PEP 586 semantics. *lol*
+        (Literal[None], None, True,),
+        (Literal[None], NoneType, True,),
+        (Literal[None, 1], None | Literal[1], True,),
+        (Literal[None] | int, None | int, True,),
 
         # ..................{ PEP 593                        }..................
         # PEP 593-compliant "typing.Annotated" hints.

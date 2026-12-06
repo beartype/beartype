@@ -12,7 +12,7 @@ This private submodule is *not* intended for importation by downstream callers.
 '''
 
 # ....................{ IMPORTS                            }....................
-from beartype.door._cls.pep.doorpep484604 import UnionTypeHint
+from beartype.door._cls.pep.doorpep484604union import UnionTypeHint
 from beartype._data.hint.sign.datahintsigns import HintSignUnion
 # from beartype._util.cache.func.utilcacheproperty import property_cached
 from beartype._util.hint.pep.proposal.pep484.pep484typevar import (

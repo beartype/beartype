@@ -38,7 +38,7 @@ from beartype.door._cls.doorabc import (
     TypeHint as TypeHint)
 from beartype.door._cls.nonpep.doornonpepclass import (
     ClassTypeHint as ClassTypeHint)
-from beartype.door._cls.pep.doorpep484604 import (
+from beartype.door._cls.pep.doorpep484604union import (
     UnionTypeHint as UnionTypeHint)
 from beartype.door._cls.pep.doorpep586 import (
     LiteralTypeHint as LiteralTypeHint)

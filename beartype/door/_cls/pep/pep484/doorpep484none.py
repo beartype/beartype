@@ -47,6 +47,13 @@ class NoneTypeHint(UnsubscriptedTypeHint):
     '''
 
     # ..................{ PRIVATE ~ factories                }..................
+    def _make_hash(self) -> int:
+
+        # Return the same hash for both the PEP 484-compliant "None" singleton
+        # *AND* the type of that singleton.
+        return hash(None)
+
+
     def _make_origin_type(self) -> type:
 
         # Return the same origin type for both the PEP 484-compliant "None"
@@ -54,33 +61,23 @@ class NoneTypeHint(UnsubscriptedTypeHint):
         return NoneType
 
     # ..................{ PRIVATE ~ testers                  }..................
-    def _is_equal(self, other: TypeHint) -> bool:
+    def _is_subhint_branch(self, branch: TypeHint) -> bool:
 
-        # Return true only if the passed hint is semantically equivalent to the
-        # PEP 484-compliant "None" singleton under an existing PEP standard.
-        return other._hint in _NONE_HINTS
+        # Avoid circular import dependencies.
+        from beartype.door._cls.pep.doorpep586 import LiteralTypeHint
 
-    # ..................{ PRIVATE ~ getters                  }..................
-    def _get_hash(self) -> int:
-
-        # Return the same hash for both the PEP 484-compliant "None" singleton
-        # *AND* the type of that singleton.
-        return hash(None)
-
-# ....................{ PRIVATE ~ globals                  }....................
-_NONE_HINTS = frozenset((
-    # ....................{ PEP ~ 484                      }....................
-    # PEP 484 mandates that both the "None" singleton and its type be equated as
-    # semantically equivalent.
-    None,
-    NoneType,
-
-    # ....................{ PEP ~ 586                      }....................
-    # PEP 586 mandates that both the "None" singleton and the PEP 586-compliant
-    # "typing.Literal[None]" type be equated as semantically equivalent.
-    Literal[None],
-))
-'''
-Frozen set of all PEP-compliant type hints standardized to be semantically
-equivalent to the :pep:`484`-compliant :data:`None` singleton.
-'''
+        # Return true only if either...
+        return (
+            # That branch also wraps the PEP 484-compliant "None" singleton
+            # *OR*...
+            isinstance(branch, NoneTypeHint) or
+            (
+                # That branch wraps a PEP PEP 586-compliant literal hint
+                # *AND*...
+                isinstance(branch, LiteralTypeHint) and
+                # That hint is subscripted by at least "None" (e.g.,
+                # "typing.Literal[None]") and possibly one or more other
+                # arbitrary literals (e.g., "typing.Literal[None, 1]").
+                None in branch._args_frozenset
+            )
+        )
