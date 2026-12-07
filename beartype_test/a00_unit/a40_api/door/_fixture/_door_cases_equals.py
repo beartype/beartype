@@ -191,7 +191,7 @@ def door_cases_equals() -> 'tuple[tuple[object, object, bool]]':
         #   "Union[int]" superficially appears to be a union, Python reduces
         #   "Union[int]" to simply "int" at runtime.
         (Union[bool, int], Union[int], True),
-        (Union[int], Union[bool, int], True),
+        (Union[bool, int], int, True),
 
         # PEP 604-compliant union type hints.
         #
@@ -225,6 +225,13 @@ def door_cases_equals() -> 'tuple[tuple[object, object, bool]]':
         (Literal[None], NoneType, True,),
         (Literal[None, 1], None | Literal[1], True,),
         (Literal[None] | int, None | int, True,),
+
+        # PEP 586-compliant hints subscripted by *ONLY* the literal "1" are
+        # unequal to similar hints subscripted by *ONLY* the literal "True"
+        # despite "1 == True" in Python, due to frankly indefensible decisions
+        # baked into the design of Python. In short, this case exercises an
+        # obscure edge case that a user justifiably complained about.
+        (Literal[True], Literal[1], False,),
 
         # ..................{ PEP 593                        }..................
         # PEP 593-compliant "typing.Annotated" hints.

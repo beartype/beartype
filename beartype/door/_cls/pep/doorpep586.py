@@ -43,7 +43,7 @@ class LiteralTypeHint(TypeHint):
         # Instance variables implicitly defined by each decoration of a property
         # method by the @property_cached decorator below, whose names are
         # dynamically precomputed by this getter. It doesn't have to make sense.
-        get_property_var_name('_args_frozenset'),
+        get_property_var_name('_args_types_frozenset'),
         get_property_var_name('_union_arg_types_wrapped'),
     )
 
@@ -80,14 +80,37 @@ class LiteralTypeHint(TypeHint):
     #FIXME: Unit test us up, please. *sigh*
     @property  # type: ignore
     @property_cached
-    def _args_frozenset(self) -> frozenset:
+    def _args_types_frozenset(self) -> frozenset[tuple[object, type]]:
         '''
-        Frozen set of all child hints subscripting this :pep:`586`-compliant
-        literal hint.
+        Frozen set of 2-tuples ``(hint_child, hint_child_type)`` for each child
+        literal ``hint_child`` subscripting this :pep:`586`-compliant literal
+        hint, where:
+
+        * ``hint_child`` is that child literal.
+        * ``hint_child_type`` is the type of that child literal.
+
+        Note that this frozen set intentionally associates each child literal
+        with its type. Why? Obscure edge cases in the
+        :meth:`._is_subhint` method, which leverages this low-level set to
+        efficiently detect whether one literal hint subscripted by one or more
+        child literals is a subhint of another literal hint possibly subscripted
+        by a different number of child literals. Notably, ``1 == True`` in
+        Python, due to frankly indefensible decisions baked into the design of
+        Python; however, ``Literal[1] != Literal[True]``, due to :pep:`586`
+        requiring that two literal hints compare equal only if both:
+
+        * The child literals subscripting each of those hints are pairwise equal
+          *and*...
+        * Those child literals share the exact same pairwise types.
         '''
 
-        # Mirage coordinator of a wingless apathy, one-liner! *wat*
-        return frozenset(self._args)
+        # Frozen set of...
+        return frozenset(
+            # For each child literal subscripting this literal hint, the 2-tuple
+            # of that child literal and its type.
+            (hints_child, type(hints_child))
+            for hints_child in self._args
+        )
 
 
     #FIXME: Unit test us up, please. *sigh*
@@ -96,11 +119,11 @@ class LiteralTypeHint(TypeHint):
     def _union_arg_types_wrapped(self) -> Hint:
         '''
         :pep:`484`- or :pep:`604`-compliant union over the types of all child
-        hints subscripting this :pep:`586`-compliant literal hint (e.g.,
+        literals subscripting this :pep:`586`-compliant literal hint (e.g.,
         ``int | str`` for ``typing.Literal[0xCAFEBABE, 'so cafe so babe']``).
         '''
 
-        # Tuple of the types of all child hints subscripting this hint.
+        # Tuple of the types of all child literals subscripting this hint.
         union_types = tuple(type(hints_child) for hints_child in self._args)
 
         # PEP 484- or 604-compliant union subscripted by these types.
@@ -182,10 +205,11 @@ class LiteralTypeHint(TypeHint):
         # Return true only if either...
         return (
             # If the passed hint is also a literal, return true only if the
-            # frozen set of all child hints subscripting this literal is a
-            # subset of the frozen set of all child hints subscripting the
-            # passed literal;
-            self._args_frozenset <= other._args_frozenset
+            # frozen set of all child literals subscripting this literal *AND*
+            # the types of those child literals is a subset of the frozen set of
+            # all child literals subscripting the passed literal *AND* the types
+            # of those child literals.
+            self._args_types_frozenset <= other._args_types_frozenset
             if isinstance(other, LiteralTypeHint) else
             # False
             # Else, the passed hint is *NOT* also a literal. In this case,

@@ -15,9 +15,6 @@ This private submodule is *not* intended for importation by downstream callers.
 from beartype.door._cls.doorabc import TypeHint
 from beartype.door._cls.doorunsubbed import UnsubscriptedTypeHint
 from beartype._cave._cavefast import NoneType
-from typing import (
-    Literal,
-)
 
 # ....................{ SUBCLASSES                         }....................
 class NoneTypeHint(UnsubscriptedTypeHint):
@@ -74,10 +71,26 @@ class NoneTypeHint(UnsubscriptedTypeHint):
             (
                 # That branch wraps a PEP PEP 586-compliant literal hint
                 # *AND*...
+                #
+                # Note that almost all objects subscripting literal hints are
+                # *NOT* valid type hints and thus *CANNOT* be wrapped by the
+                # "TypeHint" API and thus are *NOT* passed to this submethod.
+                # The one exception, of course, is the "None" singleton
+                # subscripting literal hints -- which is, of course, a valid PEP
+                # 484-compliant type hint. Ergo, this "NoneTypeHint" wrapper has
+                # *NO* choice but to manually handle this edge case here.
                 isinstance(branch, LiteralTypeHint) and
                 # That hint is subscripted by at least "None" (e.g.,
                 # "typing.Literal[None]") and possibly one or more other
                 # arbitrary literals (e.g., "typing.Literal[None, 1]").
-                None in branch._args_frozenset
+                _NONE_NONETYPE in branch._args_types_frozenset
             )
         )
+
+# ....................{ PRIVATE ~ globals                  }....................
+_NONE_NONETYPE = (None, NoneType)
+'''
+2-tuple of :data:`None` singleton *and* its type, intended for efficient lookup
+into the :attr:`.LiteralTypeHint._args_types_frozenset` frozen set containing
+2-tuples sharing a similar structure.
+'''
