@@ -341,7 +341,6 @@ class BeartypeSourceFileLoader(SourceFileLoader):
         # If that module name is that of the beartype import hook activation
         # smoke test, raise the exception expected by that test. *YO*!
         if fullname == BEARTYPE_CLAW_SMOKE_TEST_SUBMODULE_NAME:
-        # if 'smoke' in fullname:
             raise _BeartypeClawImportlibIsPathHookActiveException(
                 f'"beartype.claw" import hook(s) activity detected by '
                 f'"{BEARTYPE_CLAW_SMOKE_TEST_SUBMODULE_NAME}" smoke test.'

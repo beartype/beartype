@@ -126,19 +126,77 @@ def _init_pep810() -> None:
     # supports PEP 810.
     from sys import get_lazy_imports_filter  # type: ignore[attr-defined,import-not-found]
 
-    # ....................{ LOCALS                         }....................
-    # Frozen set of all PEP 810-hostile "beartype"-specific submodules (i.e.,
-    # submodules that do *NOT* support implicit lazy module loading when the
-    # the "PYTHON_LAZY_IMPORTS=all" environment variable is set).
-    #
-    # This set was constructed by inspection of exception tracebacks raised by
-    # the "test_claw_extraprocess_executable_package()" unit test, which sucked.
+    # ....................{ CONSTANTS                      }....................
+    # Frozen set of all PEP 810-hostile submodules (i.e., submodules that do
+    # *NOT* support implicit lazy module loading when the "beartype" package is
+    # imported under the "PYTHON_LAZY_IMPORTS=all" environment variable).
     _BEARTYPE_PEP810_HOSTILE_TRG_MODULE_NAMES = frozenset((
+        # ....................{ STANDARD                   }....................
+        # Standard PEP 810-hostile submodules supplied with Python's standard
+        # library.
+        #
+        # This set was constructed by LLMs, which also sucks, because I have
+        # *NO* idea how LLMs uncovered this exact set and therefore also have
+        # *NO* idea how I or anyone else can uncover this set in the future.
+        # Actually, I do have a slim idea of how this set can be recovered... in
+        # theory, anyway. Why? Because of how this set differs from the set of
+        # beartype-specific PEP 810-hostile submodules listed below. When the
+        # the "PYTHON_LAZY_IMPORTS=all" environment variable is set, if:
+        # * Any of *THOSE* submodules are omitted, "beartype.claw" import hooks
+        #   raise the standard "ImportCycleError" exception traceback.
+        # * Any of *THESE* submodules are omitted, however, "beartype.claw"
+        #   import hooks *INFINITELY LOOP*. Yeah. It's that bad. When that
+        #   happens, manually terminating the active Python process (e.g., via
+        #   <Ctrl-c>) *SHOULD* raise a standard "KeyboardInterrupt" exception
+        #   whose traceback uncovers this set.
+        #
+        # See also this PR, which initially uncovered this set:
+        #     https://github.com/beartype/beartype/pull/780
+
+        #FIXME: Almost done. Now, we just need to:
+        #* Unit test this up!
+        #* Additionally implement the "ImportCycleError" protection from:
+        #      https://github.com/beartype/beartype/issues/776
+        #  Why? Because this madness is just *WAAAAAAAAAAAAAAY* too fragile.
+        #  Implementing the additional protection at #776 gives us at least two
+        #  layers of shielding against this gamma irradiation. What madness...
+        #FIXME: Actually, this is nonsense. Right? Like, *SERIOUSLY*. This is
+        #nonsense that could even blow up other packages, if we've incorrectly
+        #implemented the filter chaining we perform below, which we might have.
+        #The best is the only alternative: do what #776 originally suggested,
+        #which is what we should've done originally. This whole
+        #sys.get_lazy_imports_filter() API is nonsense and, frankly, does *NOT*
+        #work at all for import hooks. It is what it is. Comment out *ALL* of
+        #this logic, preserved for a future rainy day. Because rain *WILL* come.
+
+        # The BeartypeSourceFileLoader.get_code() method defined by our private
+        # "beartype.claw._importlib._clawimpfileloader" submodule monkey-patches
+        # the standard importlib.util.cache_from_source() function with a
+        # beartype-specific improvement that augments the currently imported
+        # module with automated type-checking. "PYTHON_LAZY_IMPORTS=all" lazily
+        # defers the resolution of the critical "from importlib.util import
+        # cache_from_source as cache_from_source_original" import performed by
+        # our private "beartype.claw._importlib.clawimpcache" until *AFTER* the
+        # BeartypeSourceFileLoader.get_code() method monkey-patches that method.
+        # That causes the reference to the cache_from_source_original() function
+        # internally called by that monkey-patch to lazily resolve to that
+        # monkey-patch instead, thus inducing infinite recursion.
+        #
+        # Truly, "PYTHON_LAZY_IMPORTS=all" is hell.
+        'importlib.util',
+
+        # ....................{ BEARTYPE                   }....................
+        # Beartype-specific PEP 810-hostile submodules.
+        #
+        # This set was constructed by inspection of "ImportCycleError" exception
+        # tracebacks raised by the "test_claw_extraprocess_executable_package()"
+        # unit test, which sucked. Gotta be honest.
         'beartype.claw._clawtest',
         'beartype._data.shame.module.datashamemodclaw',
         'beartype._util.module.utilmodinitted',
     ))
 
+    # ....................{ LOCALS                         }....................
     # Previous third-party lazy import callback filter if an external
     # third-party instated such a callback *OR* "None" otherwise (i.e., if *NO*
     # third-party instated such a callback).
