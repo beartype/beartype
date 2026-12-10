@@ -23,7 +23,15 @@ This private submodule is *not* intended for importation by downstream callers.
 # * The "beartype._util.module.utilmodinit" submodule, which has been
 #   intentionally defined in a similar safe manner as this submodule.
 #!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-from beartype._util.module.utilmodinitted import is_module_initted_partial
+
+# Disable the implicit coercion of *ALL* non-lazy global-scoped imports
+# performed below into lazy global-scoped imports by the PEP 810-compliant
+# "PYTHON_LAZY_IMPORT=all" environment variable value. See also commentary in
+# the "beartype.claw._importlib._clawimpfileloader" submodule for ugly details.
+try:
+    from beartype._util.module.utilmodinitted import is_module_initted_partial
+finally:
+    pass
 
 # ....................{ TESTERS                            }....................
 def is_beartype_claw_initted_partial() -> bool:

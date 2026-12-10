@@ -31,11 +31,11 @@ def and_silence(too_enamoured_of_that_voice: float) -> None:
 # "__main__", then this submodule was actually run as a script via Python's
 # standard command-line option "-m". In this case...
 if __name__ == '__main__':
-    # Call the above function with a valid parameter, which then prints that
+    # Call the above callable with a valid parameter, which then prints that
     # parameter to standard output.
     and_silence(float(len('His infancy was nurtured. Every sight')))
 
-    # Assert that calling the above function with an invalid parameter raises
+    # Assert that calling the above callable with an invalid parameter raises
     # the expected violation.
     with raises(BeartypeCallHintParamViolation):
         and_silence('Locks its mute music in her rugged cell.')

@@ -14,31 +14,68 @@ This private submodule is *not* intended for importation by downstream callers.
 '''
 
 # ....................{ IMPORTS                            }....................
-from ast import PyCF_ONLY_AST
-from beartype.roar._roarexc import (
-    _BeartypeClawImportlibIsPathHookActiveException)
-from beartype.claw._ast.clawastmain import BeartypeNodeTransformer
-from beartype.claw._clawtest import is_beartype_claw_initted_partial
-from beartype.claw._importlib.clawimpcache import (  # type: ignore[attr-defined]
-    cache_from_source_beartype,
-    cache_from_source_original,
-)
-from beartype.roar import BeartypeClawImportAstException
-from beartype._conf.confmain import BeartypeConf
-from beartype._data.claw.dataclawmagic import (
-    BEARTYPE_CLAW_SMOKE_TEST_SUBMODULE_NAME)
-from beartype._data.shame.module.datashamemodclaw import (
-    BLACKLIST_CLAW_PACKAGE_NAMES_REGEX)
-from beartype._util.ast.utilastget import get_node_repr_indented
-from beartype._util.py.utilpyversion import IS_PYTHON_AT_LEAST_3_15
-from beartype._util.text.utiltextlabel import label_exception_message
-from importlib import (  # type: ignore[attr-defined]
-    _bootstrap_external,  # pyright: ignore
-)
-from importlib.machinery import SourceFileLoader
-from importlib.util import decode_source
-from types import CodeType
-from typing import Optional
+# Disable the implicit coercion of *ALL* non-lazy global-scoped imports
+# performed below into lazy global-scoped imports by the PEP 810-compliant
+# "PYTHON_LAZY_IMPORT=all" environment variable value. *ANY* such imports
+# performed in *ANY* third-party "SourceFileLoader" subclass are susceptible to
+# extreme user-facing issues when coerced into lazy imports, including:
+# * Infinite recursion. Yeah. It's seriously that bad. Does it get any worse?
+# * Builtin "ImportCycleError" exceptions.
+#
+# The reasons why are subtle, yet intelligible. Consider the standard
+# importlib.util.cache_from_source() function imported below as
+# cache_from_source_original(). The BeartypeSourceFileLoader.get_code() method
+# defined below dynamically monkey-patches that function with a
+# beartype-specific improvement augmenting the currently imported module with
+# automated type-checking. The PEP 810-compliant "PYTHON_LAZY_IMPORTS=all"
+# environment variable value lazily defers the resolution of the critical "from
+# importlib.util import cache_from_source as cache_from_source_original" import
+# performed by our private "beartype.claw._importlib.clawimpcache" submodule
+# until *AFTER* the BeartypeSourceFileLoader.get_code() method monkey-patches
+# that method. Sadly, doing so causes the reference to the
+# cache_from_source_original() function internally called by that monkey-patch
+# to lazily resolve to that monkey-patch instead, inducing infinite recursion.
+#
+# Note there exist various alternate means of accomplishing this same task. We
+# tried them all. They were significantly more fragile, less trivial, and
+# ultimately failed in obscure edge cases. This includes:
+# * The PEP 810-compliant sys.set_lazy_imports_filter() function, whose API is
+#   overly granular, poorly designed, invites conflicts between third-party
+#   packages, and is sadly ineffectual at actually solving this issue.
+# * Catching and ignoring "ImportCycleError" exceptions in the
+#   BeartypeSourceFileLoader.get_code() method defined below. Technically, that
+#   solution "works." Pragmatically, that solution is highly non-standard and
+#   thus invites compatibility woes with future Python releases.
+#
+# Truly, "PYTHON_LAZY_IMPORTS=all" is hell.
+try:
+    from ast import PyCF_ONLY_AST
+    from beartype.roar._roarexc import (
+        _BeartypeClawImportlibIsPathHookActiveException)
+    from beartype.claw._ast.clawastmain import BeartypeNodeTransformer
+    from beartype.claw._clawtest import is_beartype_claw_initted_partial
+    from beartype.claw._importlib.clawimpcache import (  # type: ignore[attr-defined]
+        cache_from_source_beartype,
+        cache_from_source_original,
+    )
+    from beartype.roar import BeartypeClawImportAstException
+    from beartype._conf.confmain import BeartypeConf
+    from beartype._data.claw.dataclawmagic import (
+        BEARTYPE_CLAW_SMOKE_TEST_SUBMODULE_NAME)
+    from beartype._data.shame.module.datashamemodclaw import (
+        BLACKLIST_CLAW_PACKAGE_NAMES_REGEX)
+    from beartype._util.ast.utilastget import get_node_repr_indented
+    from beartype._util.py.utilpyversion import IS_PYTHON_AT_LEAST_3_15
+    from beartype._util.text.utiltextlabel import label_exception_message
+    from importlib import (  # type: ignore[attr-defined]
+        _bootstrap_external,  # pyright: ignore
+    )
+    from importlib.machinery import SourceFileLoader
+    from importlib.util import decode_source
+    from types import CodeType
+    from typing import Optional
+finally:
+    pass
 
 # ....................{ CLASSES                            }....................
 #!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
