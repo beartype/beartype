@@ -58,7 +58,7 @@ Fully-qualified name of the top-level Python package testing this project.
 '''
 
 # ....................{ METADATA ~ version                 }....................
-VERSION = '0.23.2'
+VERSION = '0.24.0'
 '''
 Human-readable package version as a ``.``-delimited string.
 '''

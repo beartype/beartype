@@ -18,7 +18,7 @@ from beartype._check.cls.hint.hintsane import (
     HINT_SANE_IGNORABLE,
     HintOrSane,
 )
-from beartype._data.check.error.dataerrmagic import EXCEPTION_PLACEHOLDER
+from beartype._data.code.error.dataerrmagic import EXCEPTION_PLACEHOLDER
 from beartype._data.func.datafuncname import METHOD_NAME_INIT
 from beartype._data.func.datafuncarg import ARG_NAME_RETURN
 from beartype._data.kind.datakindiota import SENTINEL

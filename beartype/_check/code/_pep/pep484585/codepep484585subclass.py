@@ -17,7 +17,7 @@ from beartype._check.code.codescope import add_hints_meta_scope_type_or_types
 from beartype._check.cls.hint.tree.hinttreecode import HintTreeCode
 from beartype._check.pep.pep484585.checkpep484585subclass import (
     get_hint_pep484585_subclass_hint_child_sanified)
-from beartype._data.check.code.pep.datacodepep484585 import (
+from beartype._data.code.check.pep.datacodepep484585 import (
     CODE_PEP484585_SUBCLASS_format)
 
 # ....................{ FACTORIES                          }....................

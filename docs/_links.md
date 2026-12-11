@@ -368,6 +368,7 @@ Markdown documents in this project via the "auto_append" option of the
 [PEP 742]: https://peps.python.org/pep-0742
 [PEP 747]: https://peps.python.org/pep-0747
 [PEP 749]: https://peps.python.org/pep-0749
+[PEP 810]: https://peps.python.org/pep-0810
 [PEP 3102]: https://peps.python.org/pep-3102
 [PEP 3141]: https://peps.python.org/pep-3141
 

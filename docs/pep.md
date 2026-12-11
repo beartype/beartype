@@ -28,58 +28,13 @@ Let's chart exactly *what* beartype complies with and *when* beartype first did 
 |                            | 3.7                                                                     | —                    | **0.1.0**—**0.15.0**   |
 |                            | 3.8                                                                     | —                    | **0.1.0**—**0.19.0**   |
 |                            | 3.9                                                                     | —                    | **0.3.2**—**0.22.0**   |
-|                            | 3.10                                                                    | —                    | **0.7.0**—*current*    |
+|                            | 3.10                                                                    | —                    | **0.7.0**—**0.23.1**   |
 |                            | 3.11                                                                    | —                    | **0.12.0**—*current*   |
 |                            | 3.12                                                                    | —                    | **0.17.0**—*current*   |
 |                            | 3.13                                                                    | —                    | **0.19.0**—*current*   |
 |                            | 3.14                                                                    | —                    | **0.22.0**—*current*   |
 |                            | 3.15                                                                    | —                    | **0.23.0**—*current*   |
-| **PEP**                    | [PEP 342]                                                               | *none*               | **0.22.8**—*current*   |
-| **PEP**                    | [PEP 362]                                                               | *none*               | *none*                 |
-| **PEP**                    | [PEP 380]                                                               | *none*               | **0.22.8**—*current*   |
-|                            | [PEP 435]                                                               | **0.16.0**—*current* | *none*                 |
-|                            | [PEP 440]                                                               | **0.1.0**—*current*  | *none*                 |
-|                            | [PEP 484]                                                               | **0.2.0**—*current*  | *none*                 |
-|                            | [PEP 517]                                                               | —                    | **0.19.0**—*current*   |
-|                            | [PEP 518]                                                               | —                    | **0.19.0**—*current*   |
-| **PEP**                    | [PEP 525]                                                               | *none*               | **0.22.7**—*current*   |
-|                            | [PEP 526]                                                               | —                    | **0.15.0**—*current*   |
-|                            | [PEP 544]                                                               | —                    | **0.4.0**—*current*    |
-|                            | [PEP 557]                                                               | **0.10.0**—*current* | *none*                 |
-|                            | [PEP 560]                                                               | —                    | **0.4.0**—*current*    |
-|                            | [PEP 561]                                                               | —                    | **0.6.0**—*current*    |
-|                            | [PEP 563]                                                               | —                    | **0.7.0**—*current*    |
-|                            | [PEP 570]                                                               | —                    | **0.10.0**—*current*   |
-|                            | [PEP 572]                                                               | —                    | **0.4.0**—*current*    |
-|                            | [PEP 585]                                                               | —                    | **0.5.0**—*current*    |
-|                            | [PEP 586]                                                               | —                    | **0.7.0**—*current*    |
-|                            | [PEP 589]                                                               | **0.9.0**—*current*  | *none*                 |
-|                            | [PEP 591]                                                               | **0.13.0**—*current* | *none*                 |
-|                            | [PEP 593]                                                               | —                    | **0.4.0**—*current*    |
-|                            | [PEP 604]                                                               | —                    | **0.10.0**—*current*   |
-|                            | [PEP 612]                                                               | **0.19.0**—*current* | *none*                 |
-|                            | [PEP 613]                                                               | *none*               | **0.18.0**—*current*   |
-|                            | [PEP 621]                                                               | —                    | **0.19.0**—*current*   |
-|                            | [PEP 646]                                                               | **0.22.0**—*current* | *none*                 |
-|                            | [PEP 647]                                                               | —                    | **0.13.0**—*current*   |
-|                            | [PEP 649]                                                               | *none*               | **0.22.0**—*current*   |
-|                            | [PEP 663]                                                               | **0.16.0**—*current* | *none*                 |
-|                            | [PEP 673]                                                               | —                    | **0.14.0**—*current*   |
-|                            | [PEP 675]                                                               | **0.14.0**—*current* | *none*                 |
-|                            | [PEP 681]                                                               | *none*               | *none*                 |
-|                            | [PEP 688]                                                               | —                    | **0.1.0**—*current*    |
-|                            | [PEP 692]                                                               | **0.19.0**—*current* | *none*                 |
-|                            | [PEP 695]                                                               | —                    | **0.21.0**—*current*   |
-|                            | [PEP 696]                                                               | *none*               | **0.22.0**—*current*   |
-|                            | [PEP 698]                                                               | *none*               | *none*                 |
-|                            | [PEP 702]                                                               | *none*               | **0.23.0**—*current*   |
-|                            | [PEP 705]                                                               | *none*               | *none*                 |
-|                            | [PEP 742]                                                               | —                    | **0.20.0**—*current*   |
-|                            | [PEP 747]                                                               | *none*               | *none*                 |
-|                            | [PEP 749]                                                               | *none*               | **0.22.0**—*current*   |
-|                            | [PEP 3102]                                                              | —                    | **0.1.0**—*current*    |
-|                            | [PEP 3119]                                                              | —                    | **0.9.0**—*current*    |
-|                            | [PEP 3141]                                                              | —                    | **0.1.0**—*current*    |
+|                            | 3.16                                                                    | —                    | **0.24.0**—*current*   |
 | **packaging**              | [PyPI][beartype PyPI]                                                   | —                    | **0.1.0**—*current*    |
 |                            | [Anaconda][beartype Anaconda]                                           | —                    | **0.1.0**—*current*    |
 |                            | [Arch Linux][beartype Arch]                                             | —                    | **0.12.0**—*current*   |
@@ -107,8 +62,9 @@ Let's chart exactly *what* beartype complies with and *when* beartype first did 
 |                            | positional-only                                                         | —                    | **0.10.0**—*current*   |
 |                            | variadic keyword                                                        | —                    | **0.19.0**—*current*   |
 |                            | variadic positional                                                     | —                    | **0.1.0**—*current*    |
+| **environment variables**  | [`${BEARTYPE_IS_COLOR}`](api_decor.md#is_color)                         | —                    | **0.16.0**—*current*   |
+|                            | [`${PYTHON_LAZY_IMPORTS}`][PEP 810]                                     | —                    | **0.24.0**—*current*   |
 | **plugin APIs**            | `__instancecheck_str__`                                                 | —                    | **0.17.0**—*current*   |
-| **shell variables**        | [`${BEARTYPE_IS_COLOR}`](api_decor.md#is_color)                         | —                    | **0.16.0**—*current*   |
 | **static checkers**        | [mypy]                                                                  | —                    | **0.6.0**—*current*    |
 |                            | [pyright]                                                               | —                    | **0.11.0**—*current*   |
 |                            | [pytype]                                                                | *none*               | *none*                 |
@@ -308,5 +264,51 @@ Let's chart exactly *what* beartype complies with and *when* beartype first did 
 | [warnings]                 | [`deprecated`][deprecated]                                              | —                    | **0.23.0**—*current*   |
 | [xarray]                   | *all*                                                                   | **0.20.0**—*current* | *none*                 |
 | [weakref]                  | [`ref`][weakref.ref]                                                    | **0.17.0**—*current* | *none*                 |
+| **PEP**                    | [PEP 342]                                                               | *none*               | **0.22.8**—*current*   |
+|                            | [PEP 362]                                                               | *none*               | *none*                 |
+|                            | [PEP 380]                                                               | *none*               | **0.22.8**—*current*   |
+|                            | [PEP 435]                                                               | **0.16.0**—*current* | *none*                 |
+|                            | [PEP 440]                                                               | **0.1.0**—*current*  | *none*                 |
+|                            | [PEP 484]                                                               | **0.2.0**—*current*  | *none*                 |
+|                            | [PEP 517]                                                               | —                    | **0.19.0**—*current*   |
+|                            | [PEP 518]                                                               | —                    | **0.19.0**—*current*   |
+|                            | [PEP 525]                                                               | *none*               | **0.22.7**—*current*   |
+|                            | [PEP 526]                                                               | —                    | **0.15.0**—*current*   |
+|                            | [PEP 544]                                                               | —                    | **0.4.0**—*current*    |
+|                            | [PEP 557]                                                               | **0.10.0**—*current* | *none*                 |
+|                            | [PEP 560]                                                               | —                    | **0.4.0**—*current*    |
+|                            | [PEP 561]                                                               | —                    | **0.6.0**—*current*    |
+|                            | [PEP 563]                                                               | —                    | **0.7.0**—*current*    |
+|                            | [PEP 570]                                                               | —                    | **0.10.0**—*current*   |
+|                            | [PEP 572]                                                               | —                    | **0.4.0**—*current*    |
+|                            | [PEP 585]                                                               | —                    | **0.5.0**—*current*    |
+|                            | [PEP 586]                                                               | —                    | **0.7.0**—*current*    |
+|                            | [PEP 589]                                                               | **0.9.0**—*current*  | *none*                 |
+|                            | [PEP 591]                                                               | **0.13.0**—*current* | *none*                 |
+|                            | [PEP 593]                                                               | —                    | **0.4.0**—*current*    |
+|                            | [PEP 604]                                                               | —                    | **0.10.0**—*current*   |
+|                            | [PEP 612]                                                               | **0.19.0**—*current* | *none*                 |
+|                            | [PEP 613]                                                               | *none*               | **0.18.0**—*current*   |
+|                            | [PEP 621]                                                               | —                    | **0.19.0**—*current*   |
+|                            | [PEP 646]                                                               | **0.22.0**—*current* | *none*                 |
+|                            | [PEP 647]                                                               | —                    | **0.13.0**—*current*   |
+|                            | [PEP 649]                                                               | *none*               | **0.22.0**—*current*   |
+|                            | [PEP 663]                                                               | **0.16.0**—*current* | *none*                 |
+|                            | [PEP 673]                                                               | —                    | **0.14.0**—*current*   |
+|                            | [PEP 675]                                                               | **0.14.0**—*current* | *none*                 |
+|                            | [PEP 681]                                                               | *none*               | *none*                 |
+|                            | [PEP 688]                                                               | —                    | **0.1.0**—*current*    |
+|                            | [PEP 692]                                                               | **0.19.0**—*current* | *none*                 |
+|                            | [PEP 695]                                                               | —                    | **0.21.0**—*current*   |
+|                            | [PEP 696]                                                               | *none*               | **0.22.0**—*current*   |
+|                            | [PEP 698]                                                               | *none*               | *none*                 |
+|                            | [PEP 702]                                                               | *none*               | **0.23.0**—*current*   |
+|                            | [PEP 705]                                                               | *none*               | *none*                 |
+|                            | [PEP 742]                                                               | —                    | **0.20.0**—*current*   |
+|                            | [PEP 747]                                                               | *none*               | *none*                 |
+|                            | [PEP 749]                                                               | *none*               | **0.22.0**—*current*   |
+|                            | [PEP 3102]                                                              | —                    | **0.1.0**—*current*    |
+|                            | [PEP 3119]                                                              | —                    | **0.9.0**—*current*    |
+|                            | [PEP 3141]                                                              | —                    | **0.1.0**—*current*    |
 
 [^1]: They now suffer crippling RSI so that you may appear knowledgeable before colleagues.

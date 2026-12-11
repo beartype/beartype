@@ -32,12 +32,12 @@ set -e
 # *WOULD* enable the PDM. Sadly, doing so induces non-trivial test suite
 # failures under Python >= 3.15. See also "tox.ini" for further details.
 # PYTHON_ARGS=( command python3 )
-# PYTHON_ARGS=( command python3.10 )
 # PYTHON_ARGS=( command python3.11 )
 # PYTHON_ARGS=( command python3.12 )
 # PYTHON_ARGS=( command python3.13 )
 # PYTHON_ARGS=( command python3.14 )
 PYTHON_ARGS=( command python3.15 )
+# PYTHON_ARGS=( command python3.16 )
 # PYTHON_ARGS=( command pypy3.11 )
 
 # Array of all shell words to be passed to "python3" below.

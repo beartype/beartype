@@ -26,13 +26,13 @@ from beartype._check.convert.convmain import sanify_hint_root_statement
 from beartype._check.make.checkmakesig import make_func_signature
 from beartype._conf.confmain import BeartypeConf
 from beartype._conf.conftest import die_unless_conf
-from beartype._data.check.code.datacodename import (
+from beartype._data.code.check.datacodename import (
     ARG_NAME_CALL_META,
     FUNC_CHECKER_NAME_PREFIX,
 )
-from beartype._data.check.code.func.datacodefunccheck import (
+from beartype._data.code.check.func.datacodefunccheck import (
     CODE_CHECKER_SIGNATURE)
-from beartype._data.check.error.dataerrmagic import EXCEPTION_PLACEHOLDER
+from beartype._data.code.error.dataerrmagic import EXCEPTION_PLACEHOLDER
 from beartype._data.typing.datatyping import CallableRaiserOrTester
 from beartype._data.typing.datatypingport import Hint
 from beartype._util.error.utilerrraise import reraise_exception_placeholder

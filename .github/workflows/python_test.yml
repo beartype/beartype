@@ -108,7 +108,6 @@ jobs:
         # the "[tox]" subsection in "tox.ini") to be tested, which the
         # ${TOXENV} environment variable declared below exposes to "tox".
         tox-env:
-          - py310-coverage
           - py311-coverage
           - py312-coverage
           - py313-coverage
@@ -117,11 +116,13 @@ jobs:
           # - py314t-coverage
           - py315-coverage
           # - py315t-coverage
+          - py316-coverage
+          # - py316t-coverage
 
-          #FIXME: Uncomment after the first Python 3.16 alpha drops. See also:
+          #FIXME: Uncomment after the first Python 3.17 alpha drops. See also:
           #    https://peps.python.org/pep-0790
-          # - py316-coverage
-          # # - py316t-coverage
+          # - py317-coverage
+          # # - py317t-coverage
 
           #FIXME: Uncomment after we resolve tests currently broken under *ANY*
           #PyPy version. All tests used to pass under PyPy 3.7 and 3.8, but were
@@ -155,12 +156,14 @@ jobs:
         #   in a job marked as experimental will not short-circuit
         #   adjacent matrix jobs.
         include:
-          - { python-version: "3.10",  tox-env: "py310-coverage" }
-          - { python-version: "3.11",  tox-env: "py311-coverage" }
-          - { python-version: "3.12",  tox-env: "py312-coverage" }
-          - { python-version: "3.13",  tox-env: "py313-coverage" }
-          - { python-version: "3.14",  tox-env: "py314-coverage" }
-          - { python-version: "3.15.0-alpha - 3.15.0", tox-env: "py315-coverage", experimental: true }
+          - { python-version: "3.11", tox-env: "py311-coverage" }
+          - { python-version: "3.12", tox-env: "py312-coverage" }
+          - { python-version: "3.13", tox-env: "py313-coverage" }
+          - { python-version: "3.14", tox-env: "py314-coverage" }
+          - { python-version: "3.15", tox-env: "py315-coverage" }
+
+          #FIXME: Uncomment once we begin crafting Python 3.16 support. *sigh*
+          # - { python-version: "3.16.0-alpha - 3.16.0", tox-env: "py316-coverage", experimental: true }
 
           #FIXME: Actually, let's just avoid free-threading builds for now. It'd
           #be great to test them, but only 20% of all C extensions support them

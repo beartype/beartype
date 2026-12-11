@@ -176,7 +176,7 @@ dynamic = [
 #   release candidates are non-compliant with the official Python 3.14 release
 #   and thus @beartype itself. See also:
 #       https://github.com/beartype/beartype/issues/561#issuecomment-3379278748
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 
 # Mandatory runtime dependencies. This package intentionally requires no
 # mandatory runtime dependencies and hopefully never will.

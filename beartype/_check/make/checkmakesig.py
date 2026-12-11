@@ -14,8 +14,8 @@ This private submodule is *not* intended for importation by downstream callers.
 
 # ....................{ IMPORTS                            }....................
 from beartype._conf.confmain import BeartypeConf
-from beartype._data.check.code.datacodename import ARG_NAME_GETRANDBITS
-from beartype._data.check.code.func.datacodefuncwrap import (
+from beartype._data.code.check.datacodename import ARG_NAME_GETRANDBITS
+from beartype._data.code.check.func.datacodefuncwrap import (
     CODE_SIGNATURE_SCOPE_ARG_format,
     CODE_INIT_RANDOM_INT,
 )

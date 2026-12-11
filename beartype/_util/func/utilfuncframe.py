@@ -18,7 +18,7 @@ from beartype._cave._cavefast import (
     CallableCodeObjectType,
     CallableFrameType,
 )
-# from beartype._data.check.code.datacodename import ARG_NAME_FUNC
+# from beartype._data.code.check.datacodename import ARG_NAME_FUNC
 from beartype._data.func.datafunccodeobj import (
     CODEOBJECT_BASENAME_MODULE_OR_EVAL,
     CODEOBJECT_FILENAME_EVAL,

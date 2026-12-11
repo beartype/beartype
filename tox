@@ -23,11 +23,10 @@ set -e
 # *NOT* be explicitly passed to "tox", as the ${PYTHONDEVMODE} shell variable
 # in the "tox.ini" file already enables the PDM.
 # PYTHON_ARGS=( command python3 )
-# PYTHON_ARGS=( command python3.9 )
-# PYTHON_ARGS=( command python3.10 )
 # PYTHON_ARGS=( command python3.11 )
 # PYTHON_ARGS=( command python3.14 )
 PYTHON_ARGS=( command python3.15 )
+# PYTHON_ARGS=( command python3.16 )
 # PYTHON_ARGS=( command pypy3.7 )
 
 # ....................{ FUNCTIONS                          }....................

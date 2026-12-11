@@ -15,7 +15,6 @@ from beartype._util.func.utilfunccodeobj import (
     get_codeobject_basename,
     get_func_codeobject_or_none,
 )
-from beartype._util.py.utilpyversion import IS_PYTHON_AT_MOST_3_10
 from collections.abc import Callable
 from typing import (
     Any,
@@ -85,28 +84,20 @@ def get_func_contextlib_contextmanager_or_none(func: Any) -> Optional[Callable]:
     from beartype._util.func.utilfunctest import is_func_closure
 
     # ....................{ NOOP                           }....................
-    # If either...
-    if (
-        # The active Python interpreter targets Python <= 3.10 and thus fails to
-        # define the "co_qualname" attribute on code objects required to
-        # robustly implement this test *OR*...
-        IS_PYTHON_AT_MOST_3_10 or
-        # The passed callable is *NOT* a closure...
-        not is_func_closure(func)
-    ):
-        # Then immediately return "None".
+    # If the passed callable is *NOT* a closure, immediately return "None".
+    if not is_func_closure(func):
         return None
     # Else, that callable is a closure.
 
-    # Code object underlying that callable as is (rather than possibly unwrapped
-    # to another code object entirely) if that callable is pure-Python *OR*
-    # "None" otherwise (i.e., if that callable is C-based).
+    # Code object underlying that closure as is (rather than possibly unwrapped
+    # to another code object entirely) if that closure is pure-Python *OR*
+    # "None" otherwise (i.e., if that closure is C-based).
     func_codeobj = get_func_codeobject_or_none(func)
 
-    # If that callable is C-based, immediately return "None".
+    # If that closure is C-based, immediately return "None".
     if func_codeobj is None:
         return None
-    # Else, that callable is pure-Python.
+    # Else, that closure is pure-Python.
 
     # ....................{ IMPORTS ~ heavy                }....................
     # Defer heavyweight getter-specific imports with potential side effects --

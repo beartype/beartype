@@ -31,7 +31,7 @@ version = "0.0.1"  # <-- *MORE TOTALLY MADE UP NONSENSE, YO YO*
 #
 # Synchronizing these two versions will be a pain point, but is certainly
 # preferable to Poetry refusing to install future versions of beartype.
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 
 # ....................{ PEP 517                            }....................
 # PEP 517-compliant section declaring the third-party build tools required to

@@ -28,7 +28,7 @@ from beartype._check.cls.hint.hintsane import HintSane
 from beartype._check.cls.scope.checkexprscope import (
     BeartypeCheckExprScopeFrozen)
 from beartype._conf.confmain import BeartypeConf
-from beartype._data.check.code.datacodename import (
+from beartype._data.code.check.datacodename import (
     ARG_NAME_CONF,
     ARG_NAME_EXCEPTION_PREFIX,
     ARG_NAME_GETRANDBITS,
@@ -36,7 +36,7 @@ from beartype._data.check.code.datacodename import (
     ARG_NAME_RAISER_HINT,
     ARG_NAME_WARN,
 )
-from beartype._data.check.code.func.datacodefunccheck import (
+from beartype._data.code.check.func.datacodefunccheck import (
     CODE_GET_FUNC_PITH_VIOLATION,
     CODE_GET_HINT_OBJECT_VIOLATION,
     CODE_GET_VIOLATION_RANDOM_INT,

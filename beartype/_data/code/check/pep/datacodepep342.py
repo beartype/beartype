@@ -7,13 +7,13 @@
 Project-wide :pep:`342` **type-checking expression snippets** (i.e.,
 triple-quoted pure-Python string constants formatted and concatenated together
 to dynamically generate boolean expressions type-checking arbitrary objects
-against :pep:`342`-compliant asynchronous generator factories).
+against :pep:`342`-compliant synchronous generator factories).
 
 This private submodule is *not* intended for importation by downstream callers.
 '''
 
 # ....................{ IMPORTS                            }....................
-from beartype._data.check.code.datacodename import (
+from beartype._data.code.check.datacodename import (
     ARG_NAME_FUNC,
     VAR_NAME_PITH_ROOT,
 )
