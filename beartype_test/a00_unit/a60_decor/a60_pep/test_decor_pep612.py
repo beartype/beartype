@@ -19,12 +19,10 @@ This submodule unit tests :pep:`612` support implemented in the
 from beartype_test._util.mark.pytskip import skip_if_python_version_less_than
 
 # ....................{ TESTS                              }....................
-@skip_if_python_version_less_than('3.10.0')
 def test_decor_pep612() -> None:
     '''
     Test :pep:`612` support implemented in the :func:`beartype.beartype`
-    decorator if the active Python interpreter targets Python >= 3.10 *or* skip
-    otherwise.
+    decorator.
     '''
 
     # ....................{ IMPORTS                        }....................
@@ -36,7 +34,7 @@ def test_decor_pep612() -> None:
     )
     from beartype.roar import BeartypeDecorHintPep612Exception
     from beartype._data.typing.datatyping import DictStrToAny
-    from pytest import raises
+    from beartype_test._util.error.pyterrraise import raises_uncached
     from typing import ParamSpec
 
     # ....................{ LOCALs                         }....................
@@ -77,11 +75,11 @@ def test_decor_pep612() -> None:
     # callables accepting only one of rather than both variadic positional and
     # keyword parameters annotated by PEP 612-compliant parameter specification
     # keyword and positional parameter type hints.
-    with raises(BeartypeDecorHintPep612Exception):
+    with raises_uncached(BeartypeDecorHintPep612Exception):
         @beartype
         def their_noonday_watch(*and_sail_among_the_shades: P.args) -> None:
             pass
-    with raises(BeartypeDecorHintPep612Exception):
+    with raises_uncached(BeartypeDecorHintPep612Exception):
         @beartype
         def like_vaporous_shapes_half_seen(**beyond_a_well: P.kwargs) -> None:
             pass
@@ -89,7 +87,7 @@ def test_decor_pep612() -> None:
     # Assert that @beartype raises the expected exception when decorating
     # callables accepting both variadic positional and keyword parameters such
     # that only one rather than both are annotated.
-    with raises(BeartypeDecorHintPep612Exception):
+    with raises_uncached(BeartypeDecorHintPep612Exception):
         @beartype
         def dark(*gleaming, **and_of_most_translucent_wave: P.kwargs) -> None:
             pass
@@ -98,7 +96,7 @@ def test_decor_pep612() -> None:
     # callables accepting both variadic positional and keyword parameters such
     # that only one rather than both are annotated by PEP 612-compliant
     # parameter specification keyword and positional parameter type hints.
-    with raises(BeartypeDecorHintPep612Exception):
+    with raises_uncached(BeartypeDecorHintPep612Exception):
         @beartype
         def images_all(*the_woven_boughs: int, **above: P.kwargs) -> None:
             pass
@@ -107,7 +105,7 @@ def test_decor_pep612() -> None:
     # callables accepting both variadic positional and keyword parameters
     # erroneously annotated by PEP 612-compliant parameter specification keyword
     # and positional parameter type hints (i.e., in erroneous order).
-    with raises(BeartypeDecorHintPep612Exception):
+    with raises_uncached(BeartypeDecorHintPep612Exception):
         @beartype
         def a_soul_dissolving_odour(
             *to_invite: P.kwargs,
@@ -119,11 +117,11 @@ def test_decor_pep612() -> None:
     # callables accepting non-variadic parameters erroneously annotated by PEP
     # 612-compliant parameter specification keyword and positional parameter
     # type hints.
-    with raises(BeartypeDecorHintPep612Exception):
+    with raises_uncached(BeartypeDecorHintPep612Exception):
         @beartype
         def through_the_dell(silence_and_twilight_here: P.args) -> None:
             pass
-    with raises(BeartypeDecorHintPep612Exception):
+    with raises_uncached(BeartypeDecorHintPep612Exception):
         @beartype
         def twin_sisters(keep: P.kwargs) -> None:
             pass
@@ -131,13 +129,16 @@ def test_decor_pep612() -> None:
     # Assert that statement-level runtime type-checkers raise the expected
     # exceptions when passed PEP 612-compliant parameter specification variadic
     # parameter type hints.
-    with raises(BeartypeDecorHintPep612Exception):
+    with raises_uncached(BeartypeDecorHintPep612Exception):
         die_if_unbearable('Minute yet beautiful. One darkest glen', P.args)
-    with raises(BeartypeDecorHintPep612Exception):
+    with raises_uncached(BeartypeDecorHintPep612Exception):
         is_bearable(
             'Sends from its woods of musk-rose, twined with jasmine,', P.kwargs)
 
 
+#FIXME: Refactor the *SUPER*-awkward exec() call embedded in the body of this
+#test into proper Python statements *AFTER* dropping Python 3.11 support.
+#Sheesh. *sigh*
 @skip_if_python_version_less_than('3.12.0')
 def test_decor_pep612_paramspec_subscripted_generic_return() -> None:
     '''

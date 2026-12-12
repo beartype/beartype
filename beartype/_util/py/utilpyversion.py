@@ -178,16 +178,6 @@ IS_PYTHON_3_11 = version_info[:2] == (3, 11)
 3.11.x.
 '''
 
-
-#FIXME: After dropping Python 3.10 support:
-#* Remove all code conditionally testing this global.
-#* Remove this global.
-IS_PYTHON_AT_MOST_3_10 = not IS_PYTHON_AT_LEAST_3_11
-'''
-:data:`True` only if the active Python interpreter targets at most Python
-3.10.x.
-'''
-
 # ....................{ GETTERS                            }....................
 def get_python_version_major_minor() -> str:
     '''

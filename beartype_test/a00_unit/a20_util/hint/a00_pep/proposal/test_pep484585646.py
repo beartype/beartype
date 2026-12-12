@@ -29,47 +29,43 @@ def test_is_hint_pep484585646_tuple_variadic_unpacked_if_needed() -> None:
     # Defer test-specific imports.
     from beartype._util.hint.pep.proposal.pep646.pep484585646tuple import (
         is_hint_pep484585646_tuple_variadic_unpacked_if_needed)
-    from beartype._util.py.utilpyversion import IS_PYTHON_AT_LEAST_3_11
+    from beartype_test.a00_unit.data.pep.data_pep646 import (
+        tuple_fixed_str_bytes_unpacked_prefix,
+        tuple_fixed_str_bytes_unpacked_subbed,
+        tuple_variadic_strs_unpacked_prefix,
+        tuple_variadic_strs_unpacked_subbed,
+    )
     from typing import Tuple  # <-- intentionally import the PEP 484 variant
 
-    # ....................{ VERSION                        }....................
-    # If the active Python interpreter targets Python >= 3.11 and thus supports
-    # PEP 646...
-    if IS_PYTHON_AT_LEAST_3_11:
-        # Defer version-specific imports.
-        from beartype_test.a00_unit.data.pep.data_pep646 import (
-            tuple_fixed_str_bytes_unpacked_prefix,
-            tuple_fixed_str_bytes_unpacked_subbed,
-            tuple_variadic_strs_unpacked_prefix,
-            tuple_variadic_strs_unpacked_subbed,
-        )
-
-        # Assert that this tester accepts a PEP 646-compliant unpacked
-        # variable-length tuple hint in both prefix and subscription flavours.
-        assert is_hint_pep484585646_tuple_variadic_unpacked_if_needed(
-            tuple_variadic_strs_unpacked_prefix) is True
-        assert is_hint_pep484585646_tuple_variadic_unpacked_if_needed(
-            tuple_variadic_strs_unpacked_subbed) is True
-
-        # Assert that this tester rejects a PEP 646-compliant unpacked
-        # fixed-length tuple hint in both prefix and subscription flavours.
-        assert is_hint_pep484585646_tuple_variadic_unpacked_if_needed(
-            tuple_fixed_str_bytes_unpacked_prefix) is False
-        assert is_hint_pep484585646_tuple_variadic_unpacked_if_needed(
-            tuple_fixed_str_bytes_unpacked_subbed) is False
-    # Else, the active Python interpreter targets Python <= 3.10 and thus fails
-    # to support PEP 646.
-
     # ....................{ PASS                           }....................
-    # Assert that this tester accepts a variable-length tuple hint in both PEP
-    # 484 and 585 flavours.
-    assert is_hint_pep484585646_tuple_variadic_unpacked_if_needed(Tuple[int, ...])
-    assert is_hint_pep484585646_tuple_variadic_unpacked_if_needed(tuple[str, ...])
+    # Assert that this tester accepts a PEP 484-compliant variable-length tuple
+    # hint.
+    assert is_hint_pep484585646_tuple_variadic_unpacked_if_needed(
+        Tuple[int, ...])
+
+    # Assert that this tester accepts a PEP 585-compliant variable-length tuple
+    # hint.
+    assert is_hint_pep484585646_tuple_variadic_unpacked_if_needed(
+        tuple[str, ...])
+
+    # Assert that this tester accepts a PEP 646-compliant unpacked
+    # variable-length tuple hint in both prefix and subscription flavours.
+    assert is_hint_pep484585646_tuple_variadic_unpacked_if_needed(
+        tuple_variadic_strs_unpacked_prefix) is True
+    assert is_hint_pep484585646_tuple_variadic_unpacked_if_needed(
+        tuple_variadic_strs_unpacked_subbed) is True
 
     # ....................{ FAIL                           }....................
     # Assert this tester rejects an arbitrary object.
     assert is_hint_pep484585646_tuple_variadic_unpacked_if_needed(
         "And listen'd in sharp pain for Saturn's voice.") is False
+
+    # Assert that this tester rejects a PEP 646-compliant unpacked
+    # fixed-length tuple hint in both prefix and subscription flavours.
+    assert is_hint_pep484585646_tuple_variadic_unpacked_if_needed(
+        tuple_fixed_str_bytes_unpacked_prefix) is False
+    assert is_hint_pep484585646_tuple_variadic_unpacked_if_needed(
+        tuple_fixed_str_bytes_unpacked_subbed) is False
 
 
 def test_is_hint_pep484585646_tuple_empty() -> None:
@@ -119,40 +115,13 @@ def test_get_hint_pep484585646_tuple_args_unpacked_if_needed() -> None:
     # Defer test-specific imports.
     from beartype._util.hint.pep.proposal.pep646.pep484585646tuple import (
         get_hint_pep484585646_tuple_args_unpacked_if_needed)
-    from beartype._util.py.utilpyversion import IS_PYTHON_AT_LEAST_3_11
-
-    # ....................{ VERSION                        }....................
-    # If the active Python interpreter targets Python >= 3.11 and thus supports
-    # PEP 646...
-    if IS_PYTHON_AT_LEAST_3_11:
-        # Defer version-specific imports.
-        from beartype_test.a00_unit.data.pep.data_pep646 import (
-            tuple_fixed_str_bytes_unpacked_prefix,
-            tuple_fixed_str_bytes_unpacked_subbed,
-            Ts,
-            Ts_unpacked_prefix,
-            Ts_unpacked_subbed,
-        )
-
-        # Assert that this getter passed a PEP 646-compliant unpacked tuple hint
-        # subscripted by arbitrary child hints returns the tuple of those child
-        # hints, regardless of whether that unpacked tuple hint is either
-        # prefix- or subscription-flavoured.
-        assert get_hint_pep484585646_tuple_args_unpacked_if_needed(
-            tuple_fixed_str_bytes_unpacked_prefix) == (str, bytes)
-        assert get_hint_pep484585646_tuple_args_unpacked_if_needed(
-            tuple_fixed_str_bytes_unpacked_subbed) == (str, bytes)
-
-        # Assert that this getter passed a PEP 646-compliant unpacked type
-        # variable tuple returns that type variable tuple hints, regardless of
-        # whether that unpacked type variable tuple is either prefix- or
-        # subscription-flavoured.
-        assert get_hint_pep484585646_tuple_args_unpacked_if_needed(
-            Ts_unpacked_prefix) == (Ts,)
-        assert get_hint_pep484585646_tuple_args_unpacked_if_needed(
-            Ts_unpacked_subbed) == (Ts,)
-    # Else, the active Python interpreter targets Python <= 3.10 and thus fails
-    # to support PEP 646.
+    from beartype_test.a00_unit.data.pep.data_pep646 import (
+        tuple_fixed_str_bytes_unpacked_prefix,
+        tuple_fixed_str_bytes_unpacked_subbed,
+        Ts,
+        Ts_unpacked_prefix,
+        Ts_unpacked_subbed,
+    )
 
     # ....................{ ASSERTS                        }....................
     # Assert that this getter passed a PEP 646-noncompliant standard (i.e.,
@@ -165,3 +134,20 @@ def test_get_hint_pep484585646_tuple_args_unpacked_if_needed() -> None:
     # child hints returns the tuple of those child hints.
     assert get_hint_pep484585646_tuple_args_unpacked_if_needed(
         list[bool, complex]) == (bool, complex)
+
+    # Assert that this getter passed a PEP 646-compliant unpacked tuple hint
+    # subscripted by arbitrary child hints returns the tuple of those child
+    # hints, regardless of whether that unpacked tuple hint is either prefix- or
+    # subscription-flavoured.
+    assert get_hint_pep484585646_tuple_args_unpacked_if_needed(
+        tuple_fixed_str_bytes_unpacked_prefix) == (str, bytes)
+    assert get_hint_pep484585646_tuple_args_unpacked_if_needed(
+        tuple_fixed_str_bytes_unpacked_subbed) == (str, bytes)
+
+    # Assert that this getter passed a PEP 646-compliant unpacked type variable
+    # tuple returns that type variable tuple hints, regardless of whether that
+    # unpacked type variable tuple is either prefix- or subscription-flavoured.
+    assert get_hint_pep484585646_tuple_args_unpacked_if_needed(
+        Ts_unpacked_prefix) == (Ts,)
+    assert get_hint_pep484585646_tuple_args_unpacked_if_needed(
+        Ts_unpacked_subbed) == (Ts,)

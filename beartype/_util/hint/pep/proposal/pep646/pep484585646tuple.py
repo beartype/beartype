@@ -434,7 +434,7 @@ def make_hint_pep484585_tuple_fixed(hints_child: TupleHints) -> Hint:
 
     Parameters
     ----------
-    hints_child : TupleHints
+    hints_child : tuple[Hint, ...]
         Tuple of all child hints with which to subscript the returned hint.
 
     Returns
@@ -445,17 +445,5 @@ def make_hint_pep484585_tuple_fixed(hints_child: TupleHints) -> Hint:
     assert isinstance(hints_child, tuple), f'{repr(hints_child)} not tuple.'
 
     # Return a fixed-length tuple type hint subscripted by these child hints,
-    # defined as either...
-    return (
-        #FIXME: Uncomment after dropping Python <= 3.10 support, which raises a
-        #"SyntaxError" if we even try doing this. *SADNESS*
-        # # If the active Python interpreter targets Python >= 3.11 and thus
-        # # supports list unpacking in arbitrary expressions, prefer an efficient
-        # # expression leveraging a list unpacking;
-        # Tuple[*hints]
-        # if IS_PYTHON_AT_LEAST_3_11 else
-        # Else, the active Python interpreter targets Python <= 3.10.
-        #
-        # Dynamically subscript the builtin "tuple" type.
-        Tuple.__class_getitem__(hints_child)  # type: ignore[attr-defined]
-    )
+    # defined with an efficient expression leveraging list unpacking. Yes! Yes!
+    return Tuple[*hints_child]  # pyright: ignore

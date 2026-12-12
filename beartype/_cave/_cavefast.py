@@ -50,7 +50,6 @@ from beartype._util.py.utilpyversion import (
     IS_PYTHON_AT_LEAST_3_14,
     IS_PYTHON_AT_MOST_3_13,
     IS_PYTHON_AT_LEAST_3_13,
-    IS_PYTHON_AT_LEAST_3_11,
 )
 from collections import deque as _deque
 from collections.abc import (
@@ -1320,11 +1319,8 @@ if TYPE_CHECKING:
     class HintPep646TypeVarTuplePackedType(object): pass
     class HintPep646692UnpackedType(object): pass
 # Else, this submodule is *NOT* currently being statically type-checked by a
-# pure static type-checker.
-#
-# If the active Python interpreter targets at least Python >= 3.11 and thus
-# supports PEP 646, define these types properly. *sigh*
-elif IS_PYTHON_AT_LEAST_3_11:
+# pure static type-checker. In this case, define these types properly. *sigh*
+else:
     HintPep646TypeVarTuplePackedType = _typing.TypeVarTuple
     '''
     C-based type of all :pep:`646`-compliant **packed type variable tuples**
@@ -1361,11 +1357,6 @@ elif IS_PYTHON_AT_LEAST_3_11:
     Differentiating between the various kinds of unpacked hints requires calling
     various utility functions implementing additional runtime heuristics.
     '''
-# Else, the active Python interpreter targets Python < 3.11 and thus fails to
-# support PEP 646. In this case, define these types as placeholders. *sigh*
-else:
-    HintPep646TypeVarTuplePackedType = UnavailableType
-    HintPep646692UnpackedType = UnavailableType
 
 
 HintPep484612TypeArgUnpackedTypes = (_typing.TypeVar, HintPep612ParamSpecType)

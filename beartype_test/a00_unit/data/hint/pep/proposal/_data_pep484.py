@@ -110,7 +110,6 @@ def hints_pep484_meta() -> (
         HintSignValuesView,
     )
     from beartype._util.py.utilpyversion import (
-        IS_PYTHON_AT_LEAST_3_11,
         IS_PYTHON_AT_MOST_3_11,
     )
     from beartype_test.a00_unit.data.data_type import (
@@ -144,6 +143,7 @@ def hints_pep484_meta() -> (
         Pep484ListUnsubbed,
     )
     from beartype_test.a00_unit.data.pep.pep484.data_pep484 import (
+        NamedTupleGeneric,
         S,
         T,
         T_bound_any,
@@ -1349,6 +1349,62 @@ def hints_pep484_meta() -> (
                     'O’ Friday’s squealing — Sounding',
                     'Freedom’s unappealing, Passive delights',
                 ]),
+            ),
+        ),
+
+        # ..............{ GENERICS ~ namedtuple                  }..............
+        # Unsubscripted generic parametrized by one type variable subclassing
+        # the "typing.NamedTuple" type hint factory.
+        HintPepMetadata(
+            hint=NamedTupleGeneric,
+            pep_sign=HintSignPep484585GenericUnsubbed,
+            generic_type=NamedTupleGeneric,
+            is_type_typing=False,
+            piths_meta=(
+                # Named tuple containing arbitrary items.
+                PithSatisfiedMetadata(NamedTupleGeneric(
+                    now_while_i_cannot='Now while I cannot',
+                    hear_the_citys_din="hear the city's din",
+                )),
+                # String constant.
+                PithUnsatisfiedMetadata(
+                    'Now while the early budders are just new,'),
+                # Tuple of string constants.
+                PithUnsatisfiedMetadata(
+                    ('And run in mazes of', 'the youngest hue',)),
+            ),
+        ),
+
+        # Subscripted generic parametrized by one type variable subclassing the
+        # "typing.NamedTuple" type hint factory.
+        HintPepMetadata(
+            hint=NamedTupleGeneric[str],
+            pep_sign=HintSignPep484585GenericSubbed,
+            generic_type=NamedTupleGeneric,
+            is_type_typing=True,
+            is_typing=False,
+            piths_meta=(
+                # Named tuple containing correctly typed items.
+                PithSatisfiedMetadata(NamedTupleGeneric(
+                    now_while_i_cannot='Now while the early budders',
+                    hear_the_citys_din='are just new',
+                )),
+                # String constant.
+                PithUnsatisfiedMetadata(
+                    'About old forests; while the willow trails'),
+                # Tuple of string constants.
+                PithUnsatisfiedMetadata(
+                    ('Its delicate amber;', 'and the dairy pails',)),
+                #FIXME: Uncomment after implementing "NamedTuple" support.
+                # # Named tuple containing incorrectly typed items.
+                # PithUnsatisfiedMetadata(
+                #     pith=NamedTupleGeneric(...),
+                #     # Match that the exception message raised for this object...
+                #     exception_str_match_regexes=(
+                #         # Declares the name of this tuple's problematic item.
+                #         r'\s[Ll]ist item 0\s',
+                #     ),
+                # ),
             ),
         ),
 
@@ -3527,74 +3583,6 @@ def hints_pep484_meta() -> (
     # ....................{ VERSION                        }....................
     # PEP-compliant type hints conditionally dependent on the major version of
     # Python targeted by the active Python interpreter.
-
-    # If the active Python interpreter targets Python >= 3.11...
-    if IS_PYTHON_AT_LEAST_3_11:
-        # ..................{ IMPORTS                        }..................
-        # Defer importation of PEP 484-compliant type hints available *ONLY*
-        # under Python >= 3.11.
-        from beartype_test.a00_unit.data.pep.pep484.data_pep484 import (
-            NamedTupleGeneric)
-
-        # ..................{ LISTS                          }..................
-        # Add Python >= 3.11-specific type hint metadata to this list.
-        hints_piths_pep_meta.extend((
-            # ..............{ GENERICS ~ namedtuple                  }..............
-            # Unsubscripted generic parametrized by one type variable subclassing
-            # the "typing.NamedTuple" type hint factory.
-            HintPepMetadata(
-                hint=NamedTupleGeneric,
-                pep_sign=HintSignPep484585GenericUnsubbed,
-                generic_type=NamedTupleGeneric,
-                is_type_typing=False,
-                piths_meta=(
-                    # Named tuple containing arbitrary items.
-                    PithSatisfiedMetadata(NamedTupleGeneric(
-                        now_while_i_cannot='Now while I cannot',
-                        hear_the_citys_din="hear the city's din",
-                    )),
-                    # String constant.
-                    PithUnsatisfiedMetadata(
-                        'Now while the early budders are just new,'),
-                    # Tuple of string constants.
-                    PithUnsatisfiedMetadata(
-                        ('And run in mazes of', 'the youngest hue',)),
-                ),
-            ),
-
-            # Subscripted generic parametrized by one type variable subclassing
-            # the "typing.NamedTuple" type hint factory.
-            HintPepMetadata(
-                hint=NamedTupleGeneric[str],
-                pep_sign=HintSignPep484585GenericSubbed,
-                generic_type=NamedTupleGeneric,
-                is_type_typing=True,
-                is_typing=False,
-                piths_meta=(
-                    # Named tuple containing correctly typed items.
-                    PithSatisfiedMetadata(NamedTupleGeneric(
-                        now_while_i_cannot='Now while the early budders',
-                        hear_the_citys_din='are just new',
-                    )),
-                    # String constant.
-                    PithUnsatisfiedMetadata(
-                        'About old forests; while the willow trails'),
-                    # Tuple of string constants.
-                    PithUnsatisfiedMetadata(
-                        ('Its delicate amber;', 'and the dairy pails',)),
-                    #FIXME: Uncomment after implementing "NamedTuple" support.
-                    # # Named tuple containing incorrectly typed items.
-                    # PithUnsatisfiedMetadata(
-                    #     pith=NamedTupleGeneric(...),
-                    #     # Match that the exception message raised for this object...
-                    #     exception_str_match_regexes=(
-                    #         # Declares the name of this tuple's problematic item.
-                    #         r'\s[Ll]ist item 0\s',
-                    #     ),
-                    # ),
-                ),
-            ),
-        ))
 
     # If the active Python interpreter targets Python <= 3.11...
     if IS_PYTHON_AT_MOST_3_11:

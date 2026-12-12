@@ -119,13 +119,8 @@ def get_minecraft_end_txt(player_name: str) -> str:
 def get_minecraft_end_txt_pep604(player_name: str | int) -> str | int:
     '''
     Callable *not* decorated by :func:`beartype.beartype`, exercising that
-    :func:`beartype.beartype` either:
-
-    * Under Python < 3.10, raises an exception when decorating a callable
-      annotated by one or more :pep:`604`-compliant new unions postponed by
-      :pep:`563`.
-    * Under Python >= 3.10, decorates this callable as expected *without*
-      raising an exception.
+    :func:`beartype.beartype` decorates this callable as expected *without*
+    raising an exception.
     '''
 
     # Defer to the existing getter defined above, decorated by @beartype.

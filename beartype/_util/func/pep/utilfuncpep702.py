@@ -23,7 +23,6 @@ from beartype._util.func.utilfuncscope import get_func_freevars
 from beartype._util.kind.maplike.utilmapset import remove_mapping_keys_except
 from beartype._util.module.utilmodimport import import_module_attr_or_none
 from beartype._util.py.utilpyversion import (
-    IS_PYTHON_AT_LEAST_3_11,
     IS_PYTHON_AT_LEAST_3_13,
 )
 from collections.abc import Callable
@@ -168,30 +167,16 @@ def is_func_pep702_deprecated(func: Callable) -> bool:
     # pure-Python isomorphic wrapper closure created and returned by the
     # @warnings.deprecated decorator. Further testing is warranted.
 
-    # If the active Python interpreter targets Python >= 3.11 and thus defines
-    # the "co_qualname" attribute on code objects effectively required by the
-    # call to the get_codeobject_basename() getter below...
-    if IS_PYTHON_AT_LEAST_3_11:
-        # Unqualified basename of the physical lexical scope (i.e., module,
-        # class, callable) of this code object if that object is executed inside
-        # a scope that physically exists *OR* a string constant otherwise
-        # (e.g., if that code object is executed outside such a scope).
-        func_codeobj_basename = get_codeobject_basename(func_codeobj)
+    # Unqualified basename of the physical lexical scope (i.e., module,
+    # class, callable) of this code object if that object is executed inside
+    # a scope that physically exists *OR* a string constant otherwise
+    # (e.g., if that code object is executed outside such a scope).
+    func_codeobj_basename = get_codeobject_basename(func_codeobj)
 
-        # Return true only if this basename is that of the wrapper() closure
-        # created and returned by the @warnings.deprecated decorator.
-        return func_codeobj_basename == 'deprecated.__call__.<locals>.wrapper'
-    # Else, the active Python interpreter targets Python 3.10 and thus fails to
-    # define that "co_qualname" attribute on code objects effectively required
-    # by the call to the get_codeobject_basename() getter above.
-
-    # Fallback to slower and clumsier logic introspecting obscure code object
-    # instance variables.
-    return (
-        func_codeobj.co_freevars ==
-        #FIXME: Delete this global after dropping Python 3.10 support! \o/
-        _FUNC_WARNINGS_DEPRECATED_CODEOBJECT_FREEVAR_NAMES
-    )
+    #FIXME: Shift this magic string into a "beartype._data.func" submodule, yo!
+    # Return true only if this basename is that of the wrapper() closure
+    # created and returned by the @warnings.deprecated decorator.
+    return func_codeobj_basename == 'deprecated.__call__.<locals>.wrapper'
 
 # ....................{ GETTERS                            }....................
 #FIXME: Reduce to "from warnings import deprecated" after dropping 3.12! \o/

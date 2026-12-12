@@ -60,11 +60,11 @@ def test_get_hint_pep484749_ref_names() -> None:
     assert get_hint_pep484749_ref_names(BEING_INTERTWINED) == (None, BREATH_AND)
 
     # ....................{ PASS ~ module name             }....................
-    # Since the active Python interpreter targets >= Python 3.10, then this
-    # typing.HintPep484749RefObjectType.__init__() method accepts an additional optional
-    # "module: Optional[str] = None" parameter preserving the fully-qualified
-    # name of the module to which the passed unqualified basename is relative.
-    # Assert that this getter successfully introspects that module name.
+    # The typing.HintPep484749RefObjectType.__init__() method accepts an
+    # optional "module: Optional[str] = None" parameter preserving the
+    # fully-qualified name of the module to which the passed unqualified
+    # basename is relative. Assert that this getter successfully introspects
+    # that module name.
 
     # Arbitrary relative forward reference defined as a non-string relative to
     # the fully-qualified name of a hypothetical module.

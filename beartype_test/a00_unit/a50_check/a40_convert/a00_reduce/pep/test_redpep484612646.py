@@ -33,7 +33,13 @@ def test_make_hint_typearg_to_hint() -> None:
     )
     from beartype._check.convert._reduce._pep.pep646.redpep484612646typearg import (
         _make_hint_typearg_to_hint)
-    from beartype._util.py.utilpyversion import IS_PYTHON_AT_LEAST_3_11
+    from beartype._util.hint.pep.proposal.pep646.pep646692unpack import (
+        make_hint_pep646_tuple_unpacked_prefix)
+    from beartype_test.a00_unit.data.pep.data_pep646 import (
+        tuple_fixed_empty_unpacked_prefix,
+        Ts_unpacked,
+        Us_unpacked,
+    )
     from beartype_test.a00_unit.data.pep.pep484.data_pep484 import (
         S,
         T,
@@ -75,6 +81,74 @@ def test_make_hint_typearg_to_hint() -> None:
 
         # Multiple PEP 484-compliant type variables map to multiple child hints.
         ((T, S,), (float, complex,), {S: complex, T: float}),
+
+        # ....................{ PEP 646                    }....................
+        # A single PEP 646-compliant unpacked type variable tuple maps to a
+        # single PEP 646-compliant unpacked child tuple hint subscripted by the
+        # empty tuple (signifying zero child hints).
+        (
+            (Ts_unpacked,),
+            (),
+            {Ts_unpacked: tuple_fixed_empty_unpacked_prefix,},
+        ),
+
+        # A PEP 484-compliant type variable followed by a PEP 646-compliant
+        # unpacked type variable tuple maps to a single child hint followed by a
+        # PEP 646-compliant unpacked child tuple hint subscripted by the empty
+        # tuple (signifying zero child hints).
+        (
+            (T, Ts_unpacked,),
+            (int,),
+            {T: int, Ts_unpacked: tuple_fixed_empty_unpacked_prefix,},
+        ),
+
+        # A PEP 646-compliant unpacked type variable tuple followed by a PEP
+        # 484-compliant type variable maps to a PEP 646-compliant unpacked child
+        # tuple hint subscripted by the empty tuple (signifying zero child
+        # hints) followed by a single child hint.
+        #
+        # Note that this is simply the reverse order of the type parameters in
+        # the prior case, which fascinatingly changes nothing. I'm tired.
+        (
+            (Ts_unpacked, T,),
+            (int,),
+            {T: int, Ts_unpacked: tuple_fixed_empty_unpacked_prefix,},
+        ),
+
+        # A PEP 484-compliant type variable followed by a PEP 646-compliant
+        # unpacked type variable tuple maps to exactly two child hints.
+        (
+            (T, Ts_unpacked,),
+            (str, bytes,),
+            {T: str, Ts_unpacked: bytes,},
+        ),
+
+        # A PEP 646-compliant unpacked type variable tuple followed by a PEP
+        # 484-compliant type variable maps to exactly two child hints.
+        #
+        # Note that this is simply the reverse order of the type parameters in
+        # the prior case, which actually changes something for once. \o/
+        (
+            (Ts_unpacked, T,),
+            (str, bytes,),
+            {Ts_unpacked: str, T: bytes,},
+        ),
+
+        # Two PEP 484-compliant type variables followed by a PEP 646-compliant
+        # unpacked type variable tuple followed by two PEP 484-compliant type
+        # variables maps to four or more child hints.
+        (
+            (S, T, Ts_unpacked, U, V,),
+            (bool, int, float, complex, str, bytes,),
+            {
+                S: bool,
+                T: int,
+                Ts_unpacked: make_hint_pep646_tuple_unpacked_prefix((
+                    float, complex,)),
+                U: str,
+                V: bytes,
+            },
+        ),
     ]
 
     # List of all invalid type parameter mapping cases to be tested, each
@@ -132,109 +206,17 @@ def test_make_hint_typearg_to_hint() -> None:
         #     (float, complex, ,),
         #     BeartypeDecorHintPep484TypeVarViolation,
         # )
+
+        # ....................{ PEP 646                    }....................
+        # Assert that this factory raises the expected exception when passed two
+        # PEP 646-compliant unpacked type parameters interspersed with an
+        # arbitrary number of PEP 484-compliant type variables.
+        (
+            (S, Ts_unpacked, Us_unpacked, T,),
+            (float, bool,),
+            BeartypeDecorHintPep484612646Exception,
+        ),
     ]
-
-    # ..................{ PEP 646                            }..................
-    # If the active Python interpreter targets Python >= 3.11 and thus supports
-    # PEP 646...
-    if IS_PYTHON_AT_LEAST_3_11:
-        # ....................{ IMPORTS                    }....................
-        # Defer PEP-specific imports.
-        # from beartype.roar import BeartypeDecorHintPep646Exception
-        from beartype._util.hint.pep.proposal.pep646.pep646692unpack import (
-            make_hint_pep646_tuple_unpacked_prefix)
-        from beartype_test.a00_unit.data.pep.data_pep646 import (
-            tuple_fixed_empty_unpacked_prefix,
-            Ts_unpacked,
-            Us_unpacked,
-        )
-
-        # ....................{ LOCALS                     }....................
-        # Extend this list with PEP 646-compliant valid type parameter mapping
-        # cases.
-        typearg_mappings_valid.extend((
-            # A single PEP 646-compliant unpacked type variable tuple maps to
-            # a single PEP 646-compliant unpacked child tuple hint subscripted
-            # by the empty tuple (signifying zero child hints).
-            (
-                (Ts_unpacked,),
-                (),
-                {Ts_unpacked: tuple_fixed_empty_unpacked_prefix,},
-            ),
-
-            # A PEP 484-compliant type variable followed by a PEP 646-compliant
-            # unpacked type variable tuple maps to a single child hint followed
-            # by a PEP 646-compliant unpacked child tuple hint subscripted
-            # by the empty tuple (signifying zero child hints).
-            (
-                (T, Ts_unpacked,),
-                (int,),
-                {T: int, Ts_unpacked: tuple_fixed_empty_unpacked_prefix,},
-            ),
-
-            # A PEP 646-compliant unpacked type variable tuple followed by a PEP
-            # 484-compliant type variable maps to a PEP 646-compliant unpacked
-            # child tuple hint subscripted by the empty tuple (signifying zero
-            # child hints) followed by a single child hint.
-            #
-            # Note that this is simply the reverse order of the type parameters
-            # in the prior case, which fascinatingly changes nothing. I'm tired.
-            (
-                (Ts_unpacked, T,),
-                (int,),
-                {T: int, Ts_unpacked: tuple_fixed_empty_unpacked_prefix,},
-            ),
-
-            # A PEP 484-compliant type variable followed by a PEP 646-compliant
-            # unpacked type variable tuple maps to exactly two child hints.
-            (
-                (T, Ts_unpacked,),
-                (str, bytes,),
-                {T: str, Ts_unpacked: bytes,},
-            ),
-
-            # A PEP 646-compliant unpacked type variable tuple followed by a
-            # PEP 484-compliant type variable maps to exactly two child hints.
-            #
-            # Note that this is simply the reverse order of the type parameters
-            # in the prior case, which actually changes something for once. \o/
-            (
-                (Ts_unpacked, T,),
-                (str, bytes,),
-                {Ts_unpacked: str, T: bytes,},
-            ),
-
-            # Two PEP 484-compliant type variables followed by a PEP
-            # 646-compliant unpacked type variable tuple followed by two PEP
-            # 484-compliant type variables maps to four or more child hints.
-            (
-                (S, T, Ts_unpacked, U, V,),
-                (bool, int, float, complex, str, bytes,),
-                {
-                    S: bool,
-                    T: int,
-                    Ts_unpacked: make_hint_pep646_tuple_unpacked_prefix((
-                        float, complex,)),
-                    U: str,
-                    V: bytes,
-                },
-            ),
-        ))
-
-        # Extend this list with PEP 646-compliant invalid type parameter
-        # mapping cases.
-        typearg_mappings_invalid.extend((
-            # Assert that this factory raises the expected exception when passed
-            # two PEP 646-compliant unpacked type parameters interspersed with
-            # an arbitrary number of PEP 484-compliant type variables.
-            (
-                (S, Ts_unpacked, Us_unpacked, T,),
-                (float, bool,),
-                BeartypeDecorHintPep484612646Exception,
-            ),
-        ))
-    # Else, the active Python interpreter targets Python < 3.11 and thus fails
-    # to support PEP 646.
 
     # ....................{ PASS                           }....................
     # For each valid type parameter mapping case...

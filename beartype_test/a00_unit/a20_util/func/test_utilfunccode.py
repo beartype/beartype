@@ -19,9 +19,8 @@ This submodule unit tests the public API of the private
 # ....................{ TESTS ~ code                       }....................
 def test_get_func_code_or_none() -> None:
     '''
-    Test usage of the
-    :func:`beartype._util.func.utilfunccode.get_func_code_or_none`
-    function.
+    Test the :func:`beartype._util.func.utilfunccode.get_func_code_or_none`
+    getter.
     '''
 
     # ..................{ IMPORTS                            }..................
@@ -29,9 +28,6 @@ def test_get_func_code_or_none() -> None:
     from beartype.roar._roarexc import _BeartypeUtilCallableException
     from beartype.roar._roarwarn import _BeartypeUtilCallableWarning
     from beartype._util.func.utilfunccode import get_func_code_or_none
-    from beartype._util.py.utilpyversion import (
-        IS_PYTHON_AT_LEAST_3_11,
-    )
     from beartype_test.a00_unit.data.util.func.data_utilfunccode import (
         of_vapours,
         will_be_the_dome,
@@ -82,16 +78,7 @@ def test_get_func_code_or_none() -> None:
 
         # Regular expression matching the leading prefix of the source code
         # underlying this lambda.
-        LAMBDA_ARGS_0_CODE_PREFIX = (
-            # Under Python >= 3.11, this code is no longer erroneously prefixed
-            # by an assignment statement globalizing this lambda.
-            r'lambda: '
-            if IS_PYTHON_AT_LEAST_3_11 else
-            # Under Python 3.9 and 3.10, this code is typically erroneously
-            # prefixed by an assignment statement globalizing this lambda but
-            # nonetheless has an accidental space inserted inappropriately.
-            r'lambda : '
-        )
+        LAMBDA_ARGS_0_CODE_PREFIX = r'lambda: '
 
         # Regular expression matching this prefix followed by this body,
         # escaped to avoid unsafe interpretation as regular expressions.

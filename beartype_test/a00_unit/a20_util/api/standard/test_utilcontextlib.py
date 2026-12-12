@@ -28,7 +28,6 @@ def test_get_func_contextlib_contextmanager_or_none() -> None:
     # Defer test-specific imports.
     from beartype._util.api.standard.utilcontextlib import (
         get_func_contextlib_contextmanager_or_none)
-    from beartype._util.py.utilpyversion import IS_PYTHON_AT_LEAST_3_11
     from beartype_test.a00_unit.data.data_type import (
         async_context_manager_factory,
         context_manager_factory,
@@ -44,19 +43,12 @@ def test_get_func_contextlib_contextmanager_or_none() -> None:
     )
 
     # ....................{ PASS                           }....................
-    # Assert this getter either accepts or rejects isomorphic closures created
-    # and returned by @contextlib decorators conditionally depending on whether
-    # the active Python interpreter targets Python >= 3.11 or not.
-    if IS_PYTHON_AT_LEAST_3_11:
-        assert get_func_contextlib_contextmanager_or_none(
-            async_context_manager_factory) is asynccontextmanager
-        assert get_func_contextlib_contextmanager_or_none(
-            context_manager_factory) is contextmanager
-    else:
-        assert get_func_contextlib_contextmanager_or_none(
-            async_context_manager_factory) is None
-        assert get_func_contextlib_contextmanager_or_none(
-            context_manager_factory) is None
+    # Assert this getter accepts isomorphic closures created and returned by
+    # @contextlib decorators.
+    assert get_func_contextlib_contextmanager_or_none(
+        async_context_manager_factory) is asynccontextmanager
+    assert get_func_contextlib_contextmanager_or_none(
+        context_manager_factory) is contextmanager
 
     # ....................{ FAIL                           }....................
     # Assert this getter rejects isomorphic closures *NOT* created and returned

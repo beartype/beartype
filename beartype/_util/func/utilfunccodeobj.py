@@ -23,7 +23,6 @@ from beartype._data.typing.datatyping import (
     Codeobjable,
     TypeException,
 )
-from beartype._util.py.utilpyversion import IS_PYTHON_AT_LEAST_3_11
 from typing import (
     Any,
     Optional,
@@ -322,11 +321,8 @@ def get_codeobject_basename(codeobj: CallableCodeObjectType) -> str:
     :data:`beartype._data.func.datafunccodeobj.CODEOBJECT_BASENAME_MODULE_OR_EVAL`
     if that code object is executed dynamically in-memory outside such a scope.
 
-    Specifically, this getter returns:
-
-    * If the active Python interpreter targets Python >= 3.11, the value of the
-      ``co_qualname`` attribute defined on this code object.
-    * Else, the value of the ``co_name`` attribute defined on this code object.
+    Specifically, this getter returns the value of the ``co_qualname`` attribute
+    defined on this code object.
 
     Parameters
     ----------
@@ -341,17 +337,8 @@ def get_codeobject_basename(codeobj: CallableCodeObjectType) -> str:
     assert isinstance(codeobj, CallableCodeObjectType), (
         f'{repr(codeobj)} not code object.')
 
-    # Return either...
-    return (
-        # If the active Python interpreter targets Python >= 3.11 and thus
-        # defines the "co_qualname" attribute on code objects, that attribute;
-        codeobj.co_qualname  # type: ignore[attr-defined]
-        if IS_PYTHON_AT_LEAST_3_11 else
-        # Else, the active Python interpreter targets Python < 3.11 and thus
-        # does *NOT* defines the "co_qualname" attribute on code objects. In
-        # this case, the "co_name" attribute instead.
-        codeobj.co_name
-    )
+    # Return the "co_qualname" attribute defined on the passed code object.
+    return codeobj.co_qualname  # type: ignore[attr-defined]
 
 
 #FIXME: Unit test us up, please. *sigh*

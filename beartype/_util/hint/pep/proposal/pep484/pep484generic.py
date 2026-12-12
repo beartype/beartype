@@ -12,13 +12,12 @@ This private submodule is *not* intended for importation by downstream callers.
 
 # ....................{ IMPORTS                            }....................
 from beartype.roar import BeartypeDecorHintPep484Exception
-from beartype.typing import Generic
 from beartype._data.cls.datacls import TYPES_PEP484544_GENERIC
 from beartype._data.typing.datatypingport import Hint
 from beartype._data.typing.datatyping import TypeException
 from beartype._util.cache.func.utilcachefunc import callable_cached
 from beartype._util.cls.utilclstest import is_type_subclass
-from beartype._util.py.utilpyversion import IS_PYTHON_AT_LEAST_3_11
+from typing import Generic
 
 # ....................{ TESTERS                            }....................
 #FIXME: Unit test us up, please.
@@ -104,9 +103,6 @@ def is_hint_pep484_generic_unsubbed(hint: Hint) -> bool:
         generic.
     '''
 
-    # Avoid circular import dependencies.
-    from beartype._util.hint.pep.utilpepget import get_hint_pep_childs
-
     # Return true only if this hint is a subclass of the "typing.Generic"
     # superclass, in which case this hint is a generic.
     #
@@ -133,7 +129,7 @@ def is_hint_pep484_generic_unsubbed(hint: Hint) -> bool:
     # * The following logic superficially appears to implement the same
     #   test *WITHOUT* the onerous cost of a search:
     #       return len(get_hint_pep484_generic_bases_unerased_or_none(hint)) > 0
-    #   Why didn't we opt for that, then? Because this tester is routinely
+    #   Why didn't we opt for that, then!? Because this tester is routinely
     #   passed objects that *CANNOT* be guaranteed to be PEP-compliant.
     #   Indeed, the high-level is_hint_pep() tester establishing the
     #   PEP-compliance of arbitrary objects internally calls this
@@ -143,42 +139,7 @@ def is_hint_pep484_generic_unsubbed(hint: Hint) -> bool:
     #   "__orig_bases__" dunder attribute formalized by PEP 560, testing
     #   whether that tuple is non-empty or not in no way guarantees this
     #   object to be a PEP-compliant generic.
-    return (
-        # If the active Python interpreter targets Python >= 3.11, a subclass
-        # test suffices to detect a PEP 484-compliant unsubscripted generic;
-        is_type_subclass(hint, Generic)  # type: ignore[arg-type]
-        if IS_PYTHON_AT_LEAST_3_11 else
-        # Else, the active Python interpreter targets Python <= 3.10. In this
-        # case, a simple subclass test does *NOT* suffice to detect a PEP
-        # 484-compliant unsubscripted generic. Why? Because Python <= 3.10
-        # implements PEP 484-compliant subscripted generics as types! But
-        # PEP 484-compliant unsubscripted generics are also types, of course:
-        #     $ python3.10
-        #     >>> from typing import List
-        #     >>> class MuhGeneric(List): pass
-        #     >>> isinstance(MuhGeneric, type)
-        #     True  # <-- good
-        #     >>> isinstance(MuhGeneric[str], type)
-        #     True  # <-- *BAD*
-        #
-        #     $ python3.11
-        #     >>> from typing import List
-        #     >>> class MuhGeneric(List): pass
-        #     >>> isinstance(MuhGeneric, type)
-        #     True  # <-- good
-        #     >>> isinstance(MuhGeneric[str], type)
-        #     False  # <-- good
-        #
-        # Disambiguating this edge case requires also detecting whether this PEP
-        # 484-compliant generic is subscripted by one or more child hints.
-        (
-            # This hint is a subclass of the PEP 484-compliant "typing.Generic"
-            # superclass *AND*...
-            is_type_subclass(hint, Generic) and  # type: ignore[arg-type]
-            # This PEP 484-compliant generic is unsubscripted.
-            not get_hint_pep_childs(hint)
-        )
-    )
+    return is_type_subclass(hint, Generic)  # type: ignore[arg-type]
 
 # ....................{ GETTERS                            }....................
 @callable_cached

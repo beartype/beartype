@@ -29,8 +29,8 @@ def test_make_hint_typearg_unpacked_repr() -> None:
     from beartype.roar import BeartypeDecorHintPep484612646Exception
     from beartype._util.hint.pep.proposal.typearg.peptypeargrepr import (
         make_hint_typearg_unpacked_repr)
-    from beartype._util.py.utilpyversion import IS_PYTHON_AT_LEAST_3_11
     from beartype_test.a00_unit.data.pep.data_pep612 import P
+    from beartype_test.a00_unit.data.pep.data_pep646 import Ts_unpacked
     from beartype_test.a00_unit.data.pep.pep484.data_pep484 import (
         T,
         T_bound_int,
@@ -71,18 +71,12 @@ def test_make_hint_typearg_unpacked_repr() -> None:
     assert "'P'" in P_repr
 
     # ....................{ PASS ~ pep : 646               }....................
-    # If the active Python interpreter targets Python >= 3.11 and thus supports
-    # PEP 646...
-    if IS_PYTHON_AT_LEAST_3_11:
-        # Defer version-specific imports.
-        from beartype_test.a00_unit.data.pep.data_pep646 import Ts_unpacked
+    # Unique repr() for a PEP 646-compliant unpacked type variable tuple.
+    Ts_unpacked_repr = make_hint_typearg_unpacked_repr(Ts_unpacked)
 
-        # Unique repr() for a PEP 646-compliant unpacked type variable tuple.
-        Ts_unpacked_repr = make_hint_typearg_unpacked_repr(Ts_unpacked)
-
-        # Assert that this repr() contains the expected substrings.
-        assert 'TypeVarTuple' in Ts_unpacked_repr
-        assert "'Ts'" in Ts_unpacked_repr
+    # Assert that this repr() contains the expected substrings.
+    assert 'TypeVarTuple' in Ts_unpacked_repr
+    assert "'Ts'" in Ts_unpacked_repr
 
     # ....................{ FAIL                           }....................
     # Assert this getter raises the expected exception when passed an object

@@ -15,27 +15,22 @@ the standard :mod:`contextlib` module.
 # WARNING: To raise human-readable test errors, avoid importing from
 # package-specific submodules at module scope.
 #!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-from beartype_test._util.mark.pytskip import skip_if_python_version_less_than
 
 # ....................{ TESTS                              }....................
-@skip_if_python_version_less_than('3.11.0')
 def test_decor_contextlib_contextmanager() -> None:
     '''
     Test the :func:`beartype.beartype` decorator on
     :func:`contextlib.contextmanager`-based **synchronous context managers**
-    (i.e., generator factory functions decorated by that standard decorator) if
-    the active Python interpreter targets Python >= 3.11 and thus defines the
-    ``co_qualname`` attribute on code objects required to implement this
-    functionality *or* skip this test otherwise.
+    (i.e., generator factory functions decorated by that standard decorator).
     '''
 
     # ....................{ IMPORTS                        }....................
     # Defer test-specific imports.
     from beartype import beartype
     from beartype.roar import BeartypeCallHintParamViolation
+    from beartype_test._util.error.pyterrraise import raises_uncached
     from collections.abc import Iterator
     from contextlib import contextmanager
-    from pytest import raises
     from typing import Union
 
     # ....................{ CALLABLES                      }....................
@@ -80,26 +75,23 @@ def test_decor_contextlib_contextmanager() -> None:
     # ....................{ FAIL                           }....................
     # Assert that the ideal context manager when passed an invalid parameter
     # raises the expected exception.
-    with raises(BeartypeCallHintParamViolation):
+    with raises_uncached(BeartypeCallHintParamViolation):
         with and_motions_of('No human hands with pious reverence reared,'):
             pass
 
     # Assert that the non-ideal context manager when passed an invalid parameter
     # raises the expected exception.
-    with raises(BeartypeCallHintParamViolation):
+    with raises_uncached(BeartypeCallHintParamViolation):
         with may_modulate_with(b'There was a Poet whose untimely tomb'):
             pass
 
 
-@skip_if_python_version_less_than('3.11.0')
 async def test_decor_contextlib_asynccontextmanager() -> None:
     '''
     Test the :func:`beartype.beartype` decorator on
     :func:`contextlib.asynccontextmanager`-based **asynchronous context
     managers** (i.e., generator factory functions decorated by that standard
-    decorator) if the active Python interpreter targets Python >= 3.11 and thus
-    defines the ``co_qualname`` attribute on code objects required to implement
-    this functionality *or* skip this test otherwise.
+    decorator).
     '''
 
     # ....................{ IMPORTS                        }....................
@@ -110,8 +102,8 @@ async def test_decor_contextlib_asynccontextmanager() -> None:
         AsyncIterator,
         Union,
     )
+    from beartype_test._util.error.pyterrraise import raises_uncached
     from contextlib import asynccontextmanager
-    from pytest import raises
 
     # ....................{ CONTEXTS                       }....................
     @asynccontextmanager
@@ -157,13 +149,13 @@ async def test_decor_contextlib_asynccontextmanager() -> None:
     # ....................{ FAIL                           }....................
     # Assert that the ideal context manager when passed an invalid parameter
     # raises the expected exception.
-    with raises(BeartypeCallHintParamViolation):
+    with raises_uncached(BeartypeCallHintParamViolation):
         async with art_king_of("The patriot's sacred couch, the snowy bed"):
             pass
 
     # Assert that the non-ideal context manager when passed an invalid parameter
     # raises the expected exception.
-    with raises(BeartypeCallHintParamViolation):
+    with raises_uncached(BeartypeCallHintParamViolation):
         async with from_the_red_field(
             b'Of innocence, the scaffold and the throne,'):
             pass

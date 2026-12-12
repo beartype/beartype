@@ -38,12 +38,10 @@ from collections.abc import (
     MutableMapping,
     Sequence,
 )
-# from beartype._util.py.utilpyversion import IS_PYTHON_AT_LEAST_3_11
 
 # Note that, although this higher-level submodule can safely import from the
 # lower-level "datatyping" submodule, the reverse is *NOT* the case.
-from beartype._data.typing.datatyping import (
-    Pep484612646TypeArgUnpacked)
+from beartype._data.typing.datatyping import Pep484612646TypeArgUnpacked
 
 # ....................{ FACTORIES                          }....................
 #FIXME: This approach is *PHENOMENAL.* No. Seriously, We could implement a

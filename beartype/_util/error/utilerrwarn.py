@@ -17,7 +17,6 @@ from beartype._data.check.error.dataerrmagic import EXCEPTION_PLACEHOLDER
 from beartype._data.typing.datatyping import TypeWarning
 from beartype._util.error.utilerrtest import is_exception_message_str
 from beartype._util.py.utilpyversion import (
-    IS_PYTHON_AT_LEAST_3_11,
     IS_PYTHON_AT_LEAST_3_12,
 )
 from beartype._util.text.utiltextmunge import uppercase_str_char_first
@@ -75,35 +74,17 @@ def warnings_ignored(
     assert isinstance(warning_cls, NoneTypeOr[type]), (
         f'{repr(warning_cls)} neither warning type nor "None".')
 
-    # If the active Python interpreter targets Python > 3.11, prefer an
-    # efficient one-liner yielding the desired outcome. Get it? Yielding? ...heh
-    if IS_PYTHON_AT_LEAST_3_11:
-        # If ignoring *ALL* warnings (regardless of type), do so.
-        if warning_cls is None:
-            with catch_warnings(action='ignore'):  # type: ignore[call-overload]
-                yield
-        # Else, ignore *ONLY* warnings of this specific type.
-        else:
-            assert issubclass(warning_cls, Warning), (
-                f'{repr(warning_cls)} not warning type.')
-            with catch_warnings(  # type: ignore[call-overload]
-                action='ignore', category=warning_cls):
-                yield
-    # Else, the active Python interpreter targets Python <= 3.10. In this case,
-    # fallback to an inefficient generator yielding the same outcome.
+    # If ignoring *ALL* warnings (regardless of type), do so.
+    if warning_cls is None:
+        with catch_warnings(action='ignore'):  # type: ignore[call-overload]
+            yield
+    # Else, ignore *ONLY* warnings of this specific type.
     else:
-        # If ignoring *ALL* warnings (regardless of type), do so.
-        if warning_cls is None:
-            with catch_warnings():
-                simplefilter('ignore')
-                yield
-        # Else, ignore *ONLY* warnings of this specific type.
-        else:
-            assert issubclass(warning_cls, Warning), (
-                f'{repr(warning_cls)} not warning type.')
-            with catch_warnings():
-                simplefilter('ignore', category=warning_cls)
-                yield
+        assert issubclass(warning_cls, Warning), (
+            f'{repr(warning_cls)} not warning type.')
+        with catch_warnings(  # type: ignore[call-overload]
+            action='ignore', category=warning_cls):
+            yield
 
 # ....................{ WARNERS                            }....................
 #FIXME: Unit test us up, please. *sigh*

@@ -478,13 +478,17 @@ jobs:
           # Note that the "${TOXENV}" environment variable defined above
           # confines this "tox" run to the "tox" environment defined by the
           # current "tox-env" strategy matrix include. Dismantled, this is:
+          # * The seemingly Python version-agnostic "tox" command *MUST* be run.
+          #   Attempting to instead run a Python version-specific "tox" command
+          #   would cause this workflow to fail with a "tox not found" failure.
+          #   Specifically, do *NOT* do this:
+          #       python3 -m tox --skip-missing-interpreters=false
           # * "--skip-missing-interpreters=false" disables the corresponding
           #   "skip_missing_interpreters = true" setting globally enabled by our
           #   top-level "tox.ini" configuration, forcing CI failures for
           #   unavailable Python environments. See also:
           #       https://github.com/tox-dev/tox/issues/903
           tox --skip-missing-interpreters=false
-          # python3 -m tox --skip-missing-interpreters=false
 
       # ..................{ COVERAGE                         }..................
       #FIXME: Consider moving away from Codecov. The current approach is

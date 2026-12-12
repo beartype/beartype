@@ -19,20 +19,6 @@ def hints_pep646_meta() -> (
 
     # ..................{ IMPORTS                            }..................
     # Defer fixture-specific imports.
-    from beartype._util.py.utilpyversion import IS_PYTHON_AT_LEAST_3_11
-
-    # List of all PEP-specific type hint metadata to be returned.
-    hints_piths_pep_meta = []
-
-    # If the active Python interpreter targets Python < 3.11, this interpreter
-    # fails to support PEP 646. In this case, return the empty list.
-    if not IS_PYTHON_AT_LEAST_3_11:
-        return hints_piths_pep_meta
-    # Else, the active Python interpreter targets Python >= 3.11 and thus
-    # supports PEP 646.
-
-    # ..................{ IMPORTS ~ version                  }..................
-    # Defer version-specific imports.
     from beartype._data.hint.sign.datahintsigns import (
         HintSignPep484585GenericSubbed,
         HintSignPep646TupleFixedVariadic,
@@ -73,6 +59,9 @@ def hints_pep646_meta() -> (
     # PEP 484-compliant aliases defined by PEP 646's "Summary Examples" section.
     Height = NewType('Height', int)
     Width = NewType('Width', int)
+
+    # List of all PEP-specific type hint metadata to be returned.
+    hints_piths_pep_meta = []
 
     # ..................{ LISTS                              }..................
     # Add PEP 646-specific test type hints to this list.
@@ -270,7 +259,21 @@ def hints_pep646_reduction_meta() -> (
 
     # ....................{ IMPORTS                        }....................
     # Defer fixture-specific imports.
-    from beartype._util.py.utilpyversion import IS_PYTHON_AT_LEAST_3_11
+    from beartype.roar import BeartypeDecorHintPep646Exception
+    from beartype_test.a00_unit.data.hint.cls.data_clshintreduce import (
+        HintReductionInvalid,
+        HintReductionValid,
+    )
+    from beartype_test.a00_unit.data.pep.data_pep646 import (
+        Ts_unpacked,
+        Ts_unpacked_prefix,
+        Ts_unpacked_subbed,
+        Us_unpacked,
+        tuple_fixed_str_bytes_unpacked_prefix,
+        tuple_fixed_str_bytes_unpacked_subbed,
+        tuple_variadic_strs_unpacked_prefix,
+        tuple_variadic_strs_unpacked_subbed,
+    )
 
     # ....................{ CLASSES                        }....................
     # class GloomBird(TypedDict):
@@ -284,133 +287,109 @@ def hints_pep646_reduction_meta() -> (
     # List of all PEP-specific type hint reduction metadata to be returned.
     hints_pep_reduction_meta = []
 
-    # ....................{ VERSION                        }....................
-    # If the active Python interpreter targets Python >= 3.11 and thus supports
-    # PEP 646...
-    if IS_PYTHON_AT_LEAST_3_11:
-        # ....................{ IMPORTS                    }....................
-        # Defer version-specific imports.
-        from beartype.roar import BeartypeDecorHintPep646Exception
-        from beartype_test.a00_unit.data.hint.cls.data_clshintreduce import (
-            HintReductionInvalid,
-            HintReductionValid,
-        )
-        from beartype_test.a00_unit.data.pep.data_pep646 import (
-            Ts_unpacked,
-            Ts_unpacked_prefix,
-            Ts_unpacked_subbed,
-            Us_unpacked,
-            tuple_fixed_str_bytes_unpacked_prefix,
-            tuple_fixed_str_bytes_unpacked_subbed,
-            tuple_variadic_strs_unpacked_prefix,
-            tuple_variadic_strs_unpacked_subbed,
-        )
+    # ....................{ LISTS                          }....................
+    # List of all PEP-specific type hint reduction metadata to be returned.
+    hints_pep_reduction_meta.extend((
+        # ..................{ VALID                          }..................
+        # A PEP 646-compliant tuple hint subscripted by *ONLY* a single PEP
+        # 646-compliant unpacked type variable tuple in both prefixed and
+        # subscripted flavours reduces to the semantically equivalent builtin
+        # "tuple" type.
+        HintReductionValid(
+            hint_unreduced=tuple[Ts_unpacked_prefix], hint_reduced=tuple),
+        HintReductionValid(
+            hint_unreduced=tuple[Ts_unpacked_subbed], hint_reduced=tuple),
 
-        # ....................{ LOCALS                     }....................
-        # List of all PEP-specific type hint reduction metadata to be returned.
-        hints_pep_reduction_meta.extend((
-            # ..................{ VALID                      }..................
-            # A PEP 646-compliant tuple hint subscripted by *ONLY* a single PEP
-            # 646-compliant unpacked type variable tuple in both prefixed and
-            # subscripted flavours reduces to the semantically equivalent
-            # builtin "tuple" type.
-            HintReductionValid(
-                hint_unreduced=tuple[Ts_unpacked_prefix], hint_reduced=tuple),
-            HintReductionValid(
-                hint_unreduced=tuple[Ts_unpacked_subbed], hint_reduced=tuple),
+        # A PEP 646-compliant tuple hint subscripted by *ONLY* a single PEP
+        # 646-compliant unpacked child variable-length tuple hint in both
+        # prefixed and subscripted flavours reduces to the semantically
+        # equivalent PEP 585-compliant variable-length tuple hint subscripted by
+        # the same child hints as that unpacked child hint.
+        HintReductionValid(
+            hint_unreduced=tuple[tuple_variadic_strs_unpacked_prefix],
+            hint_reduced=tuple[str, ...],
+        ),
+        HintReductionValid(
+            hint_unreduced=tuple[tuple_variadic_strs_unpacked_subbed],
+            hint_reduced=tuple[str, ...],
+        ),
 
-            # A PEP 646-compliant tuple hint subscripted by *ONLY* a single PEP
-            # 646-compliant unpacked child variable-length tuple hint in both
-            # prefixed and subscripted flavours reduces to the semantically
-            # equivalent PEP 585-compliant variable-length tuple hint
-            # subscripted by the same child hints as that unpacked child hint.
-            HintReductionValid(
-                hint_unreduced=tuple[tuple_variadic_strs_unpacked_prefix],
-                hint_reduced=tuple[str, ...],
-            ),
-            HintReductionValid(
-                hint_unreduced=tuple[tuple_variadic_strs_unpacked_subbed],
-                hint_reduced=tuple[str, ...],
-            ),
+        # A PEP 646-compliant tuple hint subscripted by a PEP 646-compliant
+        # unpacked child fixed-length tuple hint in both prefixed and
+        # subscripted flavours reduces to the semantically equivalent PEP
+        # 585-compliant fixed-length tuple hint.
+        HintReductionValid(
+            hint_unreduced=tuple[
+                int, tuple_fixed_str_bytes_unpacked_prefix, float],
+            hint_reduced=tuple[int, str, bytes, float],
+        ),
+        HintReductionValid(
+            hint_unreduced=tuple[
+                int, tuple_fixed_str_bytes_unpacked_subbed, float],
+            hint_reduced=tuple[int, str, bytes, float],
+        ),
 
-            # A PEP 646-compliant tuple hint subscripted by a PEP 646-compliant
-            # unpacked child fixed-length tuple hint in both prefixed and
-            # subscripted flavours reduces to the semantically equivalent PEP
-            # 585-compliant fixed-length tuple hint.
-            HintReductionValid(
-                hint_unreduced=tuple[
-                    int, tuple_fixed_str_bytes_unpacked_prefix, float],
-                hint_reduced=tuple[int, str, bytes, float],
-            ),
-            HintReductionValid(
-                hint_unreduced=tuple[
-                    int, tuple_fixed_str_bytes_unpacked_subbed, float],
-                hint_reduced=tuple[int, str, bytes, float],
-            ),
+        # ..................{ INVALID                        }..................
+        #FIXME: *UNCOMMENT*, please. This is totally invalid but no longer
+        #covered by the current implementation of this reducer. Whatevahs!
+        # # A PEP 646-compliant tuple hint subscripted by a PEP 692-compliant
+        # # unpacked type dictionary is invalid.
+        # (
+        #     tuple[Unpack[GloomBird]],
+        #     BeartypeDecorHintPep646Exception,
+        # ),
 
-            # ..................{ INVALID                    }..................
-            #FIXME: *UNCOMMENT*, please. This is totally invalid but no longer
-            #covered by the current implementation of this reducer. Whatevahs!
-            # # A PEP 646-compliant tuple hint subscripted by a PEP 692-compliant
-            # # unpacked type dictionary is invalid.
-            # (
-            #     tuple[Unpack[GloomBird]],
-            #     BeartypeDecorHintPep646Exception,
-            # ),
+        # A PEP 646-compliant tuple hint subscripted by two PEP 646-compliant
+        # unpacked child fixed-length tuple hint separated by other unrelated
+        # child hints is invalid.
+        HintReductionInvalid(
+            hint_unreduced=tuple[
+                str,
+                tuple_fixed_str_bytes_unpacked_prefix,
+                bool,
+                tuple_fixed_str_bytes_unpacked_subbed,
+                bytes,
+            ],
+            exception_type=BeartypeDecorHintPep646Exception,
+        ),
 
-            # A PEP 646-compliant tuple hint subscripted by two PEP
-            # 646-compliant unpacked child fixed-length tuple hint separated by
-            # other unrelated child hints is invalid.
-            HintReductionInvalid(
-                hint_unreduced=tuple[
-                    str,
-                    tuple_fixed_str_bytes_unpacked_prefix,
-                    bool,
-                    tuple_fixed_str_bytes_unpacked_subbed,
-                    bytes,
-                ],
-                exception_type=BeartypeDecorHintPep646Exception,
-            ),
+        # A PEP 646-compliant tuple hint subscripted by two PEP 646-compliant
+        # unpacked type variable tuples separated by other unrelated child hints
+        # is invalid.
+        HintReductionInvalid(
+            hint_unreduced=(
+                tuple[str, Ts_unpacked, bool, Us_unpacked, bytes]),
+            exception_type=BeartypeDecorHintPep646Exception,
+        ),
 
-            # A PEP 646-compliant tuple hint subscripted by two PEP
-            # 646-compliant unpacked type variable tuples separated by other
-            # unrelated child hints is invalid.
-            HintReductionInvalid(
-                hint_unreduced=(
-                    tuple[str, Ts_unpacked, bool, Us_unpacked, bytes]),
-                exception_type=BeartypeDecorHintPep646Exception,
-            ),
-
-            # A PEP 646-compliant tuple hint subscripted by one PEP
-            # 646-compliant unpacked child variable-length tuple hint *AND* one
-            # PEP 646-compliant unpacked child type variable tuple separated by
-            # other unrelated child hints is invalid.
-            #
-            # Order is probably insignificant -- but could be. Ergo, we test
-            # both orders for fuller coverage.
-            HintReductionInvalid(
-                hint_unreduced=tuple[
-                    str,
-                    tuple_fixed_str_bytes_unpacked_prefix,
-                    bool,
-                    Ts_unpacked,
-                    bytes,
-                ],
-                exception_type=BeartypeDecorHintPep646Exception,
-            ),
-            HintReductionInvalid(
-                hint_unreduced=tuple[
-                    str,
-                    Ts_unpacked,
-                    bool,
-                    tuple_fixed_str_bytes_unpacked_subbed,
-                    bytes,
-                ],
-                exception_type=BeartypeDecorHintPep646Exception,
-            ),
-        ))
-    # Else, the active Python interpreter targets Python < 3.11 and thus fails
-    # to support PEP 646.
+        # A PEP 646-compliant tuple hint subscripted by one PEP 646-compliant
+        # unpacked child variable-length tuple hint *AND* one PEP 646-compliant
+        # unpacked child type variable tuple separated by other unrelated child
+        # hints is invalid.
+        #
+        # Order is probably insignificant -- but could be. Ergo, we test both
+        # orders for fuller coverage.
+        HintReductionInvalid(
+            hint_unreduced=tuple[
+                str,
+                tuple_fixed_str_bytes_unpacked_prefix,
+                bool,
+                Ts_unpacked,
+                bytes,
+            ],
+            exception_type=BeartypeDecorHintPep646Exception,
+        ),
+        HintReductionInvalid(
+            hint_unreduced=tuple[
+                str,
+                Ts_unpacked,
+                bool,
+                tuple_fixed_str_bytes_unpacked_subbed,
+                bytes,
+            ],
+            exception_type=BeartypeDecorHintPep646Exception,
+        ),
+    ))
 
     # ....................{ RETURN                         }....................
     # Return this list.
