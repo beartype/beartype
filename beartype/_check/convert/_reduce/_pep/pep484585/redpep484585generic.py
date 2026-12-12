@@ -19,7 +19,7 @@ from beartype._check.cls.hint.hintsane import (
     HintOrSane,
     HintSane,
 )
-from beartype._data.code.error.dataerrmagic import EXCEPTION_PLACEHOLDER
+from beartype._data.check.error.dataerrmagic import EXCEPTION_PLACEHOLDER
 from beartype._util.hint.pep.proposal.pep484585.generic.pep484585gentest import (
     die_if_hint_pep484585_generic_invalid)
 from beartype._util.hint.pep.proposal.pep544 import is_hint_pep484_generic_io

@@ -23,8 +23,8 @@ from beartype._check.cls.hint.tree.hinttreeabc import HintTreeABC
 from beartype._check.convert.convmain import sanify_hint_child
 from beartype._conf.confcommon import BEARTYPE_CONF_DEFAULT
 from beartype._conf.confmain import BeartypeConf
-from beartype._data.code.check.datacodeindent import INDENT_LEVEL_TO_CODE
-from beartype._data.code.error.dataerrmagic import EXCEPTION_PLACEHOLDER
+from beartype._data.check.code.datacodeindent import INDENT_LEVEL_TO_CODE
+from beartype._data.check.error.dataerrmagic import EXCEPTION_PLACEHOLDER
 from beartype._data.typing.datatypingport import Hint
 from beartype._data.typing.datatyping import (
     HintSignOrNoneOrSentinel,

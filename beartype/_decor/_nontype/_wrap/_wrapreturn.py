@@ -25,11 +25,11 @@ from beartype._check.cls.call.calldatadecorfunc import (
 from beartype._check.cls.hint.hintsane import HINT_SANE_IGNORABLE
 from beartype._check.cls.scope.checkexprscope import (
     BeartypeCheckExprScopeFrozen)
-from beartype._data.code.check.func.datacodefuncwrap import (
+from beartype._data.check.code.func.datacodefuncwrap import (
     CODE_CALL_CHECKED_format)
-from beartype._data.code.check.pep.datacodepep484 import (
+from beartype._data.check.code.pep.datacodepep484 import (
     PEP484_CODE_CHECK_NORETURN)
-from beartype._data.code.error.dataerrmagic import EXCEPTION_PLACEHOLDER
+from beartype._data.check.error.dataerrmagic import EXCEPTION_PLACEHOLDER
 from beartype._data.func.datafuncarg import ARG_NAME_RETURN
 from beartype._data.kind.datakindiota import SENTINEL
 from beartype._data.typing.datatypingport import Hint

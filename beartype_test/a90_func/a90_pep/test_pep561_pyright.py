@@ -23,6 +23,10 @@ from beartype_test._util.mark.pytskip import (
 )
 
 # ....................{ TESTS                              }....................
+#FIXME: *DEFINITELY* no longer quite right. We're not running "pyright" *AT ALL*
+#remotely anymore. No idea. It's 2027, people. Let's just try enabling this test
+#under CI and see what happens, yo. *shrug*
+
 # If the external third-party "pyright" command is *NOT* pathable (i.e., an
 # executable command residing in the ${PATH} of the local filesystem), skip this
 # test. Note that:

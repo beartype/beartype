@@ -17,7 +17,7 @@ static type-checking and hence :pep:`561`.
 # package-specific submodules at module scope.
 #!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 from beartype_test._util.mark.pytskip import (
-    skip_if_ci,
+    # skip_if_ci,
     skip_if_pypy,
     skip_unless_package,
 )
@@ -25,6 +25,9 @@ from beartype_test._util.mark.pytskip import (
 # ....................{ TESTS                              }....................
 #FIXME: Consider submitting as a StackOverflow post. Dis iz l33t, yo!
 
+#FIXME: Revise commentary, please. For parity between local and remote testing
+#environments, we now *DO* run this test under CI. No idea why we ever thought
+#that was a bad idea, honestly. *shrug*
 # If the third-party "mypy" package is unavailable, skip this test. Note that:
 # * "mypy" is the reference standard for static type-checking in Python.
 # * Unbelievably, "mypy" violates PEP 8 versioning standards by failing to
@@ -49,7 +52,7 @@ from beartype_test._util.mark.pytskip import (
 #   future point. See also:
 #     https://mypy.readthedocs.io/en/stable/faq.html#does-it-run-on-pypy
 @skip_unless_package('mypy')
-@skip_if_ci()
+# @skip_if_ci()
 @skip_if_pypy()
 def test_pep561_mypy() -> None:
     '''

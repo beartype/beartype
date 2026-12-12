@@ -24,7 +24,7 @@ This private submodule is *not* intended for importation by downstream callers.
 #    https://peps.python.org/pep-0828
 
 # ....................{ IMPORTS                            }....................
-from beartype._data.code.check.datacodename import (
+from beartype._data.check.code.datacodename import (
     ARG_NAME_FUNC,
     VAR_NAME_PITH_ROOT,
 )

@@ -81,12 +81,12 @@ from beartype._check.cls.hint.hintsane import (
 )
 from beartype._check.cls.scope.checkexprscope import (
     BeartypeCheckExprScopeFrozen)
-from beartype._data.code.check.datacodename import ARG_NAME_ARGS_NAME_KEYWORDABLE
-from beartype._data.code.check.func.datacodefuncwrap import (
+from beartype._data.check.code.datacodename import ARG_NAME_ARGS_NAME_KEYWORDABLE
+from beartype._data.check.code.func.datacodefuncwrap import (
     CODE_INIT_ARGS_LEN,
     ARG_KIND_TO_CODE_LOCALIZE,
 )
-from beartype._data.code.error.dataerrmagic import EXCEPTION_PLACEHOLDER
+from beartype._data.check.error.dataerrmagic import EXCEPTION_PLACEHOLDER
 from beartype._data.func.datafuncarg import ARG_NAME_RETURN
 from beartype._data.typing.datatypingport import Hint
 from beartype._util.error.utilerrraise import reraise_exception_placeholder
