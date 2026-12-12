@@ -161,6 +161,10 @@ jobs:
       #       zensical-
 
       # ..................{ INSTALL                          }..................
+      #FIXME: *ARCHAIC*. It's likely that *ALL* of the commands run by this
+      #section should be replaced by a single "uv sync" command resembling:
+      #    uv sync --extra doc-rtd
+
       # Install "pip"-based Python dependencies. Note that:
       # * This command *MUST* be platform-agnostic by running under both:
       #   * POSIX-compliant platforms (e.g., Linux, macOS).

@@ -483,7 +483,8 @@ jobs:
           #   top-level "tox.ini" configuration, forcing CI failures for
           #   unavailable Python environments. See also:
           #       https://github.com/tox-dev/tox/issues/903
-          python3 -m tox --skip-missing-interpreters=false
+          tox --skip-missing-interpreters=false
+          # python3 -m tox --skip-missing-interpreters=false
 
       # ..................{ COVERAGE                         }..................
       #FIXME: Consider moving away from Codecov. The current approach is
