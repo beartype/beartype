@@ -76,12 +76,12 @@ low-level primitive    :func:`isinstance`    :mod:`typing.TypingMeta`
 # than merely "from argparse import ArgumentParser").
 #!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
+from beartype.cave._caveabc import (
+    BoolType as _BoolType,
+)
 from beartype.cave._cavelib import (
     ArgParserType as ArgParserType,
     ArgSubparsersType as ArgSubparsersType,
-)
-from beartype.cave._caveabc import (
-    BoolType as BoolType,
 )
 from beartype._cave._cavefast import (
     # Types.
@@ -157,6 +157,9 @@ from beartype._cave._cavefast import (
     UnavailableTypes as UnavailableTypes,
     WeakrefProxyTypes as WeakrefProxyTypes,
 )
+from beartype._cave._cavemap import (
+    NoneTypeOr as NoneTypeOr,
+)
 from beartype.cave._caveslow import (
     # Types.
     IntType as IntType,
@@ -166,12 +169,9 @@ from beartype.cave._caveslow import (
     IntOrFloatType as IntOrFloatType,
     NumberOrIterableTypes as NumberOrIterableTypes,
     NumberOrSequenceTypes as NumberOrSequenceTypes,
-    BoolOrNumberTypes as BoolOrNumberTypes,
-    ScalarTypes as ScalarTypes,
+    BoolOrNumberTypes as _BoolOrNumberTypes,
+    ScalarTypes as _ScalarTypes,
     RegexTypes as RegexTypes,
-)
-from beartype._cave._cavemap import (
-    NoneTypeOr as NoneTypeOr,
 )
 
 # ....................{ DEPRECATIONS                       }....................
@@ -215,10 +215,15 @@ def __getattr__(attr_deprecated_name: str) -> object:
     # Return the value of this deprecated attribute and emit a warning.
     return deprecate_module_attr(
         attr_deprecated_name=attr_deprecated_name,
+        attr_nondeprecated_name_to_value=globals(),
         attr_deprecated_name_to_nondeprecated_name={
             'HintPep585Type': 'HintGenericSubscriptedType',
             'WeakRefCType': 'WeakrefCallableType',
             'WeakRefProxyCTypes': 'WeakrefProxyTypes',
         },
-        attr_nondeprecated_name_to_value=globals(),
+        attr_deprecated_name_to_value={
+            'BoolOrNumberTypes': _BoolOrNumberTypes,
+            'BoolType': _BoolType,
+            'ScalarTypes': _ScalarTypes,
+        }
     )

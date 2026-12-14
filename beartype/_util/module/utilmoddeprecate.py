@@ -32,6 +32,7 @@ def deprecate_module_attr(
     # Optional parameters.
     attr_deprecated_name_to_nondeprecated_name: Mapping[str, str] = (
         FROZENDICT_EMPTY),
+    attr_deprecated_name_to_value: Mapping[str, Any] = FROZENDICT_EMPTY,
 ) -> object:
     '''
     Dynamically retrieve a deprecated attribute with the passed unqualified name
@@ -49,21 +50,28 @@ def deprecate_module_attr(
     ----------
     attr_deprecated_name : str
         Unqualified name of the deprecated attribute to be retrieved.
-    attr_deprecated_name_to_nondeprecated_name : Mapping[str, str]
-        Dictionary mapping from the unqualified name of each deprecated
-        attribute retrieved by this function to either:
-
-        * If that submodule defines a corresponding non-deprecated attribute,
-          the unqualified name of that attribute.
-        * If that submodule is deprecating that attribute *without* defining a
-          corresponding non-deprecated attribute, :data:`None`.
-    attr_nondeprecated_name_to_value : Mapping[str, object], default: FROZENDICT_EMPTY
+    attr_nondeprecated_name_to_value : Mapping[str, object]
         Dictionary mapping from the unqualified name to value of each
-        module-scoped attribute defined by the caller's submodule, typically
-        passed as the ``globals()`` builtin. This function intentionally does
-        *not* implicitly inspect this dictionary from the call stack, as call
-        stack inspection is non-portable under Python. Defaults to the empty
+        module-scoped non-deprecated attribute defined by the caller's
+        submodule, typically passed as the ``globals()`` builtin. This function
+        intentionally does *not* implicitly inspect this dictionary from the
+        call stack, as call stack inspection is non-portable under Python.
+    attr_deprecated_name_to_nondeprecated_name : Mapping[str, str], default: FROZENDICT_EMPTY
+        Dictionary mapping from the unqualified name of each **deprecated
+        attribute** (i.e., *not* a key of the passed
+        ``attr_nondeprecated_name_to_value`` dictionary) to a corresponding
+        non-deprecated attribute (i.e., key of the passed
+        ``attr_nondeprecated_name_to_value`` dictionary). Defaults to the empty
         frozen dictionary.
+    attr_deprecated_name_to_value: Mapping[str, object], default: FROZENDICT_EMPTY
+        Dictionary mapping from the unqualified name of each **deprecated
+        attribute** (i.e., *not* a key of the passed
+        ``attr_nondeprecated_name_to_value`` dictionary) to a corresponding
+        value for that attribute. The higher-level
+        ``attr_deprecated_name_to_nondeprecated_name`` dictionary should
+        generally be preferred. This lower-level dictionary is suitable *only*
+        for deprecating attributes lacking a corresponding non-deprecated
+        attribute. Defaults to the empty frozen dictionary.
 
     Returns
     -------
@@ -92,24 +100,36 @@ def deprecate_module_attr(
     '''
     assert isinstance(attr_deprecated_name, str), (
         f'{repr(attr_deprecated_name)} not string.')
-    assert isinstance(attr_deprecated_name_to_nondeprecated_name, Mapping), (
-        f'{repr(attr_deprecated_name_to_nondeprecated_name)} not mapping.')
     assert isinstance(attr_nondeprecated_name_to_value, Mapping), (
         f'{repr(attr_nondeprecated_name_to_value)} not mapping.')
+    assert isinstance(attr_deprecated_name_to_nondeprecated_name, Mapping), (
+        f'{repr(attr_deprecated_name_to_nondeprecated_name)} not mapping.')
+    assert isinstance(attr_deprecated_name_to_value, Mapping), (
+        f'{repr(attr_deprecated_name_to_value)} not mapping.')
 
+    # ....................{ LOCALS                         }....................
     # Fully-qualified name of the caller's submodule. Since all physical
     # submodules (i.e., those defined on-disk) define this dunder attribute
     # *AND* since this function is only ever called by such submodules, this
     # attribute is effectively guaranteed to exist.
     module_name = attr_nondeprecated_name_to_value['__name__']
 
+    # Warning message to be issued below.
+    warning_message = (
+        f'Deprecated attribute '
+        f'"{attr_deprecated_name}" in submodule "{module_name}" '
+        f'scheduled for removal under a future beartype release.'
+    )
+
+    # ....................{ DEPRECATED ~ attr              }....................
     # Unqualified basename of the non-deprecated attribute originating this
     # deprecated attribute if this attribute is deprecated *OR* the sentinel
-    # otherwise (i.e., if this attribute is *NOT* deprecated).
+    # otherwise (i.e., if this attribute is either not deprecated *OR* is
+    # deprecated but has no corresponding non-deprecated attribute).
     attr_nondeprecated_name = attr_deprecated_name_to_nondeprecated_name.get(
         attr_deprecated_name, SENTINEL)
 
-    # If this attribute is deprecated...
+    # If this attribute is deprecated by a non-deprecated attribute...
     if attr_nondeprecated_name is not SENTINEL:
         assert isinstance(attr_nondeprecated_name, str), (
             f'{repr(attr_nondeprecated_name)} not string.')
@@ -151,13 +171,6 @@ def deprecate_module_attr(
             )
         # Else, that module defines this non-deprecated attribute.
 
-        # Warning message to be emitted below.
-        warning_message = (
-            f'Deprecated attribute '
-            f'"{attr_deprecated_name}" in submodule "{module_name}" '
-            f'scheduled for removal under a future beartype release.'
-        )
-
         # If this deprecated attribute originates from a public non-deprecated
         # attribute, inform users of the existence of the latter.
         if not attr_nondeprecated_name.startswith('_'):
@@ -180,7 +193,8 @@ def deprecate_module_attr(
         # non-deprecated attribute. In this case, avoid informing users of the
         # existence of the latter.
 
-        # Emit a non-fatal warning of the standard "DeprecationWarning"
+        # ....................{ WARN                       }....................
+        # Issue a non-fatal warning of the standard "DeprecationWarning"
         # category, which CPython filters (ignores) by default.
         #
         # Note that we intentionally:
@@ -192,11 +206,36 @@ def deprecate_module_attr(
         #   external caller rather than this codebase itself.
         warn(warning_message, DeprecationWarning)
 
+        # ....................{ RETURN                     }....................
         # Return the value of this deprecated attribute.
         return attr_nondeprecated_value
+    # Else, this attribute is either not deprecated *OR* is deprecated but has
+    # no corresponding non-deprecated attribute.
+
+    # ....................{ DEPRECATED ~ value             }....................
+    # Value of this deprecated attribute if this attribute is both deprecated
+    # and has no corresponding non-deprecated attribute (which would have been
+    # detected above) *OR* the sentinel otherwise (i.e., if this attribute is
+    # *NOT* deprecated).
+    attr_deprecated_value = attr_deprecated_name_to_value.get(
+        attr_deprecated_name, SENTINEL)
+
+    # If this attribute is deprecated and the caller supplied a value for this
+    # deprecated attribute...
+    if attr_deprecated_value is not SENTINEL:
+        # ....................{ WARN                       }....................
+        # Issue a non-fatal warning of the standard "DeprecationWarning"
+        # category, which CPython filters (ignores) by default. See above for
+        # further details.
+        warn(warning_message, DeprecationWarning)
+
+        # ....................{ RETURN                     }....................
+        # Return the value of this deprecated attribute.
+        return attr_deprecated_value
     # Else, this attribute is *NOT* deprecated. Since Python called this dunder
     # function, this attribute is undefined and thus erroneous.
 
+    # ....................{ RAISE                          }....................
     # Raise the same exception raised by Python on accessing a non-existent
     # attribute of a module *NOT* defining this dunder function.
     #

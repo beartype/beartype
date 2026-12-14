@@ -65,7 +65,8 @@ def test_api_deprecations() -> None:
         'beartype.BeartypeDecorationPosition': 'beartype.BeartypeDecorPlace',
         'beartype.BeartypeHintOverrides': 'beartype.FrozenDict',
         'beartype.abby': 'beartype.door',
-        'beartype.cave.HintPep585Type': 'beartype.cave.HintGenericSubscriptedType',
+        'beartype.cave.HintPep585Type': (
+            'beartype.cave.HintGenericSubscriptedType'),
         'beartype.cave.WeakRefCType': 'beartype.cave.WeakrefCallableType',
         'beartype.cave.WeakRefProxyCTypes': 'beartype.cave.WeakrefProxyTypes',
         'beartype.door.infer_hint': 'beartype.bite.infer_hint',
@@ -74,7 +75,9 @@ def test_api_deprecations() -> None:
     # Tuple of the fully-qualified names of all deprecated attributes associated
     # with *NO* corresponding non-deprecated attributes.
     ATTR_DEPRECATED_NAMES = (
-        'beartype.cave.HintPep585Type',
+        'beartype.cave.BoolOrNumberTypes',
+        'beartype.cave.BoolType',
+        'beartype.cave.ScalarTypes',
         'beartype.roar.BeartypeAbbyException',
         'beartype.roar.BeartypeAbbyHintViolation',
         'beartype.roar.BeartypeAbbyTesterException',

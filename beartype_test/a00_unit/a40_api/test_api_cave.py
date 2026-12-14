@@ -9,6 +9,14 @@
 This submodule unit tests the public API of the :mod:`beartype.cave` submodule.
 '''
 
+# ....................{ TODO                               }....................
+#FIXME: Unit test the following types, which remain untested for the initial
+#0.1.0 release due to non-trivialities with asynchronous testing:
+#* "AsyncGeneratorCType".
+#* "AsyncCoroutineCType".
+#* "AsyncCTypes".
+#* "CallableCTypes".
+
 # ....................{ IMPORTS                            }....................
 #!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 # WARNING: To raise human-readable test errors, avoid importing from
@@ -22,211 +30,6 @@ from beartype_test._util.mark.pytskip import (
 )
 from collections import deque
 from collections.abc import Iterable
-
-# ....................{ TODO                               }....................
-#FIXME: Unit test the following types, which remain untested for the initial
-#0.1.0 release due to non-trivialities with asynchronous testing:
-#* "AsyncGeneratorCType".
-#* "AsyncCoroutineCType".
-#* "AsyncCTypes".
-#* "CallableCTypes".
-
-# ....................{ CLASSES                            }....................
-#FIXME: Replace most of the following with trivial access of attributes already
-#defined by the existing "beartype_test.a00_unit.data.data_type" submodule.
-
-# Test class defining all possible class-specific callables, including...
-class _WeHaveFedOurSeaForAThousandYears(object):
-    # Instance method.
-    def and_she_calls_us_still_unfed(self): pass
-
-    # Class method.
-    @classmethod
-    def though_theres_never_a_wave_of_all_her_waves(cls): pass
-
-    # Static method.
-    @staticmethod
-    def but_marks_our_english_dead(): pass
-
-    # Property getter method.
-    @property
-    def we_have_strawed_our_best_to_the_weeds_unrest(self): pass
-
-    # Property setter method.
-    @we_have_strawed_our_best_to_the_weeds_unrest.setter
-    def we_have_strawed_our_best_to_the_weeds_unrest(
-        self, to_the_shark_and_the_sheering_gull):
-        pass
-
-# Test enumeration class.
-class _AsTheDeerBreaksAsTheSteerBreaksFromTheHerdWhereTheyGraze(Enum):
-    IN_THE_FAITH_OF_LITTLE_CHILDREN_WE_WENT_ON_OUR_WAYS = 1
-    THEN_THE_WOOD_FAILED = 2
-    THEN_THE_FOOD_FAILED = 3
-    THEN_THE_LAST_WATER_DRIED = 4
-    IN_THE_FAITH_OF_LITTLE_CHILDREN_WE_LAY_DOWN_AND_DIED = 5
-
-# ....................{ FUNCTIONS                          }....................
-# Test vanilla function.
-def _we_were_dreamers_dreaming_greatly_in_the_man_stifled_town(): pass
-
-# Test generator function.
-def _we_yearned_beyond_the_sky_line_where_the_strange_roads_go_down(): yield
-
-# ....................{ GLOBALS                            }....................
-# Test user-defined class instance.
-_LORD_GOD_WE_HA_PAID_IN_FULL = _WeHaveFedOurSeaForAThousandYears()
-
-# Test user-defined Unicode string.
-_THE_PHANTOM_RICKSHAW = (
-    'More men are killed by overwork '
-    'than the importance of the world justifies.'
-)
-
-# ....................{ GLOBALS ~ generator                }....................
-# Test generator function return type.
-_CAME_THE_WHISPER_CAME_THE_VISION_CAME_THE_POWER_WITH_THE_NEED = (
-    _we_yearned_beyond_the_sky_line_where_the_strange_roads_go_down())
-
-# Test generator comprehension.
-_TILL_THE_SOUL_THAT_IS_NOT_MANS_SOUL_WAS_LENT_US_TO_LEAD = (
-    l33t for l33t in range(0x1CEB00DA, 0xC00010FF))
-
-# ....................{ GLOBALS ~ container                }....................
-# Test mutable sequence.
-_THE_SONG_OF_THE_DEAD = [
-    'Hear now the Song of the Dead -- in the North by the torn berg-edges --',
-    'They that look still to the Pole, asleep by their hide-stripped sledges.',
-    'Song of the Dead in the South -- in the sun by their skeleton horses,',
-    'Where the warrigal whimpers and bays through the dust',
-    'of the sear river-courses.',
-]
-
-# Test mutable mapping.
-_EPITAPHS_OF_THE_WAR = {
-    'COMMON FORM': (
-        'If any question why we died,',
-        'Tell them, because our fathers lied.',
-    ),
-    'A DEAD STATESMAN': (
-        'I could not dig: I dared not rob:',
-        'Therefore I lied to please the mob.',
-        'Now all my lies are proved untrue',
-        'And I must face the men I slew.',
-        'What tale shall serve me here among',
-        'Mine angry and defrauded young?',
-    ),
-}
-
-# Test double-ended queue.
-_RECESSIONAL = deque((
-    'For heathen heart that puts her trust',
-    '  in reeking tube and iron shard--',
-    'All valiant dust that builds on dust,',
-    '  and guarding, calls not Thee to guard,',
-    'For frantic boast and foolish word--',
-    'Thy mercy on Thy People, Lord!',
-))
-
-# ....................{ GLOBALS ~ regex                    }....................
-# Test regular expression compiled object.
-_IN_THE_SAND_DRIFT_ON_THE_VELDT_SIDE_IN_THE_FERN_SCRUB_WE_LAY = re.compile(
-    r'\b[Ff]ollow after\b')
-
-# Test regular expression match object.
-_THAT_OUR_SONS_MIGHT_FOLLOW_AFTER_BY_THE_BONES_ON_THE_WAY = re.match(
-    _IN_THE_SAND_DRIFT_ON_THE_VELDT_SIDE_IN_THE_FERN_SCRUB_WE_LAY,
-    'Follow after -- follow after! We have watered the root,')
-
-# ....................{ ASSERTERS                          }....................
-def _assert_types_objects(types: Iterable, *objects: object) -> None:
-    '''
-    Assert all passed objects to be instances of all types contained in the
-    passed iterable of such types.
-
-    Parameters
-    ----------
-    types : Iterable[type]
-        Iterable of types to validate these objects to be instances of.
-    objects : tuple
-        Tuple of all objects to be validated as instances of these types.
-    '''
-
-    # Assert that this iterable of types actually is.
-    assert isinstance(types, Iterable)
-
-    # For each type in this iterable, assert these objects to all be instances
-    # of this type.
-    for cls in types:
-        _assert_type_objects(cls, *objects)
-
-
-def _assert_type_objects(cls: type, *objects: object) -> None:
-    '''
-    Assert all passed objects to be instances of the passed type.
-
-    Parameters
-    ----------
-    cls : type
-        Type to validate these objects to be instances of.
-    objects : tuple
-        Tuple of all objects to be validated as instances of this type.
-    '''
-
-    # Assert that this type actually is.
-    assert isinstance(cls, type)
-
-    # Assert these objects to all be instances of this type.
-    for obj in objects:
-        assert isinstance(obj, cls)
-
-# ....................{ ASSERTERS ~ tuple                  }....................
-def _assert_tuples_objects(tuples: Iterable, *objects: object) -> None:
-    '''
-    Assert all passed objects to be instances of one or more types contained in
-    each tuple in the passed iterable of such tuples.
-
-    Parameters
-    ----------
-    tuples : Iterable[tuples]
-        Iterable of tuples of types to validate these objects to be instances
-        of.
-    objects : tuple
-        Tuple of all objects to be validated as instances of these types.
-    '''
-
-    # Assert that this iterable of tuples actually is.
-    assert isinstance(tuples, Iterable)
-
-    # For each tuple in this iterable, assert these objects to all be instances
-    # of one or more types contained in this tuple.
-    for types in tuples:
-        _assert_tuple_objects(types, *objects)
-
-
-def _assert_tuple_objects(types: tuple, *objects: object) -> None:
-    '''
-    Assert all passed objects to be instances of one or more types contained in
-    the passed tuple.
-
-    Parameters
-    ----------
-    types : tuple
-        Tuple of types to validate these objects to be instances of.
-    objects : tuple
-        Tuple of all objects to be validated as instances of these types.
-    '''
-
-    # Assert that this tuple actually is.
-    assert isinstance(types, tuple)
-
-    # Assert all items of this tuple to be types.
-    for cls in types:
-        assert isinstance(cls, type)
-
-    # Assert these objects to all be instances of this type.
-    for obj in objects:
-        assert isinstance(obj, types)
 
 # ....................{ TESTS ~ type                       }....................
 def test_api_cave_type_core() -> None:
@@ -246,6 +49,7 @@ def test_api_cave_type_core() -> None:
     from beartype_test.a00_unit.data.data_type import builtin_partial
     from decimal import Decimal
     from fractions import Fraction
+    from pytest import warns
 
     # ....................{ ASSERTS                        }....................
     # Test "UnavailableType". By definition, no objects of this type exist;
@@ -436,9 +240,6 @@ def test_api_cave_type_core() -> None:
         cave.EnumMemberType,
         _AsTheDeerBreaksAsTheSteerBreaksFromTheHerdWhereTheyGraze.THEN_THE_WOOD_FAILED)
 
-    # Test "BoolType."
-    _assert_type_objects(cave.BoolType, False, True)
-
     # Test "StrType".
     _assert_type_objects(cave.StrType, _THE_PHANTOM_RICKSHAW)
 
@@ -491,6 +292,11 @@ def test_api_cave_type_core() -> None:
         cave.RegexMatchType,
         _THAT_OUR_SONS_MIGHT_FOLLOW_AFTER_BY_THE_BONES_ON_THE_WAY)
 
+    # ....................{ ASSERTS ~ deprecated           }....................
+    # Test "BoolType."
+    with warns(DeprecationWarning):
+        _assert_type_objects(cave.BoolType, False, True)
+
 # ....................{ TESTS ~ type : skip                }....................
 @skip_if_pypy()
 def test_api_cave_type_core_nonpypy() -> None:
@@ -525,6 +331,7 @@ def test_api_cave_tuple_core() -> None:
     # * One or more objects expected to be of one or more types in this tuple
     #   are of these types.
     from beartype import cave
+    from pytest import warns
     import sys, weakref
 
     # ....................{ ASSERTS                        }....................
@@ -629,17 +436,6 @@ def test_api_cave_tuple_core() -> None:
         weakref.proxy(_LORD_GOD_WE_HA_PAID_IN_FULL),
     )
 
-    # Test "BoolOrNumberTypes" against...
-    _assert_tuple_objects(
-        cave.BoolOrNumberTypes,
-        # Boolean.
-        True,
-        # Integer.
-        0xCAFED00D,
-        # Float.
-        1.1851851851851851,
-    )
-
     # Test "RegexTypes" against...
     _assert_tuple_objects(
         cave.RegexTypes,
@@ -648,6 +444,19 @@ def test_api_cave_tuple_core() -> None:
         # Builtin Unicode string.
         _THE_PHANTOM_RICKSHAW,
     )
+
+    # ....................{ ASSERTS ~ deprecated           }....................
+    # Test "BoolOrNumberTypes" against...
+    with warns(DeprecationWarning):
+        _assert_tuple_objects(
+            cave.BoolOrNumberTypes,
+            # Boolean.
+            True,
+            # Integer.
+            0xCAFED00D,
+            # Float.
+            1.1851851851851851,
+        )
 
 
 def test_api_cave_tuple_nonetypeor() -> None:
@@ -726,6 +535,7 @@ def test_api_cave_lib_numpy() -> None:
         asarray,
         ones,
     )
+    from pytest import warns
 
     # ....................{ LOCALS                         }....................
     #FIXME: Generalize into a new globally reusable numpy_arrays()
@@ -772,15 +582,6 @@ def test_api_cave_lib_numpy() -> None:
         array_str,
     )
 
-    # Test all boolean protocols against items of this boolean arrays.
-    _assert_types_objects(
-        {
-            cave.BoolType,
-        },
-        # NumPy boolean.
-        array_bool[0],
-    )
-
     # Test all string protocols against items of this string array.
     _assert_types_objects(
         {
@@ -810,15 +611,224 @@ def test_api_cave_lib_numpy() -> None:
         array_int[0],
     )
 
+    # ....................{ ASSERTS ~ deprecated           }....................
+    # Test all boolean protocols against items of this boolean arrays.
+    with warns(DeprecationWarning):
+        _assert_types_objects(
+            {
+                cave.BoolType,
+            },
+            # NumPy boolean.
+            array_bool[0],
+        )
+
     # Assert all NumPy scalar types to be general-purpose scalar types.
-    _assert_tuple_objects(
-        cave.ScalarTypes,
-        # NumPy boolean.
-        array_bool[0],
-        # NumPy Unicode string.
-        array_str[0],
-        # NumPy floating-point number.
-        array_float[0],
-        # NumPy integer.
-        array_int[0],
-    )
+    with warns(DeprecationWarning):
+        _assert_tuple_objects(
+            cave.ScalarTypes,
+            # NumPy boolean.
+            array_bool[0],
+            # NumPy Unicode string.
+            array_str[0],
+            # NumPy floating-point number.
+            array_float[0],
+            # NumPy integer.
+            array_int[0],
+        )
+
+# ....................{ PRIVATE ~ classes                  }....................
+#FIXME: Replace most of the following with trivial access of attributes already
+#defined by the existing "beartype_test.a00_unit.data.data_type" submodule.
+
+# Test class defining all possible class-specific callables, including...
+class _WeHaveFedOurSeaForAThousandYears(object):
+    # Instance method.
+    def and_she_calls_us_still_unfed(self): pass
+
+    # Class method.
+    @classmethod
+    def though_theres_never_a_wave_of_all_her_waves(cls): pass
+
+    # Static method.
+    @staticmethod
+    def but_marks_our_english_dead(): pass
+
+    # Property getter method.
+    @property
+    def we_have_strawed_our_best_to_the_weeds_unrest(self): pass
+
+    # Property setter method.
+    @we_have_strawed_our_best_to_the_weeds_unrest.setter
+    def we_have_strawed_our_best_to_the_weeds_unrest(
+        self, to_the_shark_and_the_sheering_gull):
+        pass
+
+# Test enumeration class.
+class _AsTheDeerBreaksAsTheSteerBreaksFromTheHerdWhereTheyGraze(Enum):
+    IN_THE_FAITH_OF_LITTLE_CHILDREN_WE_WENT_ON_OUR_WAYS = 1
+    THEN_THE_WOOD_FAILED = 2
+    THEN_THE_FOOD_FAILED = 3
+    THEN_THE_LAST_WATER_DRIED = 4
+    IN_THE_FAITH_OF_LITTLE_CHILDREN_WE_LAY_DOWN_AND_DIED = 5
+
+# ....................{ PRIVATE ~ functions                }....................
+# Test vanilla function.
+def _we_were_dreamers_dreaming_greatly_in_the_man_stifled_town(): pass
+
+# Test generator function.
+def _we_yearned_beyond_the_sky_line_where_the_strange_roads_go_down(): yield
+
+# ....................{ PRIVATE ~ globals                  }....................
+# Test user-defined class instance.
+_LORD_GOD_WE_HA_PAID_IN_FULL = _WeHaveFedOurSeaForAThousandYears()
+
+# Test user-defined Unicode string.
+_THE_PHANTOM_RICKSHAW = (
+    'More men are killed by overwork '
+    'than the importance of the world justifies.'
+)
+
+# ....................{ PRIVATE ~ globals : generator      }....................
+# Test generator function return type.
+_CAME_THE_WHISPER_CAME_THE_VISION_CAME_THE_POWER_WITH_THE_NEED = (
+    _we_yearned_beyond_the_sky_line_where_the_strange_roads_go_down())
+
+# Test generator comprehension.
+_TILL_THE_SOUL_THAT_IS_NOT_MANS_SOUL_WAS_LENT_US_TO_LEAD = (
+    l33t for l33t in range(0x1CEB00DA, 0xC00010FF))
+
+# ....................{ PRIVATE ~ globals : container      }....................
+# Test mutable sequence.
+_THE_SONG_OF_THE_DEAD = [
+    'Hear now the Song of the Dead -- in the North by the torn berg-edges --',
+    'They that look still to the Pole, asleep by their hide-stripped sledges.',
+    'Song of the Dead in the South -- in the sun by their skeleton horses,',
+    'Where the warrigal whimpers and bays through the dust',
+    'of the sear river-courses.',
+]
+
+# Test mutable mapping.
+_EPITAPHS_OF_THE_WAR = {
+    'COMMON FORM': (
+        'If any question why we died,',
+        'Tell them, because our fathers lied.',
+    ),
+    'A DEAD STATESMAN': (
+        'I could not dig: I dared not rob:',
+        'Therefore I lied to please the mob.',
+        'Now all my lies are proved untrue',
+        'And I must face the men I slew.',
+        'What tale shall serve me here among',
+        'Mine angry and defrauded young?',
+    ),
+}
+
+# Test double-ended queue.
+_RECESSIONAL = deque((
+    'For heathen heart that puts her trust',
+    '  in reeking tube and iron shard--',
+    'All valiant dust that builds on dust,',
+    '  and guarding, calls not Thee to guard,',
+    'For frantic boast and foolish word--',
+    'Thy mercy on Thy People, Lord!',
+))
+
+# ....................{ PRIVATE ~ globals : regex          }....................
+# Test regular expression compiled object.
+_IN_THE_SAND_DRIFT_ON_THE_VELDT_SIDE_IN_THE_FERN_SCRUB_WE_LAY = re.compile(
+    r'\b[Ff]ollow after\b')
+
+# Test regular expression match object.
+_THAT_OUR_SONS_MIGHT_FOLLOW_AFTER_BY_THE_BONES_ON_THE_WAY = re.match(
+    _IN_THE_SAND_DRIFT_ON_THE_VELDT_SIDE_IN_THE_FERN_SCRUB_WE_LAY,
+    'Follow after -- follow after! We have watered the root,')
+
+# ....................{ PRIVATE ~ asserters                }....................
+def _assert_types_objects(types: Iterable, *objects: object) -> None:
+    '''
+    Assert all passed objects to be instances of all types contained in the
+    passed iterable of such types.
+
+    Parameters
+    ----------
+    types : Iterable[type]
+        Iterable of types to validate these objects to be instances of.
+    objects : tuple
+        Tuple of all objects to be validated as instances of these types.
+    '''
+
+    # Assert that this iterable of types actually is.
+    assert isinstance(types, Iterable)
+
+    # For each type in this iterable, assert these objects to all be instances
+    # of this type.
+    for cls in types:
+        _assert_type_objects(cls, *objects)
+
+
+def _assert_type_objects(cls: type, *objects: object) -> None:
+    '''
+    Assert all passed objects to be instances of the passed type.
+
+    Parameters
+    ----------
+    cls : type
+        Type to validate these objects to be instances of.
+    objects : tuple
+        Tuple of all objects to be validated as instances of this type.
+    '''
+
+    # Assert that this type actually is.
+    assert isinstance(cls, type)
+
+    # Assert these objects to all be instances of this type.
+    for obj in objects:
+        assert isinstance(obj, cls)
+
+# ....................{ PRIVATE ~ asserters : tuple        }....................
+def _assert_tuples_objects(tuples: Iterable, *objects: object) -> None:
+    '''
+    Assert all passed objects to be instances of one or more types contained in
+    each tuple in the passed iterable of such tuples.
+
+    Parameters
+    ----------
+    tuples : Iterable[tuples]
+        Iterable of tuples of types to validate these objects to be instances
+        of.
+    objects : tuple
+        Tuple of all objects to be validated as instances of these types.
+    '''
+
+    # Assert that this iterable of tuples actually is.
+    assert isinstance(tuples, Iterable)
+
+    # For each tuple in this iterable, assert these objects to all be instances
+    # of one or more types contained in this tuple.
+    for types in tuples:
+        _assert_tuple_objects(types, *objects)
+
+
+def _assert_tuple_objects(types: tuple, *objects: object) -> None:
+    '''
+    Assert all passed objects to be instances of one or more types contained in
+    the passed tuple.
+
+    Parameters
+    ----------
+    types : tuple
+        Tuple of types to validate these objects to be instances of.
+    objects : tuple
+        Tuple of all objects to be validated as instances of these types.
+    '''
+
+    # Assert that this tuple actually is.
+    assert isinstance(types, tuple)
+
+    # Assert all items of this tuple to be types.
+    for cls in types:
+        assert isinstance(cls, type)
+
+    # Assert these objects to all be instances of this type.
+    for obj in objects:
+        assert isinstance(obj, types)
