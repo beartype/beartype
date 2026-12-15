@@ -8,7 +8,6 @@ Project-wide :pep:`484` **data submodule.**
 '''
 
 # ....................{ IMPORTS                            }....................
-from beartype._util.py.utilpyversion import IS_PYTHON_AT_LEAST_3_11
 from collections.abc import Sequence as SequenceABC
 from typing import (
     Any,
@@ -100,17 +99,14 @@ annotated type hints).
 '''
 
 
-# If the active Python interpreter targets Python >= 3.11, define PEP
-# 484-compliant type hints available *ONLY* under Python >= 3.11.
-if IS_PYTHON_AT_LEAST_3_11:
-    class NamedTupleGeneric(NamedTuple, Generic[T]):
-        '''
-        :pep:`484`-compliant **subclass-constructed generic named tuple** (i.e.,
-        :class:`tuple` subclass dynamically constructed by subclassing both the
-        :obj:`typing.Generic` superclass *and* :obj:`typing.NamedTuple` type
-        factory, which augments the :obj:`collections.namedtuple` type factory with
-        annotated type hints).
-        '''
+class NamedTupleGeneric(NamedTuple, Generic[T]):
+    '''
+    :pep:`484`-compliant **subclass-constructed generic named tuple** (i.e.,
+    :class:`tuple` subclass dynamically constructed by subclassing both the
+    :obj:`typing.Generic` superclass *and* :obj:`typing.NamedTuple` type
+    factory, which augments the :obj:`collections.namedtuple` type factory with
+    annotated type hints).
+    '''
 
-        now_while_i_cannot: T
-        hear_the_citys_din: T
+    now_while_i_cannot: T
+    hear_the_citys_din: T

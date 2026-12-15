@@ -22,13 +22,10 @@ from beartype._data.typing.datatyping import (
 )
 from beartype._util.cache.func.utilcachefunc import callable_cached
 from beartype._util.kind.maplike.utilmapset import update_mapping_keys
-from beartype._util.py.utilpyversion import IS_PYTHON_AT_LEAST_3_11
-from typing import (
-    # Optional,
-    TypeVar,
-)
+from typing import TypeVar
 
 # ....................{ HINTS                              }....................
+#FIXME: Shift to an appropriate "beartype._data" submodule, please. *sigh*
 HINT_PEP585_TUPLE_EMPTY = tuple[()]
 '''
 :pep:`585`-compliant empty fixed-length tuple type hint.
@@ -257,7 +254,6 @@ def is_hint_pep585_generic_unsubbed(hint: Hint) -> bool:
         is_hint_pep560,
         iter_hint_pep560_bases_unerased,
     )
-    from beartype._util.hint.pep.utilpepget import get_hint_pep_childs
 
     # ....................{ NOOP                           }....................
     # If it is *NOT* the case that...
@@ -266,38 +262,8 @@ def is_hint_pep585_generic_unsubbed(hint: Hint) -> bool:
         isinstance(hint, type) and
         # This type is PEP 560-compliant (i.e., defines the "__orig_bases__"
         # dunder attribute) and thus subclasses one or more erased
-        # pseudo-superclasses *AND*...
-        is_hint_pep560(hint) and
-        # Either...
-        (
-            # The active Python interpreter targets Python >= 3.11 *OR*...
-            IS_PYTHON_AT_LEAST_3_11 or
-            # The active Python interpreter targets Python <= 3.10. In this
-            # case, a simple subclass test does *NOT* suffice to detect a PEP
-            # 585-compliant unsubscripted generic. Why? Because Python <=
-            # 3.10 implements PEP 585-compliant subscripted generics as types!
-            # But PEP 585-compliant unsubscripted generics are also types! Lo:
-            #     $ python3.10
-            #     >>> class MuhGeneric(list): pass
-            #     >>> isinstance(MuhGeneric, type)
-            #     True  # <-- good
-            #     >>> isinstance(MuhGeneric[str], type)
-            #     True  # <-- *BAD*
-            #
-            #     $ python3.11
-            #     >>> class MuhGeneric(list): pass
-            #     >>> isinstance(MuhGeneric, type)
-            #     True  # <-- good
-            #     >>> isinstance(MuhGeneric[str], type)
-            #     False  # <-- good
-            #
-            # Disambiguating this edge case requires also detecting whether
-            # this PEP 484-compliant generic is subscripted by one or more
-            # child hints.
-            #
-            # This PEP 484-compliant generic is unsubscripted.
-            not get_hint_pep_childs(hint)
-        )
+        # pseudo-superclasses...
+        is_hint_pep560(hint)
     # Then this hint *CANNOT* be a PEP 585-compliant unsubscripted generic. In
     # this case, return false immediately.
     ):

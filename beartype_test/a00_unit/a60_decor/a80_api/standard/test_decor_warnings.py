@@ -15,21 +15,16 @@ the standard :mod:`warnings` module.
 # WARNING: To raise human-readable test errors, avoid importing from
 # package-specific submodules at module scope.
 #!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-from beartype_test._util.mark.pytskip import skip_if_python_version_less_than
 
 # ....................{ TESTS                              }....................
-@skip_if_python_version_less_than('3.11.0')
 def test_decor_warnings_deprecated() -> None:
     '''
     Test the :func:`beartype.beartype` decorator on
     :func:`warnings.contextmanager`-decorated **synchronous context managers**
-    (i.e., generator factory functions decorated by that standard decorator) if
-    the active Python interpreter targets Python >= 3.11 and thus supports:
+    (i.e., generator factory functions decorated by that standard decorator).
 
-    * The standard :func:`contextlib.contextmanager` decorator, which the
-      :func:`beartype.beartype` decorator only conditionally supports under
-      Python >= 3.11 due to various... uh, "reasons." We are sighing.
-    * :pep:`702` via either:
+    Note that this unit test additionally tests for :pep:`702` support via
+    either:
 
       * The standard :class:`warnings.deprecated` decorator introduced under
         Python >= 3.13.

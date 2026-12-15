@@ -19,12 +19,10 @@ the :func:`beartype.beartype` decorator.
 from beartype_test._util.mark.pytskip import skip_if_python_version_less_than
 
 # ....................{ TESTS                              }....................
-@skip_if_python_version_less_than('3.10.0')
 def test_decor_pep647() -> None:
     '''
     Test :pep:`647` support implemented in the :func:`beartype.beartype`
-    decorator if the active Python interpreter targets Python >= 3.10 *or* skip
-    otherwise.
+    decorator.
     '''
 
     # ....................{ IMPORTS                        }....................

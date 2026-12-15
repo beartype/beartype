@@ -41,7 +41,6 @@ def test_decor_pep484585673_sequence_getitem() -> None:
     # Defer test-specific imports.
     from beartype import beartype
     from beartype.roar import BeartypeCallHintReturnViolation
-    from beartype._util.py.utilpyversion import IS_PYTHON_AT_LEAST_3_11
     from beartype_test._util.error.pyterrraise import raises_uncached
     from beartype_test.a00_unit.data.pep.pep484.data_pep484 import T
     from collections.abc import (
@@ -50,6 +49,7 @@ def test_decor_pep484585673_sequence_getitem() -> None:
     )
     from typing import (
         Generic,
+        Self,
         SupportsIndex,
         Union,
     )
@@ -58,6 +58,7 @@ def test_decor_pep484585673_sequence_getitem() -> None:
     # List of all self hints previously inducing infinitely recursive
     # type-checking to be iteratively tested below.
     hints_self = [
+        # ....................{ PEP ~ 484                  }....................
         # PEP 484-compliant stringified relative forward reference type hint to
         # the unsubscripted generic defined below.
         'OfDayAndNight',
@@ -66,16 +67,11 @@ def test_decor_pep484585673_sequence_getitem() -> None:
         # the subscripted generic defined below, subscripted by the same PEP
         # 484-compliant type variable subscripting its "Generic[...]" supertype.
         'OfDayAndNight[T]',
+
+        # ....................{ PEP ~ 673                  }....................
+        # 673-compliant "typing.Self" type hint.
+        Self,
     ]
-
-    # If the active Python interpreter targets Python >= 3.11 and thus supports
-    # PEP 673...
-    if IS_PYTHON_AT_LEAST_3_11:
-        # Defer version-specific imports.
-        from typing import Self
-
-        # Append a PEP 673-compliant "typing.Self" type hint to this list.
-        hints_self.append(Self)
 
     # ....................{ CLASSES                        }....................
     @beartype

@@ -26,11 +26,7 @@ This submodule unit tests :pep:`563` support implemented in the
 # an "from __future__ import annotations" import.
 #!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
-from beartype_test._util.mark.pytskip import (
-    skip_if_pypy,
-    skip_if_python_version_less_than,
-    skip_if_python_version_greater_than_or_equal_to,
-)
+from beartype_test._util.mark.pytskip import skip_if_python_version_less_than
 
 # .....................{ TESTS ~ club                      }....................
 def test_pep563_class_self_reference_reloaded() -> None:
@@ -294,38 +290,39 @@ def test_pep563_closure_nonnested() -> None:
 #point this edge case *REALLY* mattered.
 #FIXME: CPython is subtly broken with respect to "from __future__ import
 #annotations" imports under Python >= 3.10. Until resolved, disable this.
+#FIXME: Actually... *WHO CARES, HONESTLY*. PEP 563 is now deprecated,
+#thankfully. Increasingly, none of this matters. That is good. Still, we sigh.
 
-@skip_if_pypy()
-@skip_if_python_version_greater_than_or_equal_to('3.10.0')
-def test_pep563_closure_nested() -> None:
-    '''
-    Test nested closure-scoped :pep:`563` support implemented in the
-    :func:`beartype.beartype` decorator.
-    '''
-
-    # Defer test-specific imports.
-    from beartype_test.a00_unit.data.pep.pep563.data_pep563_poem import (
-        get_minecraft_end_txt_closure_factory)
-
-    # Assert that declaring a @beartype-decorated closure factory works under
-    # PEP 563.
-    get_minecraft_end_txt_closure_outer = (
-        get_minecraft_end_txt_closure_factory(player_name='Markus Persson'))
-    assert callable(get_minecraft_end_txt_closure_outer)
-
-    # Assert that declaring a @beartype-decorated closure declared by a
-    # @beartype-decorated closure factory works under PEP 563.
-    get_minecraft_end_txt_closure_inner = get_minecraft_end_txt_closure_outer(
-        stanza_len_min=65)
-    assert callable(get_minecraft_end_txt_closure_inner)
-
-    # Assert that this closure works under PEP 563.
-    minecraft_end_txt_inner = get_minecraft_end_txt_closure_inner(
-        stanza_len_max=65, substr='thought')
-    assert isinstance(minecraft_end_txt_inner, list)
-    assert len(minecraft_end_txt_inner) == 1
-    assert minecraft_end_txt_inner[0] == (
-        'It is reading our thoughts as though they were words on a screen.')
+# @skip_if_pypy()
+# def test_pep563_closure_nested() -> None:
+#     '''
+#     Test nested closure-scoped :pep:`563` support implemented in the
+#     :func:`beartype.beartype` decorator.
+#     '''
+#
+#     # Defer test-specific imports.
+#     from beartype_test.a00_unit.data.pep.pep563.data_pep563_poem import (
+#         get_minecraft_end_txt_closure_factory)
+#
+#     # Assert that declaring a @beartype-decorated closure factory works under
+#     # PEP 563.
+#     get_minecraft_end_txt_closure_outer = (
+#         get_minecraft_end_txt_closure_factory(player_name='Markus Persson'))
+#     assert callable(get_minecraft_end_txt_closure_outer)
+#
+#     # Assert that declaring a @beartype-decorated closure declared by a
+#     # @beartype-decorated closure factory works under PEP 563.
+#     get_minecraft_end_txt_closure_inner = get_minecraft_end_txt_closure_outer(
+#         stanza_len_min=65)
+#     assert callable(get_minecraft_end_txt_closure_inner)
+#
+#     # Assert that this closure works under PEP 563.
+#     minecraft_end_txt_inner = get_minecraft_end_txt_closure_inner(
+#         stanza_len_max=65, substr='thought')
+#     assert isinstance(minecraft_end_txt_inner, list)
+#     assert len(minecraft_end_txt_inner) == 1
+#     assert minecraft_end_txt_inner[0] == (
+#         'It is reading our thoughts as though they were words on a screen.')
 
 # .....................{ TESTS ~ pep : 484                 }....................
 def test_pep563_hint_pep484_namedtuple() -> None:
@@ -376,15 +373,13 @@ def test_pep563_hint_pep484_noreturn() -> None:
         to_love_and_wonder()
 
 # .....................{ TESTS ~ pep : 604                 }....................
-@skip_if_python_version_less_than('3.10.0')
 def test_pep563_hint_pep604() -> None:
     '''
     Test module-scoped :pep:`563` support implemented in the
     :func:`beartype.beartype` decorator with respect to :pep:`604`-compliant
     unions annotating :pep:`557`-compliant
     :obj:`dataclasses.dataclass`-decorated subclasses also decorated by this
-    decorator if the active Python interpreter targets Python >= 3.10 and thus
-    supports :pep:`604`.
+    decorator.
     '''
 
     # .....................{ IMPORTS                       }....................

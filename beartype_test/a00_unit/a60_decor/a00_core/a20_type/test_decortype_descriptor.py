@@ -17,10 +17,6 @@ irrespective of lower-level type hinting concerns (e.g., PEP-compliance and
 # WARNING: To raise human-readable test errors, avoid importing from
 # package-specific submodules at module scope.
 #!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-from beartype_test._util.mark.pytskip import (
-    skip_if_python_version_greater_than_or_equal_to,
-    skip_if_python_version_less_than,
-)
 
 # ....................{ TESTS ~ builtin                    }....................
 def test_decor_type_descriptor_builtin() -> None:
@@ -263,54 +259,59 @@ def test_decor_type_descriptor_builtin_called() -> None:
         '''
 
 
-# If the active Python interpreter targets either Python 3.9.x *OR* 3.10.x, then
-# chaining the @classmethod decorator into the @property decorator is permitted;
-# else, doing so is prohibited. To avoid non-deterministic behaviour under both
-# older and newer Python versions, avoid those versions.
-@skip_if_python_version_less_than('3.10.0')
-@skip_if_python_version_greater_than_or_equal_to('3.11.0')
-def test_decor_type_descriptor_builtin_chain() -> None:
-    '''
-    Test the :func:`beartype.beartype` decorator on chaining multiple **C-based
-    unbound builtin method descriptors** (i.e., methods decorated by builtin
-    method decorators) together -- notably, the builtin :class:`.classmethod`
-    decorator into the builtin :class:`.property` decorator.
-    '''
-
-    # ....................{ IMPORTS                        }....................
-    # Defer test-specific imports.
-    from beartype import beartype
-
-    # ....................{ CLASSES                        }....................
-    class ThanGemsOrGold(object):
-        '''
-        Arbitrary class defining an arbitrary class property.
-        '''
-
-        @beartype
-        @classmethod
-        @property
-        def the_varying_roof_of_heaven(cls) -> str:
-            '''
-            Arbitrary **class property** (i.e., method decorated by chaining the
-            builtin :class:`.classmethod` decorator into the builtin
-            :class:`.property` decorator).
-            '''
-
-            return 'And the green earth lost in his heart its claims'
-
-    # ....................{ LOCALS                         }....................
-    # Instance of this class.
-    to_love_and_wonder = ThanGemsOrGold()
-
-    # ....................{ PASS                           }....................
-    # Assert this class property accessed on both this instance and this class
-    # returns the expected value.
-    assert (
-        ThanGemsOrGold.the_varying_roof_of_heaven ==
-        to_love_and_wonder.the_varying_roof_of_heaven ==
-        'And the green earth lost in his heart its claims'
-    )
+#FIXME: Preserved for posterity. Although *ALL* actively maintained Python
+#versions now prohibit chaining the @classmethod decorator into the @property
+#decorator, we frankly regard this prohibit as silly. Since any new Python
+#version could feel similarly and restore this functionality, let's preserve
+#this well-authored unit test for that eventuality. *shrug*
+# # If the active Python interpreter targets either Python 3.9.x *OR* 3.10.x, then
+# # chaining the @classmethod decorator into the @property decorator is permitted;
+# # else, doing so is prohibited. To avoid non-deterministic behaviour under both
+# # older and newer Python versions, avoid those versions.
+# @skip_if_python_version_less_than('3.10.0')
+# @skip_if_python_version_greater_than_or_equal_to('3.11.0')
+# def test_decor_type_descriptor_builtin_chain() -> None:
+#     '''
+#     Test the :func:`beartype.beartype` decorator on chaining multiple **C-based
+#     unbound builtin method descriptors** (i.e., methods decorated by builtin
+#     method decorators) together -- notably, the builtin :class:`.classmethod`
+#     decorator into the builtin :class:`.property` decorator.
+#     '''
+#
+#     # ....................{ IMPORTS                        }....................
+#     # Defer test-specific imports.
+#     from beartype import beartype
+#
+#     # ....................{ CLASSES                        }....................
+#     class ThanGemsOrGold(object):
+#         '''
+#         Arbitrary class defining an arbitrary class property.
+#         '''
+#
+#         @beartype
+#         @classmethod
+#         @property
+#         def the_varying_roof_of_heaven(cls) -> str:
+#             '''
+#             Arbitrary **class property** (i.e., method decorated by chaining the
+#             builtin :class:`.classmethod` decorator into the builtin
+#             :class:`.property` decorator).
+#             '''
+#
+#             return 'And the green earth lost in his heart its claims'
+#
+#     # ....................{ LOCALS                         }....................
+#     # Instance of this class.
+#     to_love_and_wonder = ThanGemsOrGold()
+#
+#     # ....................{ PASS                           }....................
+#     # Assert this class property accessed on both this instance and this class
+#     # returns the expected value.
+#     assert (
+#         ThanGemsOrGold.the_varying_roof_of_heaven ==
+#         to_love_and_wonder.the_varying_roof_of_heaven ==
+#         'And the green earth lost in his heart its claims'
+#     )
 
 # ....................{ TESTS ~ custom                     }....................
 def test_decor_type_descriptor_custom() -> None:

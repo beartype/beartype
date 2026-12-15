@@ -15,15 +15,12 @@ This submodule unit tests :pep:`646` support implemented in the
 # WARNING: To raise human-readable test errors, avoid importing from
 # package-specific submodules at module scope.
 #!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-from beartype_test._util.mark.pytskip import skip_if_python_version_less_than
 
 # ....................{ TESTS                              }....................
-@skip_if_python_version_less_than('3.11.0')
 def test_decor_pep646() -> None:
     '''
     Test :pep:`646` support implemented in the :func:`beartype.beartype`
-    decorator if the active Python interpreter targets Python >= 3.11 *or* skip
-    otherwise.
+    decorator.
     '''
 
     # ....................{ IMPORTS                        }....................

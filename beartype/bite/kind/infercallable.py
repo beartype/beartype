@@ -66,10 +66,6 @@ callable objects).
 #    collections.abc.Callable[[], object]
 
 # ....................{ IMPORTS                            }....................
-from beartype.typing import (
-    Callable,
-    Optional,
-)
 from beartype._cave._cavefast import (
     HintPep612ParamSpecArgType,
     HintPep612ParamSpecType,
@@ -98,16 +94,14 @@ from beartype._util.hint.pep.proposal.pep612 import (
 )
 from beartype._util.hint.pep.proposal.pep749.pep649749annotate import (
     get_hintable_pep649749_annotations)
-from beartype._util.py.utilpyversion import IS_PYTHON_AT_LEAST_3_11
-from collections.abc import (
-    Callable as CallableABC,
-)
+from collections.abc import Callable
+from typing import Optional
 
 # ....................{ INFERERS                           }....................
 #FIXME: Unit test us up, please.
 #FIXME: Revise docstring up, please.
 @callable_cached
-def infer_hint_callable(func: CallableABC) -> Hint:
+def infer_hint_callable(func: Callable) -> Hint:
     '''
     **Callable type hint** (i.e., :class:`collections.abc.Callable` protocol
     possibly subscripted by two or more child type hints describing the
@@ -482,38 +476,26 @@ def infer_hint_callable(func: CallableABC) -> Hint:
     #
     # If that callable accepts one or more unsupported parameters...
     elif is_arg_unhintable:
-        # If the active Python interpreter targets Python >= 3.11, then the PEP
-        # 612-compliant "typing(|_extensions).Concatenate" hint factory is
-        # subscriptable by a trailing ellipsis. In this case...
-        if IS_PYTHON_AT_LEAST_3_11:
-            # Generalize the list of all child parameter hints to this factory
-            # subscripted by all child hints annotating all mandatory
-            # positional-only and flexible parameters accepted by that callable
-            # suffixed by the ellipsis ignoring all remaining unsupported
-            # parameters.
-            #
-            # See the docstring for detailed discussion of this behaviour.
-            hint_args = make_hint_pep612_concatenate_list_or_none(
-                hints_child_first=hint_args, hint_child_last=...)  # type: ignore[arg-type]
-            # print(f'PEP 612 Concatenate list: {repr(hint_args)}')
-
-            # If this factory is unimportable, we sadly have *NO* recourse but
-            # to silently ignore *ALL* parameters.
-            if hint_args is None:
-                hint_args = ...
-            # Else, this factory is importable. In this case, preserve this hint
-            # as is.
-        # Else, the active Python interpreter targets Python < 3.11. In this
-        # case, the PEP 612-compliant "typing(|_extensions).Concatenate" hint
-        # factory is *NOT* subscriptable by a trailing ellipsis. Attempting to
-        # do so raises:
-        #     TypeError: The last parameter to Concatenate should be a ParamSpec
-        #     variable.
-        #
-        # In this case, we sadly have *NO* recourse but to silently ignore *ALL*
+        # Generalize the list of all child parameter hints to this factory
+        # subscripted by all child hints annotating all mandatory
+        # positional-only and flexible parameters accepted by that callable
+        # suffixed by the ellipsis ignoring all remaining unsupported
         # parameters.
-        else:
+        #
+        # Note that the PEP 612-compliant "typing(|_extensions).Concatenate"
+        # hint factory is subscriptable by a trailing ellipsis under Python >=
+        # 3.11. Ergo, this edge case is explicitly supported. W0000t!
+        #
+        # See the docstring for detailed discussion of this behaviour.
+        hint_args = make_hint_pep612_concatenate_list_or_none(
+            hints_child_first=hint_args, hint_child_last=...)  # type: ignore[arg-type]
+        # print(f'PEP 612 Concatenate list: {repr(hint_args)}')
+
+        # If this factory is unimportable, we sadly have *NO* recourse but to
+        # silently ignore *ALL* parameters.
+        if hint_args is None:
             hint_args = ...
+        # Else, this factory is importable. In this case, preserve this hint.
     # Else, that callable accepts *NO* unsupported parameters.
     #
     # If that callable accepts a PEP 612-compliant parameter specification...

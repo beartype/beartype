@@ -34,7 +34,7 @@ def test_make_check_expr() -> None:
     from beartype._conf.confcommon import BEARTYPE_CONF_DEFAULT
     from beartype._data.typing.datatypingport import Hint
     from beartype_test.a00_unit.data.data_type import Class
-    from beartype._util.py.utilpyversion import IS_PYTHON_AT_LEAST_3_11
+    from typing import Self
 
     # ....................{ PASS ~ cached                  }....................
     # Keyword arguments to be passed to the pair of memoized make_check_expr()
@@ -139,21 +139,15 @@ def test_make_check_expr() -> None:
     )
 
     # ....................{ PASS ~ pep : 673               }....................
-    # If the active Python interpreter targets Python >= 3.11 and thus supports
-    # PEP 673 (i.e., the "typing.Self" type hint singleton)...
-    if IS_PYTHON_AT_LEAST_3_11:
-        # Defer version-specific imports.
-        from typing import Self
-
-        # With beartype decorator call metadata encapsulating the implicit
-        # decoration of an arbitrary method of an arbitrary type, itself
-        # decorated explicitly via a type stack.
-        with new_decor_func(
-            cls_stack=(Class,),
-            conf=BEARTYPE_CONF_DEFAULT,
-            func_wrappee=Class.instance_method,
-        ) as decor_curr_pep673:
-            # Assert that the make_check_expr() code factory avoids memoizing
-            # PEP 673-compliant self root hints.
-            assert_hint_check_expr_is_uncached(
-                call_curr=decor_curr_pep673, hint=Self)
+    # With beartype decorator call metadata encapsulating the implicit
+    # decoration of an arbitrary method of an arbitrary type, itself decorated
+    # explicitly via a type stack.
+    with new_decor_func(
+        cls_stack=(Class,),
+        conf=BEARTYPE_CONF_DEFAULT,
+        func_wrappee=Class.instance_method,
+    ) as decor_curr_pep673:
+        # Assert that the make_check_expr() code factory avoids memoizing PEP
+        # 673-compliant self root hints.
+        assert_hint_check_expr_is_uncached(
+            call_curr=decor_curr_pep673, hint=Self)

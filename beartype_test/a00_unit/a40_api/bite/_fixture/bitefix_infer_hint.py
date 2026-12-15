@@ -19,7 +19,7 @@ from pytest import fixture
 # ....................{ FIXTURES                           }....................
 @fixture(scope='session')
 def bite_cases_infer_hint() -> (
-    'Dict[beartype.BeartypeConf, Iterable[Tuple[object, object]]]'):
+    'dict[beartype.BeartypeConf, collections.abc.Iterable[tuple[object, object]]]'):
     '''
     Session-scoped fixture returning a dictionary mapping from each relevant
     beartype configuration to a corresponding iterable of all **type hint
@@ -53,30 +53,7 @@ def bite_cases_infer_hint() -> (
         BeartypeConf,
         BeartypeStrategy,
     )
-    from beartype.typing import (
-        Annotated,
-        Callable,
-        Collection,
-        Container,
-        Counter,
-        Deque,
-        Dict,
-        FrozenSet,
-        KeysView,
-        List,
-        Mapping,
-        MutableMapping,
-        MutableSequence,
-        Sequence,
-        Set,
-        Sized,
-        Tuple,
-        Type,
-        Union,
-        ValuesView,
-    )
     from beartype.vale import IsInstance
-    from beartype._util.py.utilpyversion import IS_PYTHON_AT_LEAST_3_11
     from beartype_test.a00_unit.data.data_type import (
         Class,
         ClassCollection,
@@ -100,20 +77,36 @@ def bite_cases_infer_hint() -> (
         func_args_flex_mandatory_varpos_hinted_return_hinted,
         func_args_unhinted_return_hinted,
     )
-    from beartype_test._util.module.pytmodtyping import (
-        import_typing_attr_or_none_safe)
+    from beartype_test.a00_unit.data.func.data_pep612 import (
+        P,
+        func_args_flex_mandatory_kwonly_optional_paramspec_return_hinted,
+        func_args_flex_mandatory_paramspec_distinct_return_hinted,
+        func_args_flex_mandatory_paramspec_return_hinted,
+        func_args_flex_mandatory_paramspec_varkwonly_return_hinted,
+        func_args_flex_mandatory_paramspec_varposonly_return_hinted,
+        func_args_paramspec_return_hinted,
+    )
     from collections import (
-        Counter as CounterType,
+        Counter,
         deque,
     )
-
-    # ..................{ LOCALS ~ hint                      }..................
-    # PEP 612-compliant "Concatenate" type hint factory and "ParamSpec" class
-    # imported from either the standard "typing" or third-party
-    # "typing_extensions" modules if importable from at least one of those
-    # modules *OR* "None" otherwise.
-    Concatenate = import_typing_attr_or_none_safe('Concatenate')
-    ParamSpec = import_typing_attr_or_none_safe('ParamSpec')
+    from collections.abc import (
+        Callable,
+        Collection,
+        Container,
+        KeysView,
+        Mapping,
+        MutableMapping,
+        MutableSequence,
+        Sequence,
+        Sized,
+        ValuesView,
+    )
+    from typing import (
+        Annotated,
+        Concatenate,
+        Union,
+    )
 
     # ..................{ LOCALS ~ O(1)                      }..................
     # List of all type hint inference cases (i.e., 2-tuples "(obj, hint)"
@@ -137,7 +130,7 @@ def bite_cases_infer_hint() -> (
 
         # ..................{ PEP                            }..................
         # Any arbitrary type hint is annotated as itself.
-        (Union[int, List[bytes]], Union[int, List[bytes]]),
+        (Union[int, list[bytes]], Union[int, list[bytes]]),
 
         # ..................{ PEP 484                        }..................
         # The "None" singleton is annotated as itself under PEP 484.
@@ -146,7 +139,7 @@ def bite_cases_infer_hint() -> (
         # ..................{ PEP [484|585]                  }..................
         # A class is annotated as the PEP 484- or 585-compliant "type" supertype
         # subscripted by that class.
-        (Class, Type[Class]),
+        (Class, type[Class]),
 
         # ..................{ PEP [484|585] ~ abc            }..................
         # An instance of a PEP-noncompliant class (i.e., a class *NOT* covered
@@ -256,144 +249,86 @@ def bite_cases_infer_hint() -> (
         ),
 
         # An unannotated pure-Python callable is annotated as the PEP 484- or
-        # 585-compliant "Callable" type subscripted by either...
+        # 585-compliant "Callable" type subscripted by:
+        # * The PEP 612-compliant "typing(|_extensions).Concatenate" hint
+        #   factory subscripted by one "object" child type hint for each
+        #   mandatory positional-only or flexible parameter accepted by that
+        #   callable followed by a trailing ellipsis.
+        # * The ignorable "object" superclass, matching the return.
         (
             func_args_unhinted_return_unhinted,
-            (
-                # If the active Python interpreter targets Python >= 3.11 and
-                # thus supports PEP 612:
-                # * The PEP 612-compliant "typing(|_extensions).Concatenate"
-                #   hint factory subscripted by one "object" child type hint for
-                #   each mandatory positional-only or flexible parameter
-                #   accepted by that callable followed by a trailing ellipsis.
-                # * The ignorable "object" superclass, matching the return.
-                Callable[Concatenate[object, object, ...], object]
-                if IS_PYTHON_AT_LEAST_3_11 else
-                # Else, the active Python interpreter targets Python < 3.11 and
-                # thus fails to support PEP 612. In this case, the unsubscripted
-                # PEP 484- or 585-compliant "Callable" type.
-                Callable
-            )
+            Callable[Concatenate[object, object, ...], object],
         ),
 
         # A pure-Python callable annotated by a return type hint and *NO*
         # parameter type hints is annotated as the PEP 484- or 585-compliant
-        # "Callable" type subscripted by either...
+        # "Callable" type subscripted by:
+        # * The PEP 612-compliant "typing(|_extensions).Concatenate" hint
+        #   factory subscripted by one "object" child type hint for each
+        #   mandatory positional-only or flexible parameter accepted by that
+        #   callable followed by a trailing ellipsis.
+        # * That return type hint.
         (
             func_args_unhinted_return_hinted,
-            (
-                # If the active Python interpreter targets Python >= 3.11 and
-                # thus supports PEP 612:
-                # * The PEP 612-compliant "typing(|_extensions).Concatenate"
-                #   hint factory subscripted by one "object" child type hint for
-                #   each mandatory positional-only or flexible parameter
-                #   accepted by that callable followed by a trailing ellipsis.
-                # * That return type hint.
-                Callable[Concatenate[object, object, ...], str]
-                if IS_PYTHON_AT_LEAST_3_11 else
-                # Else, the active Python interpreter targets Python < 3.11 and
-                # thus fails to support PEP 612. In this case, an ellipsis
-                # followed by that return type hint.
-                Callable[..., str]
-            )
+            Callable[Concatenate[object, object, ...], str],
         ),
 
         # A pure-Python callable annotated by *NO* return type hint and one or
         # more mandatory and optional flexible parameter type hints is annotated
-        # as the PEP 484- or 585-compliant "Callable" type subscripted by
-        # either...
+        # as the PEP 484- or 585-compliant "Callable" type subscripted by:
+        # * The PEP 612-compliant "typing(|_extensions).Concatenate" hint
+        #   factory subscripted by these mandatory parameter type hints followed
+        #   by a trailing ellipsis.
+        # * The ignorable "object" superclass, matching the return.
         (
             func_args_flex_mandatory_optional_hinted_return_unhinted,
-            (
-                # If the active Python interpreter targets Python >= 3.11 and
-                # thus supports PEP 612:
-                # * The PEP 612-compliant "typing(|_extensions).Concatenate"
-                #   hint factory subscripted by these mandatory parameter type
-                #   hints followed by a trailing ellipsis.
-                # * The ignorable "object" superclass, matching the return.
-                Callable[Concatenate[int, bytes, ...], object]
-                if IS_PYTHON_AT_LEAST_3_11 else
-                # Else, the active Python interpreter targets Python < 3.11 and
-                # thus fails to support PEP 612. In this case, the unsubscripted
-                # PEP 484- or 585-compliant "Callable" type.
-                Callable
-            )
+            Callable[Concatenate[int, bytes, ...], object],
         ),
 
         # A pure-Python callable annotated by a return type hint and one or
         # more mandatory flexible parameter type hints and a variadic positional
         # parameter type hint is annotated as the PEP 484- or 585-compliant
-        # "Callable" type subscripted by either...
+        # "Callable" type subscripted by:
+        # * The PEP 612-compliant "typing(|_extensions).Concatenate" hint
+        #   factory subscripted by these mandatory parameter type hints followed
+        #   by a trailing ellipsis.
+        # * That return type hint.
         (
             func_args_flex_mandatory_varpos_hinted_return_hinted,
-            (
-                # If the active Python interpreter targets Python >= 3.11 and
-                # thus supports PEP 612:
-                # * The PEP 612-compliant "typing(|_extensions).Concatenate"
-                #   hint factory subscripted by these mandatory parameter type
-                #   hints followed by a trailing ellipsis.
-                # * That return type hint.
-                Callable[Concatenate[bool, float, ...], str]
-                if IS_PYTHON_AT_LEAST_3_11 else
-                # Else, the active Python interpreter targets Python < 3.11 and
-                # thus fails to support PEP 612. In this case, the PEP 484- or
-                # 585-compliant "Callable" type subscripted by an ellipsis and
-                # that return type hint.
-                Callable[..., str]
-            )
+            Callable[Concatenate[bool, float, ...], str],
         ),
 
         # A pure-Python callable annotated by a return type hint and one or
         # more mandatory flexible parameter type hints and a variadic keyword
         # parameter type hint is annotated as the PEP 484- or 585-compliant
-        # "Callable" type subscripted by either...
+        # "Callable" type subscripted by:
+        # * The PEP 612-compliant "typing(|_extensions).Concatenate" hint
+        #   factory subscripted by these mandatory parameter type hints followed
+        #   by a trailing ellipsis.
+        # * That return type hint.
         (
             func_args_flex_mandatory_varkw_hinted_return_hinted,
-            (
-                # If the active Python interpreter targets Python >= 3.11 and
-                # thus supports PEP 612:
-                # * The PEP 612-compliant "typing(|_extensions).Concatenate"
-                #   hint factory subscripted by these mandatory parameter type
-                #   hints followed by a trailing ellipsis.
-                # * That return type hint.
-                Callable[Concatenate[str, int, ...], bytes]
-                if IS_PYTHON_AT_LEAST_3_11 else
-                # Else, the active Python interpreter targets Python < 3.11 and
-                # thus fails to support PEP 612. In this case, the PEP 484- or
-                # 585-compliant "Callable" type subscripted by an ellipsis and
-                # that return type hint.
-                Callable[..., bytes]
-            )
+            Callable[Concatenate[str, int, ...], bytes],
         ),
 
         # A pure-Python callable annotated by a return type hint and one or
         # more mandatory flexible parameter type hints and a mandatory
         # keyword-only parameter type hint is annotated as the PEP 484- or
-        # 585-compliant "Callable" type subscripted by either...
+        # 585-compliant "Callable" type subscripted by:
+        # * The PEP 612-compliant "typing(|_extensions).Concatenate" hint
+        #   factory subscripted by these mandatory parameter type hints followed
+        #   by a trailing ellipsis.
+        # * That return type hint.
         (
             func_args_flex_mandatory_kwonly_mandatory_hinted_return_hinted,
-            (
-                # If the active Python interpreter targets Python >= 3.11 and
-                # thus supports PEP 612:
-                # * The PEP 612-compliant "typing(|_extensions).Concatenate"
-                #   hint factory subscripted by these mandatory parameter type
-                #   hints followed by a trailing ellipsis.
-                # * That return type hint.
-                Callable[Concatenate[float, int, ...], bytes]
-                if IS_PYTHON_AT_LEAST_3_11 else
-                # Else, the active Python interpreter targets Python < 3.11 and
-                # thus fails to support PEP 612. In this case, the PEP 484- or
-                # 585-compliant "Callable" type subscripted by an ellipsis and
-                # that return type hint.
-                Callable[..., bytes]
-            )
+            Callable[Concatenate[float, int, ...], bytes],
         ),
 
         # ..................{ PEP [484|585] ~ counter        }..................
         # A counter of items all of the same class is annotated as the PEP 484-
         # or 585-compliant "Counter" type subscripted by that class.
         (
-            CounterType({
+            Counter({
                 'For the uniform and': 27, 'lightsome evening sky.': 89,}),
             Counter[str],
         ),
@@ -403,7 +338,7 @@ def bite_cases_infer_hint() -> (
         # 585-compliant "deque" type subscripted by that class.
         (
             deque(('On the green moss his tremulous step,', 'that caught',)),
-            Deque[str],
+            deque[str],
         ),
 
         # ..................{ PEP [484|585] ~ dict           }..................
@@ -414,14 +349,14 @@ def bite_cases_infer_hint() -> (
         # 585-compliant "dict" type.
         (
             {},
-            Dict,
+            dict,
         ),
 
         # A dictionary of one item is annotated as the PEP 484- or 585-compliant
         # "dict" type subscripted by the classes of that item.
         (
             {'In wanton sport, those bright leaves,': b'whose decay,',},
-            Dict[str, bytes],
+            dict[str, bytes],
         ),
 
         # A dictionary of two or more items all of the same class is annotated
@@ -429,7 +364,7 @@ def bite_cases_infer_hint() -> (
         # class.
         (
             {b'Grey rocks': 'did peep from', b'the spare moss,': 'and stemmed'},
-            Dict[bytes, str],
+            dict[bytes, str],
         ),
 
         # ..................{ PEP [484|585] ~ frozenset      }..................
@@ -437,7 +372,7 @@ def bite_cases_infer_hint() -> (
         # 484- or 585-compliant "frozenset" type subscripted by that class.
         (
             frozenset({"I' the passing wind!", 'Beside the grassy shore',}),
-            FrozenSet[str],
+            frozenset[str],
         ),
 
         # ..................{ PEP [484|585] ~ keysview       }..................
@@ -449,18 +384,18 @@ def bite_cases_infer_hint() -> (
         }.keys(), KeysView[bytes]),
 
         # ..................{ PEP [484|585] ~ list           }..................
-        # An empty list is annotated as the unsubscripted PEP 484- or
-        # 585-compliant "list" type hint factory.
-        ([], List),
+        # An empty list is annotated as the unsubscripted PEP 585-compliant
+        # "list" type hint factory.
+        ([], list),
 
         # A list of items all of the same type is annotated as the PEP 484- or
         # 585-compliant "list" type subscripted by that type.
-        (['expose', 'extreme', 'explosions!',], List[str]),
+        (['expose', 'extreme', 'explosions!',], list[str]),
 
         # ..................{ PEP [484|585] ~ set            }..................
         # A set of items all of the same class is annotated as the PEP 484- or
         # 585-compliant "set" type subscripted by that class.
-        ({'Of the small stream he went;', 'he did impress',}, Set[str]),
+        ({'Of the small stream he went;', 'he did impress',}, set[str]),
 
         # ..................{ PEP [484|585] ~ tuple          }..................
         # A subjectively small root tuple (i.e., tuple *NOT* contained in a
@@ -469,7 +404,7 @@ def bite_cases_infer_hint() -> (
         # iteratively subscripted by type hints matching the types of all items.
         (
             ('Foaming and hurrying o', b'er its rugged path', 94, 4.3618,),
-            Tuple[str, bytes, int, float],
+            tuple[str, bytes, int, float],
         ),
 
         # A subjectively large root tuple (i.e., tuple *NOT* contained in a
@@ -483,7 +418,7 @@ def bite_cases_infer_hint() -> (
                 'The stillness of its solitude:—one voice',
                 'Alone inspired its echoes;—even that voice',
             ) * 4,
-            Tuple[str, ...]
+            tuple[str, ...]
         ),
 
         # ..................{ PEP [484|585] ~ valuesview     }..................
@@ -521,156 +456,95 @@ def bite_cases_infer_hint() -> (
             # This user-defined list subscripted by this child type hint.
             ClassList[bytes],
         ),
-    ]
 
-    # ..................{ VERSIONS                           }..................
-    # If the PEP 612-compliant "ParamSpec" class is importable from either the
-    # standard "typing" or third-party "typing_extensions" modules...
-    if ParamSpec is not None:
-        # Defer attribute-specific imports.
-        from beartype_test.a00_unit.data.func.data_pep612 import (
-            P,
-            func_args_flex_mandatory_kwonly_optional_paramspec_return_hinted,
-            func_args_flex_mandatory_paramspec_distinct_return_hinted,
-            func_args_flex_mandatory_paramspec_return_hinted,
-            func_args_flex_mandatory_paramspec_varkwonly_return_hinted,
-            func_args_flex_mandatory_paramspec_varposonly_return_hinted,
+        # ..................{ PEP 612                        }..................
+        # A pure-Python callable annotated by a return type hint accepting
+        # variadic positional and keyword parameters annotated as the
+        # corresponding instance variables of a PEP 612-compliant parameter
+        # specification is annotated as the PEP 484- or 585-compliant "Callable"
+        # type subscripted by that parameter specification followed by that
+        # return type hint.
+        (
             func_args_paramspec_return_hinted,
-        )
+            Callable[P, bytes],
+        ),
 
-        # Extend this list with "ParamSpec"-specific cases.
-        CASES_STRATEGY_O1.extend((
-            # ..................{ PEP 612                    }..................
-            # A pure-Python callable annotated by a return type hint accepting
-            # variadic positional and keyword parameters annotated as the
-            # corresponding instance variables of a PEP 612-compliant parameter
-            # specification is annotated as the PEP 484- or 585-compliant
-            # "Callable" type subscripted by that parameter specification
-            # followed by that return type hint.
-            (
-                func_args_paramspec_return_hinted,
-                Callable[P, bytes],
-            ),
+        # A pure-Python callable annotated by a return type hint accepting one
+        # or more mandatory flexible parameter type hints *AND* variadic
+        # positional and keyword parameters annotated as the corresponding
+        # instance variables of a PEP 612-compliant parameter specification is
+        # annotated as the PEP 484- or 585-compliant "Callable" type subscripted
+        # by:
+        # * The PEP 612-compliant "typing(|_extensions).Concatenate" hint
+        #   factory subscripted by these mandatory parameter type hints followed
+        #   by that parameter specification.
+        # * That return type hint.
+        (
+            func_args_flex_mandatory_paramspec_return_hinted,
+            Callable[Concatenate[int, bool, P], str],
+        ),
 
-            # A pure-Python callable annotated by a return type hint accepting
-            # one or more mandatory flexible parameter type hints *AND* variadic
-            # positional and keyword parameters annotated as the corresponding
-            # instance variables of a PEP 612-compliant parameter specification
-            # is annotated as the PEP 484- or 585-compliant "Callable" type
-            # subscripted by:
-            # * The PEP 612-compliant "typing(|_extensions).Concatenate" hint
-            #   factory subscripted by these mandatory parameter type hints
-            #   followed by that parameter specification.
-            # * That return type hint.
-            (
-                func_args_flex_mandatory_paramspec_return_hinted,
-                Callable[Concatenate[int, bool, P], str],
-            ),
+        # A pure-Python callable annotated by a return type hint accepting one
+        # or more mandatory flexible parameter type hints and a variadic
+        # positional parameter annotated as the corresponding instance variables
+        # of a PEP 612-compliant parameter specification with *NO* variadic
+        # keyword parameter is annotated as the PEP 585-compliant "Callable"
+        # type subscripted by:
+        # * The PEP 612-compliant "typing(|_extensions).Concatenate" hint
+        #   factory subscripted by these mandatory parameter type hints followed
+        #   by an ellipsis.
+        # * That return type hint.
+        (
+            func_args_flex_mandatory_paramspec_varposonly_return_hinted,
+            Callable[Concatenate[int, float, ...], bytes],
+        ),
 
-            # A pure-Python callable annotated by a return type hint accepting
-            # one or more mandatory flexible parameter type hints and a variadic
-            # positional parameter annotated as the corresponding instance
-            # variables of a PEP 612-compliant parameter specification with *NO*
-            # variadic keyword parameter is annotated as either...
-            (
-                func_args_flex_mandatory_paramspec_varposonly_return_hinted,
-                (
-                    # If the active Python interpreter targets Python >= 3.11
-                    # and thus supports PEP 612, the PEP 484- or 585-compliant
-                    # "Callable" type subscripted by:
-                    # * The PEP 612-compliant "typing(|_extensions).Concatenate"
-                    #   hint factory subscripted by these mandatory parameter
-                    #   type hints followed by an ellipsis.
-                    # * That return type hint.
-                    Callable[Concatenate[int, float, ...], bytes]
-                    if IS_PYTHON_AT_LEAST_3_11 else
-                    # Else, the active Python interpreter targets Python < 3.11
-                    # and thus fails to support PEP 612. In this case, the PEP
-                    # 484- or 585-compliant "Callable" type subscripted by an
-                    # ellipsis and that return type hint.
-                    Callable[..., bytes]
-                ),
-            ),
+        # A pure-Python callable annotated by a return type hint accepting one
+        # or more mandatory flexible parameter type hints and a variadic keyword
+        # parameter annotated as the corresponding instance variables of a PEP
+        # 612-compliant parameter specification with *NO* variadic positional
+        # parameter is annotated as the PEP 585-compliant "Callable" type
+        # subscripted by:
+        # * The PEP 612-compliant "typing(|_extensions).Concatenate" hint
+        #   factory subscripted by these mandatory parameter type hints followed
+        #   by an ellipsis.
+        # * That return type hint.
+        (
+            func_args_flex_mandatory_paramspec_varkwonly_return_hinted,
+            Callable[Concatenate[bool, bytes, ...], str],
+        ),
 
-            # A pure-Python callable annotated by a return type hint accepting
-            # one or more mandatory flexible parameter type hints and a variadic
-            # keyword parameter annotated as the corresponding instance
-            # variables of a PEP 612-compliant parameter specification with *NO*
-            # variadic positional parameter is annotated as either...
-            (
-                func_args_flex_mandatory_paramspec_varkwonly_return_hinted,
-                (
-                    # If the active Python interpreter targets Python >= 3.11
-                    # and thus supports PEP 612, the PEP 484- or 585-compliant
-                    # "Callable" type subscripted by:
-                    # * The PEP 612-compliant "typing(|_extensions).Concatenate"
-                    #   hint factory subscripted by these mandatory parameter
-                    #   type hints followed by an ellipsis.
-                    # * That return type hint.
-                    Callable[Concatenate[bool, bytes, ...], str]
-                    if IS_PYTHON_AT_LEAST_3_11 else
-                    # Else, the active Python interpreter targets Python < 3.11
-                    # and thus fails to support PEP 612. In this case, the PEP
-                    # 484- or 585-compliant "Callable" type subscripted by an
-                    # ellipsis and that return type hint.
-                    Callable[..., str]
-                ),
-            ),
+        # A pure-Python callable annotated by a return type hint accepting one
+        # or more mandatory flexible parameter type hints, a variadic positional
+        # parameter annotated as the corresponding instance variables of a PEP
+        # 612-compliant parameter specification, and a variadic keyword
+        # parameter annotated as the corresponding instance variables of a
+        # different parameter specification is annotated as the PEP
+        # 585-compliant "Callable" type subscripted by:
+        # * The PEP 612-compliant "typing(|_extensions).Concatenate" hint
+        #   factory subscripted by these mandatory parameter type hints followed
+        #   by an ellipsis.
+        # * That return type hint.
+        (
+            func_args_flex_mandatory_paramspec_distinct_return_hinted,
+            Callable[Concatenate[float, int, ...], bytes],
+        ),
 
-            # A pure-Python callable annotated by a return type hint accepting
-            # one or more mandatory flexible parameter type hints, a variadic
-            # positional parameter annotated as the corresponding instance
-            # variables of a PEP 612-compliant parameter specification, and a
-            # variadic keyword parameter annotated as the corresponding instance
-            # variables of a different parameter specification is annotated as
-            # either...
-            (
-                func_args_flex_mandatory_paramspec_distinct_return_hinted,
-                (
-                    # If the active Python interpreter targets Python >= 3.11
-                    # and thus supports PEP 612, the PEP 484- or 585-compliant
-                    # "Callable" type subscripted by:
-                    # * The PEP 612-compliant "typing(|_extensions).Concatenate"
-                    #   hint factory subscripted by these mandatory parameter
-                    #   type hints followed by an ellipsis.
-                    # * That return type hint.
-                    Callable[Concatenate[float, int, ...], bytes]
-                    if IS_PYTHON_AT_LEAST_3_11 else
-                    # Else, the active Python interpreter targets Python < 3.11
-                    # and thus fails to support PEP 612. In this case, the PEP
-                    # 484- or 585-compliant "Callable" type subscripted by an
-                    # ellipsis and that return type hint.
-                    Callable[..., bytes]
-                ),
-            ),
-
-            # A pure-Python callable annotated by a return type hint accepting
-            # one or more mandatory flexible parameter type hints, an optional
-            # flexible parameter type hint, *AND* variadic positional and
-            # keyword parameters annotated as the corresponding instance
-            # variables of a PEP 612-compliant parameter specification is
-            # annotated as either...
-            (
-                func_args_flex_mandatory_kwonly_optional_paramspec_return_hinted,
-                (
-                    # If the active Python interpreter targets Python >= 3.11
-                    # and thus supports PEP 612, the PEP 484- or 585-compliant
-                    # "Callable" type subscripted by:
-                    # * The PEP 612-compliant "typing(|_extensions).Concatenate"
-                    #   hint factory subscripted by these mandatory parameter
-                    #   type hints followed by an ellipsis.
-                    # * That return type hint.
-                    Callable[Concatenate[float, complex, ...], bytes]
-                    if IS_PYTHON_AT_LEAST_3_11 else
-                    # Else, the active Python interpreter targets Python < 3.11
-                    # and thus fails to support PEP 612. In this case, the PEP
-                    # 484- or 585-compliant "Callable" type subscripted by an
-                    # ellipsis and that return type hint.
-                    Callable[..., bytes]
-                ),
-            ),
-        ))
-    # Else, the PEP 612-compliant "ParamSpec" class is unimportable.
+        # A pure-Python callable annotated by a return type hint accepting
+        # one or more mandatory flexible parameter type hints, an optional
+        # flexible parameter type hint, *AND* variadic positional and
+        # keyword parameters annotated as the corresponding instance
+        # variables of a PEP 612-compliant parameter specification is
+        # annotated as the PEP 585-compliant "Callable" type subscripted by:
+        # * The PEP 612-compliant "typing(|_extensions).Concatenate" hint
+        #   factory subscripted by these mandatory parameter type hints followed
+        #   by an ellipsis.
+        # * That return type hint.
+        (
+            func_args_flex_mandatory_kwonly_optional_paramspec_return_hinted,
+            Callable[Concatenate[float, complex, ...], bytes],
+        ),
+    ]
 
     # ..................{ LOCALS ~ O(N)                      }..................
     # List of all type hint inference cases (i.e., 2-tuples "(obj, hint)"
