@@ -151,3 +151,32 @@ def test_get_hint_pep484585646_tuple_args_unpacked_if_needed() -> None:
         Ts_unpacked_prefix) == (Ts,)
     assert get_hint_pep484585646_tuple_args_unpacked_if_needed(
         Ts_unpacked_subbed) == (Ts,)
+
+def test_get_hint_pep646_tuple_fixed_variadic_args() -> None:
+    '''
+    Test the private
+    :mod:`beartype._util.hint.pep.proposal.pep646.pep484585646tuple.get_hint_pep646_tuple_fixed_variadic_args`
+    getter.
+    '''
+
+    # ....................{ IMPORTS                        }....................
+    # Defer test-specific imports.
+    from beartype._util.hint.pep.proposal.pep646.pep484585646tuple import (
+        get_hint_pep646_tuple_fixed_variadic_args)
+    from beartype_test.a00_unit.data.pep.data_pep646 import (
+        Ts_unpacked_subbed,
+        tuple_variadic_strs_unpacked_prefix,
+        tuple_variadic_strs_unpacked_subbed,
+    )
+
+    # ....................{ ASSERTS                        }....................
+    # Assert that this getter returns the expected 3-tuple when passed tuple
+    # hints subscripted by an unpacked child variable-length tuple hint in both
+    # prefixed and subscripted flavours *AND* an unpacked type variable tuple.
+    assert get_hint_pep646_tuple_fixed_variadic_args(
+        tuple[int, float, tuple_variadic_strs_unpacked_prefix, bytes]) == (
+        (int, float), str, (bytes,))
+    assert get_hint_pep646_tuple_fixed_variadic_args(
+        tuple[tuple_variadic_strs_unpacked_subbed, bytes]) == ((), str, (bytes,))
+    assert get_hint_pep646_tuple_fixed_variadic_args(
+        tuple[int, Ts_unpacked_subbed]) == ((int,), object, ())
