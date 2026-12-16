@@ -120,6 +120,20 @@ class HintTreeABC(metaclass=BeartypeSlottedABCMeta):
         # Nullify all remaining instance variables for safety.
         self.hint_curr = None  # type: ignore[assignment]
 
+    # ..................{ PROPERTIES                          }..................
+    @property
+    def hint_curr_sanified(self) -> Hint:
+        '''
+        Currently visited type hint to validate the currently visited pith
+        against.
+
+        Note that this dynamic property is a convenient shorthand for the
+        static nested instance variable ``hint_curr.hint_sane.hint``.
+        '''
+
+        # If at ain't a one-liner, it ain't broke. Isn't that how it goes!?
+        return self.hint_curr.hint_sane.hint
+
     # ..................{ ABSTRACT                           }..................
     @abstractmethod
     def sanify_hint_child(

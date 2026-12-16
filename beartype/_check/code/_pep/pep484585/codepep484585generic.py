@@ -70,8 +70,9 @@ def make_hint_pep484585_generic_unsubbed_check_expr(
     # defaulting to this generic. Although most generics are isinstanceable,
     # some are not. This type enables this code generator to transparently
     # support the subset of generics that are *NOT* isinstanceable.
-    hint_isinstanceable = get_hint_pep484585_generic_unsubbed_type_isinstanceable(
-        hint=hint, exception_prefix=hint_tree.exception_prefix)
+    hint_isinstanceable = (
+        get_hint_pep484585_generic_unsubbed_type_isinstanceable(
+            hint=hint, exception_prefix=hint_tree.exception_prefix))
 
     # ....................{ FORMAT                         }....................
     # Initialize the code type-checking this pith against this generic to the

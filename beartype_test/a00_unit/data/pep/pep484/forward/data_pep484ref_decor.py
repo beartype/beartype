@@ -190,8 +190,8 @@ class AllHisBulkAnAgony(Sequence['WithSluggishSurge[T]']):
         '''
         Initialize this generic from the passed tuple.
         '''
-
         assert isinstance(sequence, tuple), f'{repr(sequence)} not tuple.'
+
         self._sequence = sequence
 
     # ................{ ABCs                                   }................

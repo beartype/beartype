@@ -36,7 +36,6 @@ from beartype._util.cache.pool.utilcachepoolinstance import (
     acquire_instance,
     release_instance,
 )
-# from beartype._util.cache.func.utilcachefunc import callable_cached
 from beartype._util.hint.pep.utilpepget import get_hint_pep_childs
 from beartype._util.hint.pep.utilpepsign import get_hint_pep_sign_or_none
 from beartype._util.hint.pep.utilpeptest import is_hint_pep
@@ -384,17 +383,11 @@ def _get_hint_pep484604_union_args_flattened(
 
     # ....................{ LOCALS                         }....................
     # Metadata encapsulating the currently visited PEP 484- or 604-compliant
-    # union type hint as well as that hint.
-    union_hint_sane = hint_tree.hint_curr.hint_sane
-    union_hint = union_hint_sane.hint
+    # union type hint as well as the sanification of that hint.
+    hint_curr = hint_tree.hint_curr
+    hint_union = hint_curr.hint_sane.hint
 
     # ....................{ LOCALS ~ child                 }....................
-    # Tuple of the two or more child hints subscripting this union.
-    hint_childs = get_hint_pep_childs(union_hint)
-
-    # Number of these child hints.
-    hint_childs_len = len(hint_childs)
-
     # Assert this union to be subscripted by two or more child hints.
     #
     # Note this should *ALWAYS* be the case, as:
@@ -410,9 +403,9 @@ def _get_hint_pep484604_union_args_flattened(
     #     >>> import typing
     #     >>> typing.Union[int]
     #     int
-    assert hint_childs_len >= 2, (
+    assert hint_curr.hint_childs_len >= 2, (
         f'{hint_tree.exception_prefix}'
-        f'PEP 484 or 604 union type hint {repr(union_hint)} either '
+        f'PEP 484 or 604 union type hint {repr(hint_union)} either '
         f'unsubscripted or subscripted by only one child type hint.'
     )
 
@@ -445,7 +438,9 @@ def _get_hint_pep484604_union_args_flattened(
     # * This call to the zip() builtin creates an iterable of 2-tuples
     #   "(hint_child_insane, union_hint_sane)" for each such child hint.
     hint_childs_insane_unflattened.extend(zip(
-        hint_childs, (union_hint_sane,)*hint_childs_len))
+        hint_curr.hint_childs,
+        (hint_curr.hint_sane,)*hint_curr.hint_childs_len,
+    ))
 
     # Output stack of all previously flattened transitive child hints of this
     # union that have already been visited by this DFS such that each item of
@@ -483,7 +478,7 @@ def _get_hint_pep484604_union_args_flattened(
         #     below.
         hint_child_insane, hint_parent_sane = (
             hint_childs_insane_unflattened.pop())
-        # print(f'Sanifying union {union_hint} child hint {hint_child_insane} with parent {hint_parent_sane}...')
+        # print(f'Sanifying union {hint_union} child hint {hint_child_insane} with parent {hint_parent_sane}...')
 
         # Metadata encapsulating the sanification of the currently unflattened
         # transitive child hint to be flattened.
@@ -559,7 +554,8 @@ def _get_hint_pep484604_union_args_flattened(
         # *NOT* ignored! By elimination, this union must contain *NO* ignorable
         # child hints.
         assert hint_child_sane.hint is not HINT_IGNORABLE, (
-            f'Union {repr(union_hint)} '
+            f'{hint_tree.exception_prefix}'
+            f'PEP 484 or 604 union type hint {repr(hint_union)} '
             f'containing ignorable child {repr(hint_child_insane)} '
             f'not itself ignored (i.e., reduced to "HINT_IGNORABLE" singleton).'
         )

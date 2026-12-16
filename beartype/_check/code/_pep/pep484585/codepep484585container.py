@@ -14,17 +14,15 @@ This private submodule is *not* intended for importation by downstream callers.
 # ....................{ IMPORTS                            }....................
 from beartype.roar import BeartypeDecorHintPepException
 from beartype._check.code.codescope import add_hints_meta_scope_type_or_types
-from beartype._check.cls.hint.tree.hinttreecode import HintTreeCode
 from beartype._check.cls.hint.hintsane import HINT_SANE_IGNORABLE
+from beartype._check.cls.hint.tree.hinttreecode import HintTreeCode
 from beartype._check.cls.logic.logmap import (
     HINT_SIGN_PEP484585_CONTAINER_TO_LOGIC_get)
 from beartype._data.hint.sign.datahintsigns import HintSignTuple
 from beartype._util.hint.pep.proposal.pep484585.pep484585args import (
     get_hint_pep484585_arg)
 from beartype._util.hint.pep.utilpepget import (
-    get_hint_pep_childs,
-    get_hint_pep_origin_type_isinstanceable,
-)
+    get_hint_pep_origin_type_isinstanceable)
 
 # ....................{ FACTORIES                          }....................
 def make_hint_pep484585_container_check_expr(hint_tree: HintTreeCode) -> None:
@@ -60,22 +58,15 @@ def make_hint_pep484585_container_check_expr(hint_tree: HintTreeCode) -> None:
             get_hint_pep_origin_type_isinstanceable(hint)))
     # print(f'Container type hint {hint_curr} origin type scoped: {hint_curr_expr}')
 
-    # Tuple of all child hints subscripting this hint if any *OR* the empty
-    # tuple otherwise (e.g., if this hint is its own unsubscripted factory).
-    #
-    # Note that the "__args__" dunder attribute is *NOT* guaranteed to exist for
-    # arbitrary PEP-compliant type hints. Ergo, we obtain this attribute via a
-    # higher-level utility getter.
-    hint_childs = get_hint_pep_childs(hint)
-
     # Possibly ignorable insane child hint subscripting this parent hint,
     # defined as either...
     hint_child = (  # pyright: ignore
         # If this parent hint is a variable-length tuple, the
-        # get_hint_pep_sign() getter called above has already validated the
-        # contents of this tuple. In this case, efficiently get the lone child
-        # hint of this parent hint *WITHOUT* validation.
-        hint_childs[0]
+        # get_hint_pep_sign() getter previously called to assign the
+        # "hint_tree.hint_curr.hint_sign" instance variable localized above has
+        # already validated the contents of this tuple. Efficiently get the lone
+        # child hint of this parent hint *WITHOUT* validation.
+        hint_tree.hint_curr.hint_childs[0]
         if hint_sign is HintSignTuple else
         # Else, this hint is a single-argument container, in which case the
         # contents of this container have yet to be validated. In this case,

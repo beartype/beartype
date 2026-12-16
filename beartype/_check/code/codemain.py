@@ -55,6 +55,8 @@ from beartype._check.code._pep.pep484585.codepep484585generic import (
     make_hint_pep484585_generic_unsubbed_check_expr)
 from beartype._check.code._pep.pep484585.codepep484585subclass import (
     make_hint_pep484585_subclass_check_expr)
+from beartype._check.code._pep.pep484585.codepep484585tuple import (
+    make_hint_pep484585_tuple_fixed_check_expr)
 from beartype._check.code.snip.codesnipstr import (
     CODE_PEP484_INSTANCE_format,
     CODE_PEP572_PITH_ASSIGN_EXPR_format,
@@ -75,12 +77,6 @@ from beartype._data.check.code.pep.datacodepep484585 import (
     CODE_PEP484585_MAPPING_KEY_ONLY_PITH_CHILD_EXPR_format,
     CODE_PEP484585_MAPPING_VALUE_ONLY_PITH_CHILD_EXPR_format,
     CODE_PEP484585_MAPPING_KEY_VALUE_PITH_CHILD_EXPR_format,
-    CODE_PEP484585_TUPLE_FIXED_EMPTY_format,
-    CODE_PEP484585_TUPLE_FIXED_LEN_format,
-    CODE_PEP484585_TUPLE_FIXED_NONEMPTY_CHILD_format,
-    CODE_PEP484585_TUPLE_FIXED_NONEMPTY_PITH_CHILD_EXPR_format,
-    CODE_PEP484585_TUPLE_FIXED_PREFIX,
-    CODE_PEP484585_TUPLE_FIXED_SUFFIX,
 )
 from beartype._data.check.code.pep.datacodepep586 import (
     CODE_PEP586_LITERAL_format,
@@ -126,8 +122,6 @@ from beartype._util.hint.pep.proposal.pep484585.pep484585args import (
     get_hint_pep484585_arg,
     get_hint_pep484585_args,
 )
-from beartype._util.hint.pep.proposal.pep646.pep484585646tuple import (
-    is_hint_pep484585646_tuple_empty)
 from beartype._util.hint.pep.proposal.pep586 import get_hint_pep586_literals
 from beartype._util.hint.pep.proposal.pep593 import (
     get_hint_pep593_metadata,
@@ -303,6 +297,9 @@ def make_check_expr(
     # Else, this hint is unmemoizable.
 
     # ..................{ LOCALS ~ hint : current            }..................
+    #FIXME: Excise *ALL* unused locals defined below. Almost all of these locals
+    #should now be unused, due to heavy refactoring over the many years. *sigh*
+
     # Currently visited hint.
     hint_curr: Hint = None  # pyright: ignore
 
@@ -326,9 +323,6 @@ def make_check_expr(
     # Current tuple of all child hints subscripting the currently visited hint
     # (e.g., "(int, str)" if "hint_curr == Union[int, str]").
     hint_childs: tuple = None  # type: ignore[assignment]
-
-    # Number of child hints subscripting the currently visited hint.
-    hint_childs_len: int = None  # type: ignore[assignment]
 
     # ..................{ LOCALS ~ hint : metadata           }..................
     # First-In-First-Out (FIFO) queue of all metadata describing all visitable
@@ -569,9 +563,6 @@ def make_check_expr(
                 # obtain this attribute via a higher-level utility getter.
                 hint_childs = get_hint_pep_childs(hint_curr)
 
-                # Number of these child hints.
-                hint_childs_len = len(hint_childs)
-
                 # ............{ DEEP ~ expression                  }............
                 # If the expression yielding the current pith is neither...
                 #
@@ -688,111 +679,8 @@ def make_check_expr(
                 # ............{ SEQUENCES ~ tuple : fixed          }............
                 # If this hint is a fixed-length tuple (e.g., "tuple[int,
                 # str]")...
-                #
-                # Note that if this hint is a:
-                # * PEP 484-compliant "typing.Tuple"-based hint, this hint is
-                #   guaranteed to contain one or more child hints. Moreover, if
-                #   this hint contains exactly one child hint that is the empty
-                #   tuple, this hint is the empty fixed-length form
-                #   "typing.Tuple[()]".
-                # * PEP 585-compliant "tuple"-based hint, this hint is *NOT*
-                #   guaranteed to contain one or more child hints. If this hint
-                #   contains *NO* child hints, this hint is equivalent to the
-                #   empty fixed-length PEP 484-compliant form
-                #   "typing.Tuple[()]". Yes, PEP 585 even managed to violate
-                #   PEP 484-compliance. UUUURGH!
-                #
-                # While tuples are sequences, the "typing.Tuple" singleton that
-                # types tuples violates the syntactic norms established for
-                # other standard sequences by concurrently supporting two
-                # different syntaxes with equally different semantics:
-                # * "typing.Tuple[{typename}, ...]", typing a tuple whose items
-                #   all satisfy the "{typename}" child hint. Note that the
-                #   "..." substring here is a literal ellipses.
-                # * "typing.Tuple[{typename1}, {typename2}, ..., {typenameN}]",
-                #   typing a tuple whose:
-                #   * First item satisfies the "{typename1}" child hint.
-                #   * Second item satisfies the "{typename2}" child hint.
-                #   * Last item satisfies the "{typenameN}" child hint.
-                #   Note that the "..." substring here is *NOT* a literal
-                #   ellipses.
-                #
-                # This is what happens when unreadable APIs are promoted.
                 elif hint_curr_sign is HintSignPep484585TupleFixed:
-                    # Initialize the code type-checking this pith against this
-                    # tuple to the substring prefixing all such code.
-                    hint_tree.func_curr_code = CODE_PEP484585_TUPLE_FIXED_PREFIX
-
-                    # If this hint is the empty fixed-length tuple, generate
-                    # and append code type-checking the current pith to be the
-                    # empty tuple. This edge case constitutes a code smell.
-                    if is_hint_pep484585646_tuple_empty(hint_curr):
-                        hint_tree.func_curr_code += (
-                            CODE_PEP484585_TUPLE_FIXED_EMPTY_format(
-                                pith_curr_var_name=hint_tree.hint_curr.pith_var_name))
-                    # Else, that ridiculous edge case does *NOT* apply. In this
-                    # case...
-                    else:
-                        # Append code type-checking the length of this pith.
-                        hint_tree.func_curr_code += (
-                            CODE_PEP484585_TUPLE_FIXED_LEN_format(
-                                pith_curr_var_name=hint_tree.hint_curr.pith_var_name,
-                                hint_childs_len=hint_childs_len,
-                            ))
-
-                        #FIXME: Optimize by refactoring into a "while" loop.
-                        # For each possibly ignorable insane child hint of this
-                        # parent tuple...
-                        for hint_child_index, hint_child in enumerate(
-                            hint_childs):
-                            # Unignorable sane child hint sanified from this
-                            # possibly ignorable insane child hint *OR* "None"
-                            # otherwise (i.e., if this child hint is ignorable).
-                            hint_child_sane = hint_tree.sanify_hint_child(
-                                hint_child)  # type: ignore[arg-type]
-                            # print(f'Sanified fixed tuple {hint_tree.hint_curr}...')
-                            # print(f'...child hint {hint_child} -> {hint_child_sane}!')
-
-                            # If this child hint is unignorable...
-                            if hint_child_sane is not HINT_SANE_IGNORABLE:
-                                # Python expression yielding the value of the
-                                # currently indexed item of this tuple to be
-                                # type-checked against this child hint.
-                                pith_child_expr = (
-                                    CODE_PEP484585_TUPLE_FIXED_NONEMPTY_PITH_CHILD_EXPR_format(
-                                        pith_curr_var_name=(
-                                            hint_tree.hint_curr.pith_var_name),
-                                        pith_child_index=hint_child_index,
-                                    ))
-
-                                # Deeply type-check this child pith.
-                                hint_tree.func_curr_code += (
-                                    CODE_PEP484585_TUPLE_FIXED_NONEMPTY_CHILD_format(
-                                        # Placeholder string to be subsequently
-                                        # replaced by code type-checking this
-                                        # child pith against this hint.
-                                        hint_child_placeholder=(
-                                            hint_tree.enqueue_hint_child_sane(
-                                                hint_sane=hint_child_sane,
-                                                pith_expr=pith_child_expr,
-                                            )
-                                        ),
-                                    ))
-                            # Else, this child hint is ignorable.
-
-                    # Munge this code to...
-                    hint_tree.func_curr_code = (
-                        # Strip the erroneous " and" suffix appended by the
-                        # last child hint from this code.
-                        f'{hint_tree.func_curr_code[:LINE_RSTRIP_INDEX_AND]}'
-                        # Suffix this code by the substring suffixing all such
-                        # code.
-                        f'{CODE_PEP484585_TUPLE_FIXED_SUFFIX}'
-                    # Format...
-                    ).format(
-                        indent_curr=hint_tree.indent_curr,
-                        pith_curr_assign_expr=hint_tree.pith_curr_assign_expr,
-                    )
+                    make_hint_pep484585_tuple_fixed_check_expr(hint_tree)
                 # Else, this hint is *NOT* a fixed-length tuple.
                 #
                 # ..........{ MAPPINGS                             }............

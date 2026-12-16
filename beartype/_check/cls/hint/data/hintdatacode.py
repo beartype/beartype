@@ -142,7 +142,9 @@ class HintDataCode(HintDataABC):
         '''
 
         # Nullify all instance variables for safety.
-        self.hint_sane = (  # type: ignore[assignment]
+        self.hint_childs = (  # type: ignore[assignment]
+        self.hint_childs_len) = (  # pyright: ignore
+        self.hint_sane) = (  # pyright: ignore
         self.hint_sign) = (  # pyright: ignore
         self.indent_level) = (  # pyright: ignore
         self.pith_expr) = (  # pyright: ignore
@@ -199,9 +201,14 @@ class HintDataCode(HintDataABC):
         assert pith_expr, f'{repr(pith_expr)} empty.'
         assert pith_var_name_index >= 0, f'{repr(pith_var_name_index)} < 0.'
 
-        # Classify all passed parameters.
-        self.hint_sane = hint_sane
-        self.hint_sign = hint_sign
+        # Re-initialize our superclass with the proper subset of all passed
+        # parameters accepted by the superclass initializer.
+        super().__init__(
+            hint_sane=hint_sane,
+            hint_sign=hint_sign,
+        )
+
+        # Classify all remaining passed parameters.
         self.indent_level = indent_level
         self.pith_expr = pith_expr
         self.pith_var_name_index = pith_var_name_index

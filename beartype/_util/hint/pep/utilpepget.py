@@ -56,6 +56,8 @@ from typing import (
 )
 
 # ....................{ GETTERS ~ args                     }....................
+#FIXME: Actually, PEP 747 should now be supported *EVERYWHERE*. Let's annotate
+#everything by "Hint" below, yo! \o/
 # Note that we intentionally avoid annotating this and similar getters below by
 # PEP 747-compliant "typing.TypeForm[...]" type hints, as pyright in particular
 # currently fails to support PEP 747 properly.
@@ -190,6 +192,7 @@ def get_hint_pep_childs(hint: object) -> tuple:
                 f'invalid (i.e., not tuple of child hints).'
             )
     # Else, this attribute is a tuple.
+    #
     # If this hint is subscripted by zero child type hints, this hint only
     # superficially appears to be unsubscripted but was actually subscripted by
     # the empty tuple (e.g., "tuple[()]", "typing.Tuple[()]"). Why? Because:

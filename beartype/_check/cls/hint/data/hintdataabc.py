@@ -15,8 +15,10 @@ This private submodule is *not* intended for importation by downstream callers.
 # ....................{ IMPORTS                            }....................
 from beartype._cave._cavemap import NoneTypeOr
 from beartype._check.cls.hint.hintsane import HintSane
-from beartype._util.cls.metacls.utilmetaclsslot import BeartypeSlottedABCMeta
 from beartype._data.hint.sign.datahintsigncls import HintSign
+from beartype._data.typing.datatypingport import TupleHints
+from beartype._util.cls.metacls.utilmetaclsslot import BeartypeSlottedABCMeta
+from beartype._util.hint.pep.utilpepget import get_hint_pep_childs
 from typing import (
     TYPE_CHECKING,
     Optional,
@@ -33,6 +35,11 @@ class HintDataABC(metaclass=BeartypeSlottedABCMeta):
 
     Attributes
     ----------
+    hint_childs : tuple[Hint, ...]
+        Tuple of the zero or more child hints subscripting this hint (e.g.,
+        ``(int, str)`` if ``hint_sane.hint == Union[int, str]``).
+    hint_childs_len : int
+        Number of child hints subscripting this hint.
     hint_sane : HintSane
         **Sanified type hint metadata** (i.e., immutable and thus hashable
         object encapsulating *all* metadata returned by
@@ -48,11 +55,17 @@ class HintDataABC(metaclass=BeartypeSlottedABCMeta):
     '''
 
     # ..................{ CLASS VARIABLES                    }..................
+    #!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+    # CAUTION: Synchronize *ANY* changes to these slots against the subclass
+    # HintDataCode.deinit() method, which manually nullifies these slots.
+    #!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
     # Slot all instance variables defined on this object to minimize the time
     # complexity of both reading and writing variables across frequently called
     # cache dunder methods. Slotting has been shown to reduce read and write
     # costs by approximately ~10%, which is non-trivial.
     __slots__ = (
+        'hint_childs',
+        'hint_childs_len',
         'hint_sane',
         'hint_sign',
     )
@@ -60,6 +73,8 @@ class HintDataABC(metaclass=BeartypeSlottedABCMeta):
     # Squelch false negatives from mypy. This is absurd. This is mypy. See:
     #     https://github.com/python/mypy/issues/5941
     if TYPE_CHECKING:
+        hint_childs: TupleHints
+        hint_childs_len: int
         hint_sane: HintSane
         hint_sign: Optional[HintSign]
 
@@ -84,3 +99,13 @@ class HintDataABC(metaclass=BeartypeSlottedABCMeta):
         # Classify all passed parameters.
         self.hint_sane = hint_sane
         self.hint_sign = hint_sign
+
+        # Tuple of the zero or more child hints subscripting this hint.
+        #
+        # Note that this getter is reasonably efficient. Since unconditionally
+        # calling this getter thus imposes *NO* tangible harms, we prefer doing
+        # so to lazily deferring this call (e.g., behind a cached property).
+        self.hint_childs = get_hint_pep_childs(hint_sane.hint)
+
+        # Number of these child hints.
+        self.hint_childs_len = len(self.hint_childs)
