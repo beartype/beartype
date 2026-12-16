@@ -550,6 +550,26 @@ def hints_pep695_meta() -> 'list[HintPepMetadata]':
             ),
         ),
 
+        # Subscripted type alias aliasing a PEP 585-compliant dictionary of
+        # unignorable keys and values subscripted by this same alias.
+        HintPepMetadata(
+            hint=AliasPep585DictST[str, AliasPep585DictST[int, str]],
+            pep_sign=HintSignPep695TypeAliasSubscripted,
+            is_pep585_builtin_subbed=True,
+            piths_meta=(
+                # Dictionary mapping strings to dictionaries mapping integers to
+                # strings.
+                PithSatisfiedMetadata({
+                    'To overbear and crumble this to nought?': {
+                        2: 'Where is another chaos? Where?',},}),
+                # Dictionary mapping strings to dictionaries mapping integers to
+                # bytestrings.
+                PithUnsatisfiedMetadata({
+                    'That word found way unto Olympus,': {
+                        3: b'and made quake',},}),
+            ),
+        ),
+
         # ................{ PEP 585 ~ tuple : fixed            }................
         # Unsubscripted type alias aliasing a PEP 585-compliant fixed-length
         # tuple type hint.
@@ -599,6 +619,24 @@ def hints_pep695_meta() -> 'list[HintPepMetadata]':
                 # Byte string constant.
                 PithUnsatisfiedMetadata(
                     b"Some mourning words, which in our feeble tongue"),
+            ),
+        ),
+
+        # Subscripted type alias aliasing a PEP 585-compliant fixed-length
+        # tuple type hint subscripted by this same alias.
+        HintPepMetadata(
+            hint=AliasPep585TupleFixedST[
+                AliasPep585TupleFixedST[str, bytes], int],
+            pep_sign=HintSignPep695TypeAliasSubscripted,
+            is_pep585_builtin_subbed=True,
+            piths_meta=(
+                # 2-tuple of a 2-tuple of a string and bytestring and an
+                # integer.
+                PithSatisfiedMetadata((
+                    ('The rebel three.', b'Thea was startled up,'), 4,)),
+                # 2-tuple of a 2-tuple of two bytestrings and an integer.
+                PithUnsatisfiedMetadata((
+                    (b'And in her bearing', b'was a sort of hope,'), 5,)),
             ),
         ),
 
