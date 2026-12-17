@@ -202,65 +202,29 @@ class LiteralTypeHint(TypeHint):
     # ..................{ PRIVATE ~ testers                  }..................
     def _is_subhint(self, other: TypeHint) -> bool:
 
-        # Return true only if either...
-        return (
-            # If the passed hint is also a literal, return true only if the
-            # frozen set of all child literals subscripting this literal *AND*
-            # the types of those child literals is a subset of the frozen set of
-            # all child literals subscripting the passed literal *AND* the types
-            # of those child literals.
-            self._args_types_frozenset <= other._args_types_frozenset
-            if isinstance(other, LiteralTypeHint) else
-            # False
-            # Else, the passed hint is *NOT* also a literal. In this case,
-            # return true only if either...
-            (
-                # The type of each child hint subscripting this literal is a
-                # subhint (e.g., subclass) of the passed hint *OR*...
-                #
-                # This test makes little sense until one considers category and
-                # group theory. Consider the algebraic number field of integers.
-                # There exist countably infinite integers. The set of all
-                # integers thus exists, albeit only in the abstract sense. Next,
-                # consider a PEP 586-compliant literal hint subscripted by two
-                # or more integers (e.g., "Literal[1, 2]"). Semantically, that
-                # hint describes the proper subset of integers "{1, 2}".
-                # Likewise, the builtin type "int" describes the countably
-                # infinite set of all integers. Ergo, *ANY* PEP 586-compliant
-                # literal hint subscripted by two or more integers could be
-                # considered a subhint of "int". Why? Because one *COULD* (in
-                # the abstract, anyway) programmatically construct a total and
-                # complete PEP 586-compliant literal hint subscripted by *ALL*
-                # possible integers; that hint would then be semantically
-                # equivalent to and thus a subhint of "int". Given that, any
-                # smaller literal hint *MUST* also then be a subhint of "int".
-                # The same logic generalizes to:
-                # * *ANY* PEP 586-compliant literal hint subscripted by one
-                #   integer, which could be said to describe the proper subset
-                #   of integers containing *ONLY* that integer.
-                # * *ANY* PEP 586-compliant literal hint subscripted by *ANY*
-                #   other types of literals, by the same exact argument.
-                #
-                # Note that unlike most type hints, each child hint subscripting
-                # this literal is typically *NOT* a valid type hint in and of
-                # itself (e.g., "Literal[True]" is a valid type hint, but "True"
-                # is not). This test thus *CANNOT* be reduced to this simpler
-                # and seemingly more sensible variant:
-                #      return all(
-                #          hint_child.is_subhint(other)
-                #          for hint_child in self._args_wrapped_tuple
-                #      )
-                self._union_arg_types_wrapped <= other or
-                # Else, the type of each child hint subscripting this literal is
-                # *NOT* a subhint (e.g., subclass) of the passed hint. However,
-                # this literal *COULD* still be a subhint of that hint according
-                # to standard typing semantics (e.g., due to itself being a
-                # child hint subscripting the passed hint). Decide whether this
-                # is the case by trivially deferring to our superclass: e.g.,
-                #     # This test handles this surprisingly common edge case.
-                #     >>> TypeHint(Literal[True]) <=
-                #     ... TypeHint(Union[Literal[True], Literal[False]])
-                #     True
-                super()._is_subhint(other)
+        # A literal is a subhint of another literal exactly when the latter
+        # contains each value with the same type.
+        if isinstance(other, LiteralTypeHint):
+            return self._args_types_frozenset <= other._args_types_frozenset
+
+        # Avoid circular import dependencies.
+        from beartype.door._cls.pep.doorpep484604union import UnionTypeHint
+
+        if isinstance(other, UnionTypeHint) and other._branches:
+            # Different union branches can cover different literal values.
+            # Literal branches must match both the value and its exact type,
+            # not just the origin they share with every other literal.
+            return all(
+                any(
+                    (value, value_type) in branch._args_types_frozenset
+                    if isinstance(branch, LiteralTypeHint) else
+                    TypeHint(value_type).is_subhint(branch)
+                    for branch in other._branches
+                )
+                for value, value_type in self._args_types_frozenset
             )
+
+        # Any hint covering all the literal types covers the literals too.
+        return (
+            self._union_arg_types_wrapped <= other or super()._is_subhint(other)
         )

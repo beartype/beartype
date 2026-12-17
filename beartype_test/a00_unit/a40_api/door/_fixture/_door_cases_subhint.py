@@ -593,6 +593,14 @@ def door_cases_subhint() -> 'tuple[tuple[object, object, bool]]':
         (Literal[True], Union[Literal[True], Literal[False]], True),
         (Union[Literal[True], Literal[False]], Literal[True], False),
 
+        # A union must cover each literal value, but different branches may
+        # cover different values; an unrelated literal is not a match.
+        (Literal['left'], Union[int, Literal['right']], False),
+        (Literal[7, 'left'], Union[int, Literal['left']], True),
+        (Literal[7, 'left'], Union[int, Literal['right']], False),
+        (Literal[True], Union[str, Literal[1]], False),
+        (Literal[7, 'left'], Union[Literal[None], NoneType], False),
+
         # PEP 586-compliant hints subscripted by two or more child literals are
         # subhints of PEP 604-compliant unions subscripted by PEP 586-compliant
         # hints subscripted by each of those child literals individually (and
