@@ -14,7 +14,6 @@ This private submodule is *not* intended for importation by downstream callers.
 
 # ....................{ IMPORTS                            }....................
 from beartype.roar import BeartypeDecorHintPep695Exception
-from beartype.typing import Optional
 from beartype._cave._cavefast import HintPep695TypeAliasTypes
 from beartype._check.convert._reduce._redrecurse import (
     is_hint_recursive,
@@ -30,6 +29,7 @@ from beartype._data.typing.datatypingport import Hint
 from beartype._util.error.utilerrget import get_name_error_attr_name
 from beartype._util.hint.pep.proposal.pep695 import (
     get_hint_pep695_unsubbed_alias)
+from typing import Optional
 
 # ....................{ REDUCERS                           }....................
 def reduce_hint_pep695_subbed(
@@ -38,7 +38,7 @@ def reduce_hint_pep695_subbed(
     hint_parent_sane: Optional[HintSane],
     exception_prefix: str,
     **kwargs,
-) -> HintOrSane:
+) -> HintSane:
     '''
     Reduce the passed :pep:`695`-compliant **subscripted type alias** (i.e.,
     object created by a statement of the form ``type
@@ -349,11 +349,15 @@ Value of the optional ``hint_recursable_depth_max`` parameter passed to the
 above.
 
 This depth ensures that :pep:`695`-compliant type aliases are considered to be
-recursive *only* after having been recursed into at most this many times before
-(i.e., *only* after having been visited exactly twice, once as a parent alias
-and again as a transitive child hint of this parent alias). :pep:`695`-compliant
-type aliases typically describe non-trivial recursive data structures conveying
-internal semantics that merit deeper recursion. This depth guarantees that.
+recursive *only* after having been recursed into at most this many times (i.e.,
+*only* after having been visited exactly twice):
+
+1. Once as a parent alias.
+1. Once again as a transitive child hint of this parent alias.
+
+:pep:`695`-compliant type aliases typically describe non-trivial recursive data
+structures conveying internal semantics that merit deeper recursion. This depth
+guarantees that.
 
 Consider the following :pep:`695`-compliant subscripted type alias:
 
@@ -363,7 +367,7 @@ Consider the following :pep:`695`-compliant subscripted type alias:
 
 Lists satisfying the concrete type alias ``RecursiveList[int]`` contain an
 arbitrary number of integers and other lists containing an arbitrary number of
-integers, exhibiting this internal structure:
+integers, exhibiting an internal structure resembling:
 
 .. code-block:: python
 

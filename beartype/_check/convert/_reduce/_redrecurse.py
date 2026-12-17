@@ -4,7 +4,7 @@
 # See "LICENSE" for further details.
 
 '''
-**Beartype sanified type hint metadata dataclass** (i.e., class aggregating
+Beartype **sanified type hint metadata dataclass** (i.e., class aggregating
 *all* metadata returned by :mod:`beartype._check.convert.convmain` functions).
 
 This private submodule is *not* intended for importation by downstream callers.
@@ -13,8 +13,8 @@ This private submodule is *not* intended for importation by downstream callers.
 # ....................{ IMPORTS                            }....................
 from beartype._cave._cavemap import NoneTypeOr
 from beartype._check.cls.hint.hintsane import (
-    HintSane,
     FrozenDictHintToInt,
+    HintSane,
 )
 from beartype._data.typing.datatypingport import Hint
 from beartype._util.kind.maplike.utilmapfrozen import FrozenDict
@@ -32,7 +32,7 @@ def is_hint_recursive(
 ) -> bool:
     '''
     :data:`True` only if the passed **recursable type hint** (i.e., type hint
-    implicitly supporting recursion like, say, a :pep:`695`-compliant type
+    implicitly supporting recursion like, say, a :pep:`695`-compliant ``type``
     alias) is actually **recursive** (i.e., has already been visited by the
     current breadth-first search (BFS) over all type hints transitively nested
     in some root type hint) with respect to the passed previously sanified
@@ -44,7 +44,7 @@ def is_hint_recursive(
     PEP-compliant hints are hashable, some are not (e.g., :pep:`593`-compliant
     metahints annotated by unhashable objects like ``typing.Annotated[object,
     []]``). Callers that cannot guarantee this hint to be hashable should
-    protect calls to this tester inside a ``try`` block explicitly catching the
+    protect calls to this tester inside a ``try:`` block explicitly catching the
     :exc:`TypeError` exception this tester raises when this hint is unhashable:
 
     .. code-block:: python
@@ -76,12 +76,6 @@ def is_hint_recursive(
         recursable hint is permitted to have been previously visited during the
         current search from the root type hint down to this recursable hint
         before considering this recursable hint to be "recursive").
-        Specifically, this tester returns either:
-
-        * If the total number of times this recursable hint has been previously
-          visited is less than or equal to this integer, :data:`False`.
-        * If the total number of times this recursable hint has been previously
-          visited is greater than this integer, :data:`True`.
 
         Defaults to 0, in which case this recursable hint is considered to be
         "recursive" if this hint has been visited at least once before.
@@ -90,6 +84,11 @@ def is_hint_recursive(
     -------
     bool
         :data:`True` only if this recursable type hint is recursive.
+        Specifically, if the total number of times this recursable hint has been
+        previously visited during the current search is:
+
+        * Greater than the passed maximum recursion depth, :data:`True`.
+        * Less than or equal to that depth, :data:`False`.
 
     Raises
     ------
@@ -108,8 +107,8 @@ def is_hint_recursive(
         # This hint has a parent *AND*...
         hint_parent_sane is not None and
         # The total number of times this hint has been visited is greater than
-        # this maximum depth, implying this hint to be a transitive parent of
-        # itself a sufficient number of times to consider this hint recursive.
+        # the passed maximum depth, implying this hint to be a transitive parent
+        # of itself sufficiently many times to consider this hint "recursive."
         (
             hint_parent_sane.hint_recursable_to_depth.get(hint, 0) >
             hint_recursable_depth_max
@@ -128,37 +127,41 @@ def make_hint_sane_recursable(
     hint_parent_sane: Optional[HintSane],
 ) -> HintSane:
     '''
-    **Sanified type hint metadata** (i.e., :class:`.HintSane` object) safely
-    encapsulating both the passed **recursable type hint** (i.e., type hint
-    implicitly supporting recursion like, say, a :pep:`695`-compliant type
-    alias) and the passed metadata encapsulating the previously sanified parent
-    type hint of the passed type hint.
+    **Sanified hint metadata** (i.e., :class:`.HintSane` object) safely
+    encapsulating both the passed **recursable hint** (i.e., hint implicitly
+    supporting recursion like, say, a :pep:`695`-compliant ``type`` alias) and
+    the passed metadata encapsulating the previously sanified parent hint of the
+    hint described by both the passed:
+
+    * **Recursable form** (i.e., original unreduced hint *before* sanification).
+    * **Non-recursable form** (i.e., newly reduced hint *after* sanification).
+      See parameter docstrings below for further details.
 
     This factory creates and returns metadata protecting this recursable type
     hint against infinite recursion. Notably, this factory adds this hint to the
-    :attr:`HintSane.hint_recursable_to_depth` instance variable of this metadata
+    :attr:`.HintSane.hint_recursable_to_depth` frozen set of this metadata
     implementing the recursion guard for this hint.
+
+    Caveats
+    -------
+    **This factory assumes this hint to be hashable.** See also the
+    :func:`.is_hint_recursive` tester for further details.
 
     Parameters
     ----------
     hint_recursable : Hint
-        Recursable type hint to be added to the
-        :attr:`.HintSane.hint_recursable_to_depth` frozen set of the returned metadata.
+        **Recursable form** (i.e., original unreduced hint *before* being
+        sanified by a :mod:`beartype._check.convert.convmain` sanifier), added
+        by this factory to the :attr:`.HintSane.hint_recursable_to_depth` frozen
+        set of the returned metadata. This is the hint that will be subsequently
+        passed to the :func:`.is_hint_recursive` tester to detect whether this
+        hint has already been recursively visited or not. Ergo, this hint is
+        *much* more important than the passed non-recursable form -- for the
+        purposes of recursion guard protection, anyway! You sigh. We all sigh.
     hint_nonrecursable : Hint
-        Non-recursable type hint to be encapsulated if this type hint has both
-        recursable and non-recursable forms describing this type hint. The
-        distinction is as follows:
-
-        * The recursable form of this type hint (passed as the mandatory
-          ``hint_recursable`` parameter) is the variant of this hint that will
-          be subsequently passed to the :func:`.is_hint_recursive` tester to
-          detect whether this hint has already been recursively visited or not.
-        * The non-recursable form of this type hint (passed as this optional
-          ``hint_nonrecursable`` parameter) is the variant of this hint that
-          will be encapsulated as the :attr:`.HintSane.hint` instance variable
-          of the returned metadata. This non-recursable form is typically the
-          post-sanified hint produced by sanifying the recursable form of the
-          pre-sanified hint passed as the ``hint_recursable`` parameter.
+        **Non-recursable form** (i.e., newly reduced hint *after* being sanified
+        by such a sanifier), encapsulated by this factory as the
+        :attr:`.HintSane.hint` instance variable of the returned metadata.
     hint_parent_sane : Optional[HintSane]
         Either:
 
@@ -166,8 +169,8 @@ def make_hint_sane_recursable(
         * Else, **sanified parent type hint metadata** (i.e., immutable and thus
           hashable object encapsulating *all* metadata previously returned by
           :mod:`beartype._check.convert.convmain` sanifiers after sanitizing
-          the possibly PEP-noncompliant parent hint of this hint into a fully
-          PEP-compliant parent hint).
+          the possibly PEP-noncompliant parent hint of this recursable hint into
+          a fully PEP-compliant parent hint).
 
     Returns
     -------
@@ -184,15 +187,17 @@ def make_hint_sane_recursable(
     assert isinstance(hint_parent_sane, NoneTypeOr[HintSane]), (
         f'{repr(hint_parent_sane)} neither sanified hint metadata nor "None".')
 
+    # ....................{ LOCALS                         }....................
     # Sanified metadata to be returned.
     hint_sane: HintSane = None  # type: ignore[assignment]
 
+    # ....................{ RECURSE                        }....................
     # If this hint has *NO* parent, this is a root hint. In this case...
     if hint_parent_sane is None:
         # Recursion guard recording the recursable form of this root hint to
         # have now been visited exactly once.
-        hint_recursable_to_depth: FrozenDictHintToInt = FrozenDict(
-            {hint_recursable: 1})  # pyright: ignore
+        hint_recursable_to_depth: FrozenDictHintToInt = FrozenDict({
+            hint_recursable: 1})  # pyright: ignore
 
         # Metadata encapsulating this hint and recursion guard.
         hint_sane = HintSane(
@@ -201,9 +206,9 @@ def make_hint_sane_recursable(
         )
     # Else, this hint has a parent. In this case...
     else:
-        # Total number of times this hint is permitted to have been previously
-        # visited during the search from the root hint to this hint, trivially
-        # defined as the prior total number of times plus one.
+        # Total number of times this hint has been previously visited during the
+        # search from the root hint to this hint, trivially defined as the prior
+        # total number of times plus one.
         hint_recursable_depth = (
             hint_parent_sane.hint_recursable_to_depth.get(hint_recursable, 0) +
             1
@@ -216,19 +221,17 @@ def make_hint_sane_recursable(
 
         # If the parent hint is also associated with a recursion guard...
         if hint_parent_sane.hint_recursable_to_depth:
-            # Full recursion guard merging the guard associated this parent hint
-            # with the guard containing only this child hint, efficiently
-            # defined as...
-            #
-            # Note that the order of operands in this "|" operation is
-            # *SIGNIFICANT*. The guard protecting this hint takes precedence
-            # over the guard protecting all transitive parent hints of this hint
-            # and is thus intentionally passed as the second "|" operand.
+            # Full recursion guard safely merging...
             hint_recursable_to_depth = (
                 # The guard protecting all transitive parent hints of this hint
-                # with...
+                # *AND*...
                 hint_parent_sane.hint_recursable_to_depth |  # type: ignore[operator]
-                # The guard protecting this hint.
+                # The guard protecting *ONLY* this hint.
+                #
+                # Note that the order of operands in this "|" operation is
+                # *SIGNIFICANT*. The guard protecting this hint takes precedence
+                # over the guard protecting all transitive parent hints of this
+                # hint and is thus intentionally passed as this second operand.
                 hint_recursable_to_depth
             )
         # Else, the parent hint is associated with *NO* such guard.
@@ -241,5 +244,6 @@ def make_hint_sane_recursable(
             hint_recursable_to_depth=hint_recursable_to_depth,
         )
 
+    # ....................{ RETURN                         }....................
     # Return this underlying type hint.
     return hint_sane
