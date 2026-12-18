@@ -34,7 +34,7 @@ def door_cases_subhint() -> 'tuple[tuple[object, object, bool]]':
 
     Returns
     -------
-    Iterable[Tuple[object, object, bool]]
+    Iterable[tuple[object, object, bool]]
         Iterable of one or more 3-tuples ``(subhint, superhint, is_subhint)``,
         where:
 
@@ -81,38 +81,41 @@ def door_cases_subhint() -> 'tuple[tuple[object, object, bool]]':
         T_bound_sequence,
         T_constraint_int_or_str,
     )
+    from collections import (
+        defaultdict,
+    )
     from collections.abc import (
-        Collection as CollectionABC,
-        Sequence as SequenceABC,
+        Awaitable,
+        Callable,
+        Collection,
+        Hashable,
+        Iterable,
+        Mapping,
+        Reversible,
+        Sequence,
+        Sized,
+    )
+    from typing import (
+        Annotated,
+        Any,
+        Literal,
+        NamedTuple,
+        NewType,
+        Optional,
+        TypedDict,
+        Union,
+
+        # Intentionally import PEP 484-compliant type hint factories deprecated
+        # by PEP 585 *ONLY* to test subhint relations against the unsubscripted
+        # forms of these factories. *sigh*
+        Dict,
+        List,
+        Tuple,
     )
 
     # Intentionally import from "beartype.typing" rather than "typing" to
     # guarantee PEP 544-compliant caching protocol type hints.
-    from beartype.typing import (
-        Annotated,
-        Any,
-        Awaitable,
-        Callable,
-        Collection,
-        DefaultDict,
-        Dict,
-        Hashable,
-        Iterable,
-        List,
-        Literal,
-        Mapping,
-        NamedTuple,
-        NewType,
-        Optional,
-        Protocol,
-        Reversible,
-        Sequence,
-        Sized,
-        Tuple,
-        Type,
-        TypedDict,
-        Union,
-    )
+    from beartype.typing import Protocol
 
     # ..................{ NEWTYPES                           }..................
     NewStr = NewType('NewStr', str)
@@ -178,7 +181,7 @@ def door_cases_subhint() -> 'tuple[tuple[object, object, bool]]':
         # ..................{ PEP 484 ~ argless : any        }..................
         # PEP 484-compliant catch-all type hint.
         (MuhThing, Any, True),
-        (Tuple[object, ...], Any, True),
+        (tuple[object, ...], Any, True),
         (Union[int, MuhThing], Any, True),
 
         # "Any" is itself a subhint of *ALL* possible hints. Why? Because what
@@ -205,8 +208,8 @@ def door_cases_subhint() -> 'tuple[tuple[object, object, bool]]':
         (str | None, Any, True),
 
         # "Any" nested inside subscripted hints is assignable to concrete types.
-        (List[Any], List[int], True),
-        (List[Any], List[str], True),
+        (list[Any], list[int], True),
+        (list[Any], list[str], True),
 
         # ..................{ PEP 484 ~ argless : none       }..................
         # PEP 484-compliant "None" singleton and its type are semantically
@@ -405,21 +408,20 @@ def door_cases_subhint() -> 'tuple[tuple[object, object, bool]]':
         (list, List, True),
 
         # PEP 484-compliant unsubscripted sequence type hints.
-        (Sequence, List, False),
-        (Sequence, list, False),
-        (List, Sequence, True),
+        (list, Collection, True),
         (list, Sequence, True),
-        (list, SequenceABC, True),
-        (list, CollectionABC, True),
+        (Sequence, list, False),
+        (Sequence, List, False),
+        (List, Sequence, True),
 
         # ..................{ PEP (484|585) ~ callable       }..................
         # PEP 484-compliant callable type hints.
         (Callable, Callable[..., Any], True),
         (Callable[[], int], Callable[..., Any], True),
-        (Callable[[int, str], List[int]], Callable, True),
-        (Callable[[int, str], List[int]], Callable, True),
+        (Callable[[int, str], list[int]], Callable, True),
+        (Callable[[int, str], list[int]], Callable, True),
         (
-            Callable[[float, List[str]], int],
+            Callable[[float, list[str]], int],
             Callable[[int, Sequence[str]], int],
             True,
         ),
@@ -448,54 +450,54 @@ def door_cases_subhint() -> 'tuple[tuple[object, object, bool]]':
         # ..................{ PEP (484|585) ~ mapping        }..................
         # PEP 484-compliant mapping type hints.
         (dict, Dict, True),
-        (Dict[str, int], Dict, True),
-        (dict, Dict[str, int], False),
+        (dict[str, int], Dict, True),
+        (dict, dict[str, int], False),
         (
-            DefaultDict[str, Sequence[int]],
+            defaultdict[str, Sequence[int]],
             Mapping[Union[str, int], Iterable[Union[int, str]]],
             True,
         ),
 
         # ..................{ PEP (484|585) ~ sequence       }..................
         # PEP 484-compliant sequence type hints.
-        (List[int], List[int], True),
-        (List[int], Sequence[int], True),
+        (list[int], list[int], True),
+        (list[int], Sequence[int], True),
         (Sequence[int], Iterable[int], True),
         (Iterable[int], Sequence[int], False),
         (Sequence[int], Reversible[int], True),
         (Sequence[int], Reversible[str], False),
         (Collection[int], Sized, True),
-        (List[int], List, True),  # if the super is un-subscripted, assume Any
-        (List[int], List[Any], True),
+        (list[int], List, True),  # if the super is un-subscripted, assume Any
+        (list[int], list[Any], True),
         (Awaitable, Awaitable[str], False),
-        (List[int], List[str], False),
+        (list[int], list[str], False),
 
         # PEP 484-compliant tuple type hints.
         (tuple, Tuple, True),
         (Tuple, Tuple, True),
-        (tuple, Tuple[Any, ...], True),
-        (tuple, Tuple[()], False),
-        (Tuple[()], tuple, True),
-        (Tuple[int, str], Tuple[int, str], True),
-        (Tuple[int, str], Tuple[int, str, int], False),
-        (Tuple[int, str], Tuple[int, Union[int, list]], False),
-        (Tuple[Union[int, str], ...], Tuple[int, str], False),
-        (Tuple[int, str], Tuple[str, ...], False),
-        (Tuple[int, str], Tuple[Union[int, str], ...], True),
-        (Tuple[Union[int, str], ...], Tuple[Union[int, str], ...], True),
-        (Tuple[int], Dict[str, int], False),
-        (Tuple[Any, ...], Tuple[str, int], False),
+        (tuple, tuple[Any, ...], True),
+        (tuple, tuple[()], False),
+        (tuple[()], tuple, True),
+        (tuple[int, str], tuple[int, str], True),
+        (tuple[int, str], tuple[int, str, int], False),
+        (tuple[int, str], tuple[int, Union[int, list]], False),
+        (tuple[Union[int, str], ...], tuple[int, str], False),
+        (tuple[int, str], tuple[str, ...], False),
+        (tuple[int, str], tuple[Union[int, str], ...], True),
+        (tuple[Union[int, str], ...], tuple[Union[int, str], ...], True),
+        (tuple[int], dict[str, int], False),
+        (tuple[Any, ...], tuple[str, int], False),
 
         # PEP 484-compliant nested sequence type hints.
-        (List[int], Union[str, List[Union[int, str]]], True),
+        (list[int], Union[str, list[Union[int, str]]], True),
 
         # ..................{ PEP (484|585) ~ subclass       }..................
         # PEP 484-compliant subclass type hints.
-        (Type[int], Type[int], True),
-        (Type[int], Type[str], False),
-        (Type[MuhSubThing], Type[MuhThing], True),
-        (Type[MuhThing], Type[MuhSubThing], False),
-        (MuhThing, Type[MuhThing], False),
+        (type[int], type[int], True),
+        (type[int], type[str], False),
+        (type[MuhSubThing], type[MuhThing], True),
+        (type[MuhThing], type[MuhSubThing], False),
+        (MuhThing, type[MuhThing], False),
 
         # ..................{ PEP (484|604) ~ optional|union }..................
         # PEP 484- and 604-compliant union type hints.
@@ -556,7 +558,7 @@ def door_cases_subhint() -> 'tuple[tuple[object, object, bool]]':
         # ..................{ PEP 585                        }..................
         # PEP 585-compliant type hints.
         (tuple, Tuple, True),
-        (tuple[()], Tuple[()], True),
+        (tuple[()], tuple[()], True),
 
         # ..................{ PEP 586                        }..................
         # PEP 586-compliant type hints.
@@ -592,6 +594,12 @@ def door_cases_subhint() -> 'tuple[tuple[object, object, bool]]':
         # is *NOT* true.
         (Literal[True], Union[Literal[True], Literal[False]], True),
         (Union[Literal[True], Literal[False]], Literal[True], False),
+        (Literal[True], Union[str, Literal[1]], False),
+        (
+            Literal['Be all about me when I make an end'],
+            Literal['And now at once, adventuresome, I send'] | int,
+            False,
+        ),
 
         # PEP 586-compliant hints subscripted by two or more child literals are
         # subhints of PEP 604-compliant unions subscripted by PEP 586-compliant
@@ -599,6 +607,8 @@ def door_cases_subhint() -> 'tuple[tuple[object, object, bool]]':
         # arbitrary other child hints). Again, the converse is *NOT* true.
         (Literal[1, 2], Literal[1] | Literal[2] | Literal[3], True),
         (Literal[1] | Literal[2] | Literal[3], Literal[1, 2], False),
+        (Literal[1, 2, 3], Literal[1] | Literal[2] | Literal[3], True),
+        (Literal[1, 2, 3, 4], Literal[1] | Literal[2] | Literal[3], False),
 
         # PEP 586-compliant hints subscripted by two or more child literals such
         # that the cardinality of the set of the types of those literals is
@@ -606,9 +616,31 @@ def door_cases_subhint() -> 'tuple[tuple[object, object, bool]]':
         # different types) are subhints of PEP 604-compliant unions subscripted
         # by those types (and arbitrary other child hints). Again, the converse
         # is *NOT* true.
-        (Literal[7, 8, '3'], Union[int, str], True),
-        (Union[int, str], Literal[7, 8, '3'], False),
-        (Literal[7, 8, '3'], Union[list, int], False),
+        (
+            Literal[7, 'My herald thought into a wilderness:'],
+            Union[int, Literal['My herald thought into a wilderness:']],
+            True,
+        ),
+        (
+            Literal[7, 'There let its trumpet blow,'],
+            Union[int, Literal['and quickly dress']],
+            False,
+        ),
+        (
+            Literal[7, 8, 'My uncertain path with green, that I may speed'],
+            Union[int, str],
+            True,
+        ),
+        (
+            Union[int, str],
+            Literal[7, 8, 'My uncertain path with green, that I may speed'],
+            False,
+        ),
+        (
+            Literal[7, 8, 'My uncertain path with green, that I may speed'],
+            Union[list, int],
+            False,
+        ),
 
         # ..................{ PEP 589                        }..................
         # PEP 589-compliant type hints.

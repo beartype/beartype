@@ -1266,10 +1266,12 @@ class TypeHint(Generic[T_Hint], metaclass=_TypeHintMetaclass):
         # print(f'self._origin_type: {repr(self._origin_type)}')
         # print(f'branch._origin_type: {repr(branch._origin_type)}')
 
+        # ..................{ PHASE ~ 1 : heuristic          }..................
         # If the type originating this hint is *NOT* a subclass of the type
         # originating that branch, this hint *CANNOT* be a subhint of that
         # branch. Return false immediately.
         if not issubclass(self._origin_type, branch._origin_type):
+            # print(f'[branch] {self} <= {branch}? [origin type] False')
             return False
         # Else, the class originating this hint is a subclass of the class
         # originating that branch. In this case, this hint *COULD* be a subhint
@@ -1280,7 +1282,7 @@ class TypeHint(Generic[T_Hint], metaclass=_TypeHintMetaclass):
         # necessarily a subhint of "Any", this hint is a subhint of that branch.
         # Return true immediately.
         elif branch._is_args_ignorable:
-            # print(f'is_subhint_branch({self}, {branch} [unsubscripted])')
+            # print(f'[branch] {self} <= {branch}? [unsubscripted] True')
             return True
         # Else, that branch is subscripted.
         #
@@ -1288,12 +1290,14 @@ class TypeHint(Generic[T_Hint], metaclass=_TypeHintMetaclass):
         # as this type hint wrapper, these two wrappers are incommensurable
         # (i.e., *NOT* comparable). Return false immediately.
         elif not isinstance(branch, type(self)):
+            # print(f'[branch] {self} <= {branch}? [not isinstance] False')
             return False
         # Else, that branch is also a type hint wrapper of the same subclass
         # as this type hint wrapper, implying these two wrappers are
         # incommensurable (i.e., comparable). In this case, this hint *COULD* be
         # a subhint of that branch. Further tests are warranted.
 
+        # ..................{ PHASE ~ 2 : child hints        }..................
         # If these two hints are subscripted by a differing number of child
         # hints, raise an exception. Why? Because this rare edge case almost
         # certainly signifies a low-level issue internal to this "beartype.door"
@@ -1332,15 +1336,19 @@ class TypeHint(Generic[T_Hint], metaclass=_TypeHintMetaclass):
             # hint is *NOT* a subhint of that branch. In this case,
             # short-circuit by immediately returning false.
             if not self_child.is_subhint(branch_child):
+                # print(f'[branch] {self} <= {branch}? [not {self_child} <= {branch_child}] False')
                 return False
             # Else, this child hint is a subhint of that child hint. In this
             # case, this hint *COULD* be a subhint of that branch. Decide by
             # continuing to the next pair of child hints.
+            # print(f'[branch] {self} <= {branch}? [{self_child} <= {branch_child}] Maybe')
         # Else, each child hint of this hint is a subhint of the corresponding
         # child hint of that branch. In this case, this hint is a subhint of
         # that branch.
 
+        # ..................{ PHASE ~ 3 : fallback           }..................
         # Return true! We have liftoff.
+        # print(f'[branch] {self} <= {branch}? [fallback] True')
         return True
 
 # ....................{ HINTS                              }....................

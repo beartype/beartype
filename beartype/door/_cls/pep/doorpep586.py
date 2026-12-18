@@ -16,8 +16,6 @@ from beartype.door._cls.doorabc import (
     TypeHint,
     TupleTypeHints,
 )
-# from beartype._cave._cavefast import NoneType
-from beartype._data.typing.datatypingport import Hint
 from beartype._util.cache.func.utilcacheproperty import (
     get_property_var_name,
     property_cached,
@@ -44,6 +42,7 @@ class LiteralTypeHint(TypeHint):
         # method by the @property_cached decorator below, whose names are
         # dynamically precomputed by this getter. It doesn't have to make sense.
         get_property_var_name('_args_types_frozenset'),
+        get_property_var_name('_union_args_unpacked_wrapped'),
         get_property_var_name('_union_arg_types_wrapped'),
     )
 
@@ -104,34 +103,98 @@ class LiteralTypeHint(TypeHint):
         * Those child literals share the exact same pairwise types.
         '''
 
-        # Frozen set of...
+        # Frozen set of the 2-tuple of each child literal subscripting this
+        # literal hint *AND* the type of that child literal.
         return frozenset(
-            # For each child literal subscripting this literal hint, the 2-tuple
-            # of that child literal and its type.
-            (hints_child, type(hints_child))
-            for hints_child in self._args
+            (hint_child, type(hint_child)) for hint_child in self._args)
+
+    # ..................{ PRIVATE ~ properties : custom union}..................
+    #FIXME: Unit test us up, please. *sigh*
+    @property  # type: ignore
+    @property_cached
+    def _union_args_unpacked_wrapped(self) -> TypeHint:
+        '''
+        If this :pep:`586`-compliant literal hint is subscripted by:
+
+        * Only one child literal (e.g., ``typing.Literal[0xBEEFBABE]``), this
+          same type hint wrapper unmodified (e.g.,
+          ``beartype.door.TypeHint(typing.Literal[0xBEEFBABE])``).
+        * Two or more child literals (e.g., ``typing.Literal[0xCAFEBABE,
+          'so cafe so babe']``)), a type hint wrapper wrapping the :pep:`484`-
+          or :pep:`604`-compliant union iteratively subscripted by one new
+          :pep:`586`-compliant literal hint subscripted by each of these child
+          literals alone (e.g.,
+          ``beartype.door.TypeHint(typing.Literal[0xCAFEBABE],
+          typing.Literal['so cafe so babe'])``).
+        '''
+
+        # If this literal hint is subscripted by only one child literal, return
+        # this literal hint as is unmodified.
+        #
+        # Technically, this is merely an optimization; unions subscripted by
+        # only one child hint transparently reduce to that child hint.
+        # Pragmatically, this improves both readability and sanity. Everyone
+        # expects unions to be preserved rather than destroyed regardless of the
+        # number of child hints subscripting those unions.
+        if len(self._args) == 1:
+            return self
+        # Else, this literal hint is subscripted by two or more child literals.
+
+        # Tuple comprised of one PEP 586-compliant literal hint subscripted by
+        # each child hint subscripting this parent literal hint (e.g.,
+        # "(Literal[1], Literal[2])" if this hint is "Literal[1, 2]").
+        union_literals = tuple(
+            make_hint_pep586_literal((hint_child,))
+            for hint_child in self._args
         )
+
+        # PEP 484- or 604-compliant union subscripted by these new PEP
+        # 586-compliant literal hints (e.g., "UnionTypeHint(Literal[1] |
+        # Literal[2]))" if this hint is "Literal[1, 2]")
+        hint_union_literals = make_hint_pep484604_union(union_literals)
+        # print(f'hint_union: {hint_union}')
+
+        # Return this union wrapped by "TypeHint".
+        return TypeHint(hint_union_literals)
 
 
     #FIXME: Unit test us up, please. *sigh*
     @property  # type: ignore
     @property_cached
-    def _union_arg_types_wrapped(self) -> Hint:
+    def _union_arg_types_wrapped(self) -> TypeHint:
         '''
-        :pep:`484`- or :pep:`604`-compliant union over the types of all child
-        literals subscripting this :pep:`586`-compliant literal hint (e.g.,
-        ``int | str`` for ``typing.Literal[0xCAFEBABE, 'so cafe so babe']``).
+        If this :pep:`586`-compliant literal hint is subscripted by:
+
+        * Only one child literal (e.g., ``typing.Literal[0xBEEFBABE]``), a type
+          hint wrapper wrapping the type of that child literal (e.g.,
+          ``beartype.door.TypeHint(int)``).
+        * Two or more child literals (e.g., ``typing.Literal[0xCAFEBABE,
+          'so cafe so babe']``)), a type hint wrapper wrapping the :pep:`484`-
+          or :pep:`604`-compliant union subscripted by the types of all of those
+          child literals (e.g., ``beartype.door.TypeHint(int | str)``).
         '''
 
+        # If this literal hint is subscripted by only one child literal, create
+        # and return a type hint wrapper wrapping the type of that literal.
+        #
+        # Technically, this is merely an optimization; unions subscripted by
+        # only one child hint transparently reduce to that child hint.
+        # Pragmatically, this improves both readability and sanity. Everyone
+        # expects unions to be preserved rather than destroyed regardless of the
+        # number of child hints subscripting those unions.
+        if len(self._args) == 1:
+            return TypeHint(type(self._args[0]))
+        # Else, this literal hint is subscripted by two or more child literals.
+
         # Tuple of the types of all child literals subscripting this hint.
-        union_types = tuple(type(hints_child) for hints_child in self._args)
+        union_types = tuple(type(hint_child) for hint_child in self._args)
 
         # PEP 484- or 604-compliant union subscripted by these types.
         hint_union_types = make_hint_pep484604_union(union_types)
         # print(f'union_child_types: {union_child_types}')
 
         # Return this union wrapped by "TypeHint".
-        return TypeHint(hint_union_types)  # pyright: ignore
+        return TypeHint(hint_union_types)
 
     # ..................{ PRIVATE ~ factories                }..................
     def _make_hash(self) -> int:
@@ -155,30 +218,16 @@ class LiteralTypeHint(TypeHint):
         #     >>> hash(foo) == hash(bar)
         #     True  # <-- this edge case requires this edge case logic *sigh*
         #
-        # Specifically...
+        # Specifically, return the same hash as that returned by the hint
+        # wrapper wrapping a PEP 484- or 604-compliant union iteratively
+        # subscripted by one new PEP 586-compliant literal hint subscripted by
+        # each child literal subscripting this parent literal hint (e.g.,
+        # "UnionTypeHint(Literal[1] | Literal[2]))" if this hint is "Literal[1,
+        # 2]") rather than simply returning the hash of that union as is. Why?
+        # To preserve consistency between this hint and that union wrapper,
+        # which compare equal and *MUST* thus share the same hash.
         if len(self._args) >= 2:
-            # Tuple comprised of one new PEP 586-compliant literal hint
-            # subscripted by each child hint subscripting this hint. For
-            # example, if this hint is "Literal[1, 2]", this tuple is
-            # "(Literal[1], Literal[2])".
-            #
-            # Note that this _get_hint() getter is effectively memoized by our
-            # superclass. Ergo, neither this nor the following union need be
-            # explicitly memoized by us. We give thanks for small favours! \o/
-            union_literals = tuple(
-                make_hint_pep586_literal((hints_child,))
-                for hints_child in self._args
-            )
-
-            # Return the same hash as that returned by the hint wrapper wrapping
-            # a PEP 484- or 604-compliant union subscripted by these new PEP
-            # 586-compliant literal hints (e.g., "UnionTypeHint(Literal[1] |
-            # Literal[2]))" if this hint is "Literal[1, 2]") rather than simply
-            # returning the hash of that union as is. Why? To preserve
-            # consistency between this hint and that union wrapper, which
-            # compare equal and *MUST* thus share the same hash.
-            wrapper_hashable = TypeHint(
-                make_hint_pep484604_union(union_literals))
+            wrapper_hashable = self._union_args_unpacked_wrapped
         # Else, this PEP 586-compliant literal hint is subscripted by either one
         # or no child hints.
         #
@@ -188,6 +237,11 @@ class LiteralTypeHint(TypeHint):
         # "NoneTypeHint(None)") rather than simply returning the hash of this
         # hint as is. Why? To preserve consistency between this hint and that
         # wrapper, which compare equal and *MUST* thus share the same hash.
+
+        #FIXME: This branch should arguably be shifted into the
+        #_union_args_unpacked_wrapped() property accessed above and this
+        #*ENTIRE* method then reduced to merely:
+        #    return hash(self._union_args_unpacked_wrapped)
         elif len(self._args) == 1 and self._args[0] is None:
             wrapper_hashable = TypeHint(None)  # pyright: ignore
         # Else, this hint is *NOT* subscripted only by the PEP 484-compliant
@@ -202,65 +256,124 @@ class LiteralTypeHint(TypeHint):
     # ..................{ PRIVATE ~ testers                  }..................
     def _is_subhint(self, other: TypeHint) -> bool:
 
-        # Return true only if either...
-        return (
-            # If the passed hint is also a literal, return true only if the
-            # frozen set of all child literals subscripting this literal *AND*
-            # the types of those child literals is a subset of the frozen set of
-            # all child literals subscripting the passed literal *AND* the types
-            # of those child literals.
-            self._args_types_frozenset <= other._args_types_frozenset
-            if isinstance(other, LiteralTypeHint) else
-            # False
-            # Else, the passed hint is *NOT* also a literal. In this case,
-            # return true only if either...
-            (
-                # The type of each child hint subscripting this literal is a
-                # subhint (e.g., subclass) of the passed hint *OR*...
-                #
-                # This test makes little sense until one considers category and
-                # group theory. Consider the algebraic number field of integers.
-                # There exist countably infinite integers. The set of all
-                # integers thus exists, albeit only in the abstract sense. Next,
-                # consider a PEP 586-compliant literal hint subscripted by two
-                # or more integers (e.g., "Literal[1, 2]"). Semantically, that
-                # hint describes the proper subset of integers "{1, 2}".
-                # Likewise, the builtin type "int" describes the countably
-                # infinite set of all integers. Ergo, *ANY* PEP 586-compliant
-                # literal hint subscripted by two or more integers could be
-                # considered a subhint of "int". Why? Because one *COULD* (in
-                # the abstract, anyway) programmatically construct a total and
-                # complete PEP 586-compliant literal hint subscripted by *ALL*
-                # possible integers; that hint would then be semantically
-                # equivalent to and thus a subhint of "int". Given that, any
-                # smaller literal hint *MUST* also then be a subhint of "int".
-                # The same logic generalizes to:
-                # * *ANY* PEP 586-compliant literal hint subscripted by one
-                #   integer, which could be said to describe the proper subset
-                #   of integers containing *ONLY* that integer.
-                # * *ANY* PEP 586-compliant literal hint subscripted by *ANY*
-                #   other types of literals, by the same exact argument.
-                #
-                # Note that unlike most type hints, each child hint subscripting
-                # this literal is typically *NOT* a valid type hint in and of
-                # itself (e.g., "Literal[True]" is a valid type hint, but "True"
-                # is not). This test thus *CANNOT* be reduced to this simpler
-                # and seemingly more sensible variant:
-                #      return all(
-                #          hint_child.is_subhint(other)
-                #          for hint_child in self._args_wrapped_tuple
-                #      )
-                self._union_arg_types_wrapped <= other or
-                # Else, the type of each child hint subscripting this literal is
-                # *NOT* a subhint (e.g., subclass) of the passed hint. However,
-                # this literal *COULD* still be a subhint of that hint according
-                # to standard typing semantics (e.g., due to itself being a
-                # child hint subscripting the passed hint). Decide whether this
-                # is the case by trivially deferring to our superclass: e.g.,
-                #     # This test handles this surprisingly common edge case.
-                #     >>> TypeHint(Literal[True]) <=
-                #     ... TypeHint(Union[Literal[True], Literal[False]])
-                #     True
-                super()._is_subhint(other)
-            )
-        )
+        # Note that this entire method body could be compacted into a single
+        # "return" statement but that doing so would hamper debuggability,
+        # intelligibility, and readability. For your sanity, we prefer sanity.
+
+        # If the type of each child hint subscripting this literal hint is
+        # a subhint (e.g., subclass) of the passed hint, return true.
+        #
+        # This test handles the admittedly uncommon edge case of comparison
+        # against the PEP-noncompliant type of the single child literal
+        # subscripting this PEP 586-compliant literal hint: e.g.,
+        #     >>> TypeHint(Literal[True]) <= bool
+        #     True
+        #
+        # This test makes little sense until one considers category and group
+        # theory. Consider the algebraic number field of integers. There exist
+        # countably infinite integers. The set of all integers thus exists,
+        # albeit only in the abstract sense. Next, consider a PEP 586-compliant
+        # literal hint subscripted by two or more integers (e.g., "Literal[1,
+        # 2]"). Semantically, that hint describes the proper subset of integers
+        # "{1, 2}". Likewise, the builtin type "int" describes the countably
+        # infinite set of all integers. Ergo, *ANY* PEP 586-compliant literal
+        # hint subscripted by two or more integers could be considered a subhint
+        # of "int". Why? Because one *COULD* (in the abstract, anyway)
+        # programmatically construct a total and complete PEP 586-compliant
+        # literal hint subscripted by *ALL* possible integers; that hint would
+        # then be semantically equivalent to and thus a subhint of "int". Given
+        # that, any smaller literal hint *MUST* also then be a subhint of "int".
+        # The same logic generalizes to:
+        # * *ANY* PEP 586-compliant literal hint subscripted by one integer,
+        #   which could be said to describe the proper subset of integers
+        #   containing *ONLY* that integer.
+        # * *ANY* PEP 586-compliant literal hint subscripted by *ANY* other
+        #   types of literals, by the same exact argument.
+        #
+        # Note that unlike most type hints, each child hint subscripting this
+        # literal is typically *NOT* a valid type hint in and of itself (e.g.,
+        # "Literal[True]" is a valid type hint, but "True" is not). This test
+        # thus *CANNOT* be reduced to this simpler and seemingly more sensible
+        # variant:
+        #     return all(
+        #         hint_child.is_subhint(other)
+        #         for hint_child in self._args_wrapped_tuple
+        #     )
+        if self._union_arg_types_wrapped <= other:
+            # print(f'{self} <= {other}? [union literal types] True')
+            return True
+        # Else, the type of each child hint subscripting this literal hint is
+        # *NOT* a subhint (e.g., subclass) of the passed hint.
+        #
+        # If both...
+        #
+        # This test handles the admittedly uncommon uncommon edge case of
+        # comparison against PEP 484- or 604-compliant unions subscripted by
+        # zero or more other arbitrary child hints *AND* one or more PEP
+        # 586-compliant literal hints each subscripted by at least the same
+        # child literals subscripting this literal hint: e.g.,
+        #     >>> TypeHint(Literal[True, False]) <=
+        #     ... TypeHint(Literal[True] | Literal[False] | str)
+        #     True
+        elif (
+            # This literal hint is subscripted by two or more child literals
+            # *AND*...
+            len(self._args) >= 2 and
+            # The PEP 484- or 604-compliant union iteratively subscripted by one
+            # new PEP 586-compliant literal hint subscripted by each child
+            # literal subscripting this parent literal hint (e.g.,
+            # "UnionTypeHint(Literal[1] | Literal[2]))" if this hint is
+            # "Literal[1, 2]") is a subhint of the passed hint...
+            self._union_args_unpacked_wrapped <= other
+        ):
+            # Then return true.
+            # print(f'{self} <= {other}? [union literals] True')
+            return True
+        # Else, either this literal hint is subscripted by only one child
+        # literal *OR* this literal hint is subscripted by two or more child
+        # literals but the union described above is *NOT* a subhint of the
+        # passed hint.
+
+        # However, this literal hint *COULD* still be a subhint of that hint
+        # according to standard typing semantics (e.g., due to itself being a
+        # child hint subscripting the passed hint). Decide whether this is the
+        # case by deferring to our superclass, which then internally defers to
+        # our subclass-specific _is_subhint_branch() method defined below. This
+        # fallback is the *ONLY* case calling that method.
+        #
+        # This test handles common edge cases, including comparison against:
+        # * PEP 484-compliant "typing.Any" singleton: e.g.,
+        #       >>> TypeHint(Literal[True]) <= TypeHint(typing.Any)
+        #       True
+        # * PEP 484- or 604-compliant unions subscripted by zero or more other
+        #   arbitrary child hints *AND* this same literal hint: e.g.,
+        #     >>> TypeHint(Literal[True]) <=
+        #     ... TypeHint(Literal[True] | Literal[False] | str)
+        #     True
+        # * PEP 586-compliant literal hint subscripted by at least the same
+        #   child literals subscripting this literal hint: e.g.,
+        #       >>> TypeHint(Literal[True]) <= TypeHint(Literal[True, False])
+        #       True
+        is_subhint_super = super()._is_subhint(other)
+        # print(f'{self} <= {other}? [super] {is_subhint_super}')
+        return is_subhint_super
+
+
+    def _is_subhint_branch(self, branch: 'TypeHint') -> bool:
+
+        # If the passed hint is also a literal hint, return true only if the
+        # frozen set of both all child literals subscripting this literal hint
+        # *AND* the types of those child literals is a subset of the frozen set
+        # of both all child literals subscripting the passed literal hint *AND*
+        # the types of those child literals.
+        if isinstance(branch, LiteralTypeHint):
+            is_subhint_branch_literals = (
+                self._args_types_frozenset <= branch._args_types_frozenset)
+            # print(f'[branch] {self} <= {branch}? [literals] {is_subhint_branch_literals}')
+            return is_subhint_branch_literals
+        # Else, the passed hint is *NOT* also a literal hint.
+
+        # Defer to the superclass implementation.
+        is_subhint_branch_super = super()._is_subhint_branch(branch)
+        # print(f'[branch] {self} <= {branch}? [super] {is_subhint_branch_super}')
+        return is_subhint_branch_super
