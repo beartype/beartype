@@ -208,9 +208,14 @@ def door_cases_equals() -> 'tuple[tuple[object, object, bool]]':
         # ..................{ PEP 586                        }..................
         # PEP 586-compliant "typing.Literal" hints.
 
-        # PEP 586-compliant hints are equal to themselves. *sigh*
-        (Literal[1, 2], Literal[1, 2], True,),
+        # PEP 586-compliant hints are equal to themselves regardless of the
+        # ordering of child literals. *sigh*
         (Literal[None], Literal[None], True,),
+        (Literal[None], Literal[True], False,),
+        (Literal[1, 2], Literal[1, 2], True,),
+        (Literal[1, 2], Literal[2, 1], True,),
+        (Literal[1, 2], Literal[1, None], False,),
+        (Literal[1, None], Literal[None, 1], True,),
 
         # PEP 586-compliant hints subscripted by two or more child hints are
         # equal to PEP 604-compliant unions subscripted by PEP 586-compliant
