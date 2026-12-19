@@ -775,7 +775,7 @@ def make_check_expr(
                     #hint reduction.
                     #FIXME: Actually, that approach doesn't quite work. Why?
                     #Because we *DEFINITELY* would not want a comparable
-                    #"HintSane.is_hint_parent_pep484585_mapping" instance
+                    #"HintSane.is_hint_parent_pep484585_mapping_key" instance
                     #variable to be inherited by *ALL* transitive child hints.
                     #Indeed, a similar issue applies to
                     #"HintSane.is_hint_parent_pep484585_subclass" as well. We
@@ -794,7 +794,7 @@ def make_check_expr(
                     #* The child hint "Mapping[int, Hashable]" subscripting the
                     #  parent hint "dict[Mapping[int, Hashable], str]" *DOES*
                     #  impose an inheritance wall.
-                    #  "HintSane.is_hint_parent_pep484585_mapping" thus does
+                    #  "HintSane.is_hint_parent_pep484585_mapping_key" thus does
                     #  *NOT* propagate from that parent to that child hint.
                     #
                     #Ergo, there are two kinds of subscriptable type hint
@@ -807,7 +807,7 @@ def make_check_expr(
                     #  another one. Maybe that's it? Oh, and "NewType",
                     #  "TypeGuard", and "TypeIs" too probably. Oh, and the
                     #  "HintSignPep484585GenericSubbed" sign, too. Why? Because
-                    #  the reduce_hint_pep484612646_subbed_typeargs_to_hints()
+                    #  the reduce_hint_subbed()
                     #  reducer reducing a subscripted generic to an
                     #  unsubscripted generic + a type variable lookup table
                     #  should *NOT* impose an inheritance wall.
@@ -818,9 +818,10 @@ def make_check_expr(
                     #* Does @beartype dynamically generate type-checking code
                     #  for that subscriptable type hint factory itself and, if
                     #  so, does that code type-check a unique (i.e., nested)
-                    #  pith against that factory and only that factory? If so,
-                    #  that factory "physically exists" in some sense and thus
-                    #  imposes an inheritance wall. Else, it doesn't.
+                    #  pith against a unique class underlying that factory and
+                    #  only that factory? If so, that factory "physically
+                    #  exists" in some sense and thus imposes an inheritance
+                    #  wall. Else, it doesn't.
                     #
                     #Consider unions, for example. @beartype dynamically
                     #generates type-checking code for unions, of course.
@@ -853,8 +854,31 @@ def make_check_expr(
                     #  in "HINT_SIGNS_NONPHYSICAL" and...
                     #* If that is *NOT* the case, prevent wallable metadata like
                     #  "is_hint_parent_pep484585_subclass" and
-                    #  "is_hint_parent_pep484585_mapping" from being inherited.
-                    #  Force that metadata to its default values. Trivial.
+                    #  "is_hint_parent_pep484585_mapping_key" from being
+                    #  inherited. Force that metadata to its default values.
+                    #  Trivial.
+                    #FIXME: Actual lastly, we can envision a proliferation of
+                    #wallable booleans resembling both
+                    #"is_hint_parent_pep484585_subclass" and
+                    #"is_hint_parent_pep484585_mapping_key". It would be *FAR*
+                    #more efficient wall those off inside
+                    #HintSane.permute_sane() by isolating them to a nested
+                    #dataclass which could then be trivially reset. It's *NOT*
+                    #simply efficiency, though; it's also readability. Ergo,
+                    #rather than defining those boolean instance variables
+                    #directly inside the "HintSane" class, it's probably best
+                    #to:
+                    #* Define a new "HintSaneParent" dataclass resembling:
+                    #      class HintSaneParent:
+                    #          is_pep484585_subclass: bool
+                    #          is_pep484585_mapping_key: bool
+                    #* Define a new "HintSane.hint_parent: HintSaneParent"
+                    #  instance variable.
+                    #* Refactor all references to the obsolete
+                    #  "HintSane.is_hint_parent_pep484585_subclass" instance
+                    #  variable to refer to new
+                    #  "HintSane.hint_parent.is_pep484585_subclass" instance
+                    #  variable instead. *shrug*
 
                     # Unignorable sane child key and value hints sanified from
                     # these possibly ignorable insane child key and value hints

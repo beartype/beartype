@@ -4,11 +4,12 @@
 # See "LICENSE" for further details.
 
 '''
-Project-wide :pep:`484`-, :pep:`612`-, or :pep:`646`-compliant **type parameter
-reducers** (i.e., low-level callables converting arbitrary hints parametrized by
-zero or more :pep:`484`-compliant type variables, :pep:`612`-compliant parameter
-specifications, and/or :pep:`646`-compliant type variable tuples to lower-level
-type hints more readily consumable by :mod:`beartype`).
+Project-wide :pep:`484`-, :pep:`612`-, or :pep:`646`-compliant **parametrized
+type hint reducers** (i.e., low-level callables converting arbitrary hints
+parametrized by zero or more :pep:`484`-compliant type variables,
+:pep:`612`-compliant parameter specifications, and/or :pep:`646`-compliant type
+variable tuples to lower-level type hints more readily consumable by
+:mod:`beartype`).
 
 This private submodule is *not* intended for importation by downstream callers.
 '''
@@ -25,40 +26,11 @@ This private submodule is *not* intended for importation by downstream callers.
 #please. Doing so will require generalizing everything below. Pretty annoying,
 #but... what can you do? *sigh*
 
-#FIXME: [PEP 696] Handle "PEP 696 – Type Defaults for Type Parameters" under
-#Python >= 3.13:
-#    https://peps.python.org/pep-0696
-#
-#This PEP induces edge cases in _make_hint_typearg_to_hint(). Notably, when the
-#caller passes more type parameters than child hints to that factory, we
-#currently silently ignore and thus preserve those "excess" type parameters.
-#Under Python >= 3.13, however, we *MUST* instead now:
-#* Manually iterate over any excess *LEADING* type parameters in left-to-right
-#  parametrization order. For each such parameter:
-#  * If that type parameter defines a default, map that parameter to that
-#    default.
-#  * Else, halt this iteration immediately.
-#
-#Note that:
-#* Some (or even all) of the above logic may actually already be implicitly
-#  supported due to the reduce_hint_typearg() reducer, which now supports PEP
-#  696-compliant defaults.
-#* This does apply to both PEP 484-compliant type variables *AND* PEP
-#  646-compliant unpacked type variable tuples. Both can be defaulted.
-#* This does *NOT* apply to *TRAILING* type parameters. PEP 696 mandates that
-#  @beartype should raise an exception if *ANY* trailing type parameter
-#  following an unpacked type variable tuple has a default. Just "Ugh!"
-
 # ....................{ IMPORTS                            }....................
 from beartype.roar import BeartypeDecorHintPep484612646Exception
-from beartype._check.convert._reduce._redrecurse import (
-    is_hint_recursive,
-    make_hint_sane_recursable,
-)
 from beartype._check.cls.call.calldataabc import BeartypeCallDataABC
 from beartype._check.cls.hint.hintsane import (
-    HINT_SANE_IGNORABLE,
-    HINT_SANE_RECURSIVE,
+    # FrozenDictHintToInt,
     HintOrSane,
     HintSane,
 )
@@ -84,19 +56,10 @@ from beartype._data.typing.datatypingport import (
     TupleHints,
 )
 from beartype._util.error.utilerrraise import reraise_exception_placeholder
-from beartype._util.hint.pep.proposal.pep484.pep484typevar import (
-    get_hint_pep484_typevar_bounded_constraints_or_none,
-    # is_hint_pep484_typevar,
-)
 from beartype._util.hint.pep.proposal.typearg.peptypeargmain import (
-    die_unless_hint_typearg_unpacked,
-    is_hint_typearg_unpacked,
-    pack_hint_typearg_unpacked,
-)
+    die_unless_hint_typearg_unpacked)
 from beartype._util.hint.pep.proposal.pep646.pep646692unpack import (
     make_hint_pep646_tuple_unpacked_prefix)
-from beartype._util.hint.pep.proposal.pep696 import (
-    get_hint_typearg_packed_default_or_sentinel)
 from beartype._util.hint.pep.utilpepget import (
     get_hint_pep_childs,
     get_hint_pep_origin,
@@ -107,297 +70,9 @@ from beartype._util.kind.maplike.utilmapfrozen import FrozenDict
 from typing import Optional
 
 # ....................{ REDUCERS                           }....................
-def reduce_hint_typearg(
-    call_curr: BeartypeCallDataABC,
-    hint: Hint,
-    hint_parent_sane: Optional[HintSane],
-    exception_prefix: str,
-    **kwargs
-) -> HintSane:
-    '''
-    Reduce the passed PEP-compliant **unpacked type parameter** (i.e.,
-    :pep:`484`-compliant type variable, :pep:`612`-compliant unpacked parameter
-    specification, or :pep:`646`-compliant unpacked type variable tuple) to a
-    lower-level type hint currently supported by :mod:`beartype`.
-
-    This reducer is intentionally *not* memoized (e.g., by the
-    ``callable_cached`` decorator), as reducers cannot be memoized.
-
-    Parameters
-    ----------
-    call_curr : BeartypeCallDataABC
-        **Beartype call metadata** (i.e., dataclass aggregating *all* common
-        metadata encapsulating the user-defined callable, type, or statement
-        currently being type-checked by the end user).
-    hint : Hint
-        Type parameter to be reduced.
-    hint_parent_sane : Optional[HintSane]
-        Either:
-
-        * If the passed hint is a **root** (i.e., top-most parent hint of a tree
-          of child hints), :data:`None`.
-        * Else, the passed hint is a **child** of some parent hint. In this
-          case, the **sanified parent type hint metadata** (i.e., immutable and
-          thus hashable object encapsulating *all* metadata previously returned
-          by :mod:`beartype._check.convert.convmain` sanifiers after
-          sanitizing the possibly PEP-noncompliant parent hint of this child
-          hint into a fully PEP-compliant parent hint).
-    exception_prefix : str
-        Human-readable substring prefixing raised exception messages.
-
-    All remaining keyword-only parameters are silently ignored.
-
-    Returns
-    -------
-    HintSane
-        Either:
-
-        * If this type parameter is **recursive** (i.e., previously transitively
-          mapped to itself by a prior call to this reducer), this type parameter
-          *must* be ignored to avoid infinite recursion. In this case, the
-          :data:`.HINT_SANE_RECURSIVE` singleton.
-        * Else if the type parameter lookup table encapsulated by the passed
-          sanified parent type hint metadata maps this type parameter to another
-          type hint, the latter.
-        * Else if this type parameter is both unbounded and unconstrained, this
-          type parameter is ignorable. In this case, the
-          :data:`.HINT_SANE_IGNORABLE` singleton.
-        * Else, this type parameter's lover-level bounds or constraints.
-    '''
-    # print(f'Reducing PEP 484 type parameter {hint} with parent hint {hint_parent_sane}...')
-
-    # ....................{ PHASE                          }....................
-    # This reducer is divided into a series of sequential phases:
-    # * Decide whether this type parameter is recursive.
-    # * Map this type parameter to its associated target hint by the lookup
-    #    table previously associated with this type parameter (if any).
-    # * Reduce this type parameter to its default (if any).
-    # * Reduce this type parameter to its bounded constraints (if any).
-    # * Decide the recursion guard for this type parameter.
-    #
-    # All phases are non-trivial. The output of each phase is sanified hint
-    # metadata (i.e., a "HintSane" object) containing the result of the decision
-    # problem decided by that phase.
-
-    # ....................{ PHASE ~ 0 : recurse            }....................
-    # If this type parameter is recursive (i.e., previously transitively mapped
-    # to itself by a prior call to this reducer), ignore this type parameter to
-    # avoid infinite recursion.
-    if is_hint_recursive(
-        hint=hint,
-        hint_parent_sane=hint_parent_sane,
-        hint_recursable_depth_max=_TYPEARG_RECURSABLE_DEPTH_MAX,
-    ):
-        # print(f'Ignoring recursive type parameter {hint} with parent {hint_parent_sane}!')
-        return HINT_SANE_RECURSIVE
-    # Else, this type parameter is *NOT* recursive.
-
-    # ....................{ PHASE ~ 1 : lookup             }....................
-    # Reduced hint to be returned, defaulting to this type parameter.
-    hint_reduced = hint
-
-    # If...
-    if (
-        # This type parameter is not a root hint and is thus a child hint
-        # subscripting a parent hint *AND*...
-        hint_parent_sane is not None and
-        # That parent hint of this type parameter maps one or more type
-        # parameters...
-        hint_parent_sane.typearg_to_hint
-    ):
-        # Type parameter lookup table of this parent hint, localized for
-        # usability and negligible efficiency.
-        typearg_to_hint = hint_parent_sane.typearg_to_hint
-
-        # If a parent hint of this type parameter maps exactly one type
-        # parameter, prefer a dramatically faster and simpler approach.
-        if len(typearg_to_hint) == 1:
-            # Hint mapped to by this type parameter if one or more parent hints
-            # previously mapped this type parameter to a hint *OR* this hint as
-            # is otherwise (i.e., if this type parameter is unmapped).
-            #
-            # Note that this one-liner looks ridiculous, but actually works.
-            # More importantly, this is the fastest way to accomplish this.
-            hint_reduced = typearg_to_hint.get(hint, hint)  # type: ignore[call-overload]
-        # Else, a parent hint of this type parameter mapped two or more type
-        # parameters. In this case, fallback to a slower and more complicated
-        # approach that avoids worst-case edge cases. This includes recursion in
-        # type parameter mappings, which arises in non-trivial class hierarchies
-        # involving two or more generics subscripted by two or more type
-        # parameters that circularly cycle between one another: e.g.,
-        #     from typing import Generic
-        #     class GenericRoot[T](Generic[T]): pass
-        #
-        #     # This directly maps "{T: S}".
-        #     class GenericLeaf[S](GenericRoot[S]): pass
-        #
-        #     # This directly maps "{S: T}", which then combines with the above
-        #     # mapping to indirectly map "{S: T, T: S}". Clearly, this indirect
-        #     # mapping provokes infinite recursion unless explicitly handled.
-        #     GenericLeaf[T]
-        else:
-            # Type hints previously reduced from this type parameter,
-            # initialized to this type parameter.
-            hint_reduced_prev = hint
-
-            # Shallow copy of this type parameter lookup table, coerced from an
-            # immutable frozen dictionary into a mutable standard dictionary.
-            # This enables type parameters reduced by the iteration below to be
-            # popped off this copy as a simple (but effective) recursion guard.
-            typearg_to_hint_stack = dict(typearg_to_hint)
-
-            #FIXME: [SPEED] *INEFFICIENT.* This has to be done either way, but
-            #rather than reperform this O(n) algorithm on every single instance
-            #of this type parameter, this algorithm should simply be performed
-            #exactly *ONCE* in the
-            #reduce_hint_pep484612646_subbed_typeargs_to_hints() reducer. Please
-            #refactor this iteration over there *AFTER* the dust settles here.
-            #FIXME: Actually, it's unclear how exactly this could be refactored
-            #into the reduce_hint_pep484612646_subbed_typeargs_to_hints()
-            #reducer. This reduction here only searches for a single typevar in
-            #O(n) time. Refactoring this over to
-            #reduce_hint_pep484612646_subbed_typeargs_to_hints() would require
-            #generalizing this into an O(n**2) algorithm there, probably. Yow!
-
-            # While...
-            while (
-                # This stack still contains one or more type parameters that
-                # have yet to be reduced by this iteration *AND*...
-                typearg_to_hint_stack and
-                # This hint is still a type parameter...
-                is_hint_typearg_unpacked(hint_reduced)
-            ):
-                # Hint mapped to by this type parameter if one or more parent
-                # hints previously mapped this type parameter to a hint *OR* this
-                # hint as is (i.e., if this type parameter is unmapped).
-                #
-                # Note that this one-liner destructively pops this type parameter
-                # off this temporary stack to prevent this type parameter from
-                # being reduced more than once by an otherwise recursive
-                # mapping. Since this stack is local to this reducer, this
-                # behaviour is only locally destructive and thus safe.
-                hint_reduced = typearg_to_hint_stack.pop(
-                    hint_reduced_prev, hint_reduced_prev)  # pyright: ignore
-
-                # If this type parameter maps to itself, this mapping is both
-                # ignorable *AND* terminates this reduction.
-                if hint_reduced is hint_reduced_prev:
-                    break
-                # Else, this type parameter does *NOT* map to itself.
-
-                # Map this type parameter to this hint.
-                hint_reduced_prev = hint_reduced
-        # print(f'...to hint {hint} via type parameter lookup table!')
-    # Else, this type parameter is unmapped.
-
-    # ....................{ PHASE ~ 2 : default            }....................
-    # If this hint is still an unpacked type parameter...
-    if is_hint_typearg_unpacked(hint_reduced):
-        # Packed type parameter underlying this unpacked type parameter.
-        hint_packed = pack_hint_typearg_unpacked(
-            hint=hint_reduced, exception_prefix=exception_prefix)
-
-        # PEP 696-compliant default parametrizing this type parameter if any
-        # *OR* the sentinel placeholder otherwise (i.e., if this type parameter
-        # has *NO* default).
-        hint_default = get_hint_typearg_packed_default_or_sentinel(
-            hintable=call_curr.decoratee,
-            hint=hint_packed,
-            exception_prefix=exception_prefix,
-        )
-
-        # If this type parameter has a default, reduce this type parameter to
-        # this default.
-        if hint_default is not SENTINEL:
-            hint_reduced = hint_default
-        # Else, this type parameter has *NO* default. In this case, preserve
-        # this type parameter as is (for the moment).
-    # Else, this hint is no longer a type parameter.
-
-    # ....................{ PHASE ~ 3 : bounds             }....................
-    # Sign uniquely identifying this type parameter.
-    hint_reduced_sign = get_hint_pep_sign_or_none(hint_reduced)  # pyright: ignore
-
-    # If this hint is still a PEP 484-compliant type variable (e.g., due to
-    # either not being mapped by this lookup table *OR* being mapped by this
-    # lookup table to yet another type variable)...
-    if hint_reduced_sign is HintSignTypeVar:
-        # PEP-compliant hint synthesized from all bounded constraints
-        # parametrizing this type parameter if any *OR* "None" otherwise (i.e.,
-        # if this type parameter is both unbounded *AND* unconstrained).
-        hint_reduced = get_hint_pep484_typevar_bounded_constraints_or_none(
-            hintable=call_curr.decoratee,
-            hint=hint_reduced,  # pyright: ignore
-            exception_prefix=exception_prefix,
-        )
-
-        # If this type parameter is both unbounded *AND* unconstrained, this
-        # type parameter is currently *NOT* type-checkable and is thus
-        # ignorable. Reduce this type parameter to the ignorable singleton.
-        if hint_reduced is None:
-            return HINT_SANE_IGNORABLE
-        # Else, this type parameter is either bounded *OR* constrained. In
-        # either case, preserve this newly synthesized hint.
-        # print(f'Reducing PEP 484 type parameter {repr(hint)} to {repr(hint_bound)}...')
-        # print(f'Reducing non-beartype PEP 593 type hint {repr(hint)}...')
-    # Else, this hint is *NOT* a PEP 484-compliant type variable. If this hint
-    # was a type variable, one or more transitive parent hints previously mapped
-    # this type parameter to a non-type variable.
-    #
-    # In any case, only type variables currently accept bounds and constraints;
-    # neither PEP 612-compliant parameter specifications *NOR* PEP 646-compliant
-    # type variable tuples accept bounds or constraints. Both are unconstrained
-    # and thus are currently *NOT* type-checkable and thus are ignorable.
-    #
-    # If this hint is still a PEP 646-compliant unpacked type variable tuple
-    # (e.g., due to either not being mapped by this lookup table *OR* being
-    # mapped by this lookup table to yet another unpacked type variable tuple),
-    # reduce this unconstrained type parameter to the ignorable singleton.
-    elif hint_reduced_sign is HintSignPep646TypeVarTupleUnpacked:
-        #FIXME: *HMMM*. This is *ABSOLUTELY* wrong. Type variable tuples aren't
-        #like type variables. They actually signify something: notably, that
-        #zero or more child hints should be matched. To do so, type variables
-        #tuples should be reduced to the PEP 646-compliant unpacked fixed tuple
-        #hint "*tuple[object, ...]". Ergo, this should instead resemble here:
-        #    return make_hint_pep646_tuple_unpacked_prefix((object, ...))
-        #
-        #Of course, repeatedly recreating the same hint for *EVERY* single
-        #type variable tuple is awful. Instead:
-        #* Append a new public global variable to "pep646692" resembling:
-        #      HINT_PEP646_TUPLE_UNPACKED_VARIADIC_ANY = make_hint_pep646_tuple_unpacked_prefix(
-        #          (object, ...))
-        #* Import and return that instead here: e.g.,
-        #      return HINT_PEP646_TUPLE_UNPACKED_VARIADIC_ANY
-        return HINT_SANE_IGNORABLE
-    # Else, this hint is *NOT* a PEP 646-compliant unpacked type variable tuple.
-    # In this case, this hint is *NOT* an unconstrained type parameter and thus
-    # *NOT* trivially ignorable. Preserve this reduced hint as is.
-
-    # ....................{ PHASE ~ 4 : guard              }....................
-    # Decide the recursion guard protecting this possibly recursive type
-    # parameter against infinite recursion.
-    #
-    # Note that this guard intentionally applies to the original unreduced type
-    # parameter rather than the newly reduced hint decided by the prior phase.
-    # Thus, we pass "hint_recursable=hint" rather than
-    # "hint_recursable=hint_reduced".
-    hint_sane = make_hint_sane_recursable(
-        # The recursable form of this type parameter is its original unreduced
-        # form tested by the is_hint_recursive() recursion guard above.
-        hint_recursable=hint,
-        # The non-recursable form of this type parameter is its new reduced form.
-        hint_nonrecursable=hint_reduced,  # pyright: ignore
-        hint_parent_sane=hint_parent_sane,
-    )
-
-    # ....................{ RETURN                         }....................
-    # Return this metadata.
-    return hint_sane
-
-
 #FIXME: Document how PEP 646-compliant unpacked type variable tuples intersect
 #with the "Caveats" in the docstring below, please. *megasigh*
-def reduce_hint_pep484612646_subbed_typeargs_to_hints(
+def reduce_hint_subbed(
     # Mandatory parameters.
     call_curr: BeartypeCallDataABC,
     hint: Hint,
@@ -434,17 +109,17 @@ def reduce_hint_pep484612646_subbed_typeargs_to_hints(
 
     Specifically, let:
 
-    * ``hints_typearg`` be the tuple of the zero or more type parameters
+    * ``hint_typeargs`` be the tuple of the zero or more type parameters
       parametrizing the unsubscripted hint underlying the passed subscripted
       hint.
-    * ``hints_child`` be the tuple of the zero or more child hints subscripting
+    * ``hint_childs`` be the tuple of the zero or more child hints subscripting
       the passed subscripted hint.
 
     Then this reducer validates the sizes of these tuple to be constrained as:
 
     .. code-block:: python
 
-       len(hints_typearg) >= len(hints_child) > 0
+       len(hint_typeargs) >= len(hint_childs) > 0
 
     Equally, the passed hint *must* be subscripted by at least one child hint.
     For each such child hint, the unsubscripted hint originating this
@@ -538,8 +213,8 @@ def reduce_hint_pep484612646_subbed_typeargs_to_hints(
     #        hint_pep646_typevartuple_unpacked = (
     #            make_hint_pep646_typevartuple_unpacked_subbed(
     #                 hint_pep646_typevartuple))
-    #        typearg_to_hint[hint_pep646_typevartuple_unpacked] = (
-    #            hints_child_excess_tuple_unpacked)
+    #        typearg_to_hint_subbing[hint_pep646_typevartuple_unpacked] = (
+    #            hint_childs_excess_tuple_unpacked)
 
     # Tuple of all unpacked type parameters parametrizing this unsubscripted
     # hint. Note that:
@@ -566,12 +241,12 @@ def reduce_hint_pep484612646_subbed_typeargs_to_hints(
     #     (int,)  # <-- doesn't look good so far
     #     >>> muh_alias.__parameters__[0] is int  # <-- will the real "int" stand up?
     #     False  # <-- something good finally happened
-    hints_typearg = get_hint_pep_typeargs_unpacked(hint_unsubbed)
-    # print(f'hints_typearg: {hints_typearg}')
+    hint_typeargs = get_hint_pep_typeargs_unpacked(hint_unsubbed)
+    # print(f'hint_typeargs: {hint_typeargs}')
 
     # Tuple of all child hints subscripting this subscripted hint.
-    hints_child = get_hint_pep_childs(hint)
-    # print(f'hints_child: {hints_child}')
+    hint_childs = get_hint_pep_childs(hint)
+    # print(f'hint_childs: {hint_childs}')
 
     # ....................{ REDUCE                         }....................
     # Decide the type parameter lookup table for this hint. Specifically, reduce
@@ -593,14 +268,14 @@ def reduce_hint_pep484612646_subbed_typeargs_to_hints(
         #   superclass (e.g., "typing.Generic[S, T]"). In this case, the
         #   original unsubscripted "typing.Generic" superclass remains
         #   unparametrized despite that superclass later being parametrized.
-        not hints_typearg or
+        not hint_typeargs or
         # This unsubscripted hint is parametrized by the exact same type
         # parameters as this subscripted hint is subscripted by, in which case
         # the resulting type parameter lookup table would uselessly be the
         # identity mapping from each of these type parameters to itself. While
         # an identity type parameter lookup table could trivially be produced,
         # doing so would convey *NO* meaningful semantics and thus be pointless.
-        hints_child == hints_typearg
+        hint_childs == hint_typeargs
     # Then reduce this subscripted hint to simply this unsubscripted hint, as
     # type parameter lookup tables are then irrelevant.
     ):
@@ -613,13 +288,13 @@ def reduce_hint_pep484612646_subbed_typeargs_to_hints(
     # Attempt to decide the type parameter lookup table mapping from each of
     # these type parameters to each of the corresponding child hints.
     try:
-        typearg_to_hint = _make_hint_typearg_to_hint(
+        typearg_to_hint_subbing = _make_hint_typearg_to_hint(
             hintable=call_curr.decoratee,
             hint=hint,
-            hints_typearg=hints_typearg,
-            hints_child=hints_child,
+            hint_typeargs=hint_typeargs,
+            hint_childs=hint_childs,
         )
-        # print(f'Mapped hint {hint} to type parameter lookup table {typearg_to_hint}!')
+        # print(f'Mapped hint {hint} to type parameter lookup table {typearg_to_hint_subbing}!')
     # If doing so raises *ANY* exception, reraise this exception with each
     # placeholder substring (i.e., "EXCEPTION_PLACEHOLDER" instance) replaced by
     # an explanatory prefix.
@@ -641,24 +316,24 @@ def reduce_hint_pep484612646_subbed_typeargs_to_hints(
     # only metadata encapsulating this hint and type parameter lookup table.
     if hint_parent_sane is None:
         hint_sane = HintSane(
-            hint=hint_unsubbed, typearg_to_hint=typearg_to_hint)
+            hint=hint_unsubbed, typearg_to_hint_subbing=typearg_to_hint_subbing)
     # Else, this hint has a parent. In this case...
     else:
         # If the parent hint is also associated with a type parameter lookup
         # table...
-        if hint_parent_sane.typearg_to_hint:
+        if hint_parent_sane.typearg_to_hint_subbing:
             # Full type parameter lookup table safely merging...
-            typearg_to_hint = (
+            typearg_to_hint_subbing = (
                 # Parent type parameter lookup table describing all transitive
                 # parent hints of this hint *AND*...
-                hint_parent_sane.typearg_to_hint |  # type: ignore[operator]
+                hint_parent_sane.typearg_to_hint_subbing |  # type: ignore[operator]
                 # Child type parameter lookup table decided above for this hint.
                 #
                 # Note that this table is intentionally the second rather than
                 # first operand of this "|" operation, efficiently ensuring that
                 # type parameters mapped by this hint take precedence over type
                 # parameters mapped by transitive parent hints of this hint.
-                typearg_to_hint
+                typearg_to_hint_subbing
             )
         # Else, the parent hint is associated with *NO* such table.
 
@@ -666,61 +341,13 @@ def reduce_hint_pep484612646_subbed_typeargs_to_hints(
         # that any other metadata associated with this parent hint (e.g.,
         # recursable hint IDs) is "cascaded" down onto this child hint as well.
         hint_sane = hint_parent_sane.permute_sane(
-            hint=hint_unsubbed, typearg_to_hint=typearg_to_hint)
+            hint=hint_unsubbed, typearg_to_hint_subbing=typearg_to_hint_subbing)
 
     # ....................{ RETURN                         }....................
     # print(f'Reduced subscripted hint {repr(hint)} to unsubscripted hint metadata {repr(hint_sane)}.')
 
     # Return this metadata.
     return hint_sane
-
-# ....................{ PRIVATE ~ constants                }....................
-_TYPEARG_RECURSABLE_DEPTH_MAX = 0
-'''
-Value of the optional ``hint_recursable_depth_max`` parameter passed to the
-:func:`.is_hint_recursive` tester by the :func:`.reduce_hint_pep484_typevar`
-reducer.
-
-This depth ensures that :pep:`484`- or :pep:`646`-compliant type parameters are
-considered to be recursive *only* after having been recursed into at most this
-many times before (i.e., *only* after having been visited exactly once as a
-child hint of an arbitrary parent hint). By definition, type parameters are
-guaranteed to *never* be parent hints. Ergo, recursing into type parameters
-exactly once suffices to expand exactly one nesting level of non-trivial
-recursive data structures. This mirrors the restrained recursion allowed by
-other reducers.
-
-Consider :pep:`695`-compliant type aliases, for example. Unlike type parameters,
-type aliases are guaranteed to *always* be parent hints. The value of the
-optional ``hint_recursable_depth_max`` parameter passed to the
-:func:`.is_hint_recursive` tester by :pep:`695`-specific reducers is thus one
-greater than the value of this global. Nonetheless, the real-world effect is
-exactly the same: exactly one nesting level of type aliases is expanded.
-
-Consider the following :pep:`484`-compliant generic recursively subscripted by
-itself via a :pep:`484`-compliant type variable ``T``:
-
-.. code-block:: python
-
-   class GenericList[T](): ...
-   RecursiveGenericList = GenericList[GenericList]
-
-Instances of this generic satisfying the type hint ``RecursiveGenericList``
-contain an arbitrary number of other instances of this generic, exhibiting this
-internal structure:
-
-.. code-block:: python
-
-   recursive_generic_list = GenericList()
-   recursive_generic_list.append(recursive_generic_list)
-
-Halting recursion at the first expansion of the type parameter ``T`` then
-reduces the type hint ``RecursiveGenericList`` to
-``GenericList[GenericList[T]]``, , which reduces to
-``GenericList[GenericList[HINT_SANE_RECURSIVE]]``, , which reduces to
-``GenericList[GenericList]`` -- conveying exactly one layer of the internal
-semantics of this recursive data structure.
-'''
 
 # ....................{ PRIVATE ~ raisers                  }....................
 def _die_unless_hint_pep484_typevar_bound_bearable(
@@ -803,8 +430,8 @@ def _die_unless_hint_pep484_typevar_bound_bearable(
 def _make_hint_typearg_to_hint(
     hintable : Optional[Pep649749Hintable],
     hint: Hint,
-    hints_typearg: TuplePep484612646TypeArgsUnpacked,
-    hints_child: TupleHints,
+    hint_typeargs: TuplePep484612646TypeArgsUnpacked,
+    hint_childs: TupleHints,
 ) -> Pep484612646TypeArgUnpackedToHintImmutable:
     '''
     Immutable type parameter lookup table mapping from the passed :pep:`484`- or
@@ -833,14 +460,14 @@ def _make_hint_typearg_to_hint(
         :func:`beartype.door.die_if_unbearable` functions and thus originates
         from no hintable). A non-:data:`None` hintable is required to resolve
         unquoted forward references transitively subscripting this hint.
-    hint: Hint
+    hint : Hint
         Parent hint presumably both subscripted by these child hints. This
         parent hint is currently only used to generate human-readable exception
         messages in the event of fatal errors.
-    hints_typearg : TuplePep484612646TypeArgsUnpacked
+    hint_typeargs : TuplePep484612646TypeArgsUnpacked
         Tuple of one or more child type parameters originally parametrizing the
         origin underlying this parent hint.
-    hints_child : TupleHints
+    hint_childs : TupleHints
         Tuple of zero or more child type hints subscripting this parent hint,
         which those type parameters map to.
 
@@ -863,20 +490,20 @@ def _make_hint_typearg_to_hint(
         If one of these type hints violates the bounds or constraints of one of
         these type parameters.
     '''
-    assert isinstance(hints_typearg, tuple), (
-        f'{repr(hints_typearg)} not tuple.')
-    assert isinstance(hints_child, tuple), (
-        f'{repr(hints_child)} not tuple.')
-    # print(f'hints_typearg: {hints_typearg}')
-    # print(f'hints_child: {hints_child}')
+    assert isinstance(hint_typeargs, tuple), (
+        f'{repr(hint_typeargs)} not tuple.')
+    assert isinstance(hint_childs, tuple), (
+        f'{repr(hint_childs)} not tuple.')
+    # print(f'hint_typeargs: {hint_typeargs}')
+    # print(f'hint_childs: {hint_childs}')
 
     # ....................{ PREAMBLE                       }....................
     # Number of passed type parameters and child hints respectively.
-    hints_typearg_len = len(hints_typearg)
-    hints_child_len = len(hints_child)
+    hint_typeargs_len = len(hint_typeargs)
+    hint_childs_len = len(hint_childs)
 
     # If *NO* type parameters were passed, raise an exception.
-    if not hints_typearg_len:
+    if not hint_typeargs_len:
         raise BeartypeDecorHintPep484612646Exception(
             f'{EXCEPTION_PLACEHOLDER}type hint {repr(hint)} '
             f'parametrized by no type parameters (i.e., '
@@ -888,7 +515,7 @@ def _make_hint_typearg_to_hint(
 
     # ....................{ LOCALS                         }....................
     # Type parameter lookup table to be returned.
-    typearg_to_hint: Pep484612646TypeArgUnpackedToHintMutable = {}
+    typearg_to_hint_subbing: Pep484612646TypeArgUnpackedToHintMutable = {}
 
     # 0-based index of the current type parameter *AND* corresponding child hint
     # of the passed tuples visited by the "while" loop below.
@@ -913,7 +540,7 @@ def _make_hint_typearg_to_hint(
     #   * If none of these type parameters is a PEP 646-compliant unpacked type
     #     variable tuple, this parent edge case is invalid. Validation below
     #     will subsequently detect this invalid case and raise an exception.
-    hints_index_last = max(hints_typearg_len, hints_child_len) - 1
+    hints_index_last = max(hint_typeargs_len, hint_childs_len) - 1
 
     # Either:
     # * If the passed tuple of type parameters contains one or more PEP
@@ -957,18 +584,18 @@ def _make_hint_typearg_to_hint(
         # loop would have already been prematurely terminated by the "break"
         # statement below. Clearly, though, this "while" loop is still
         # iterating! Ergo, the converse must yet again be true.
-        if hints_index_curr >= hints_typearg_len:
+        if hints_index_curr >= hint_typeargs_len:
             raise BeartypeDecorHintPep484612646Exception(
                 f'{EXCEPTION_PLACEHOLDER}type hint {repr(hint)} '
-                f'number of subscripted child hints {hints_child_len} exceeds '
-                f'number of parametrized type parameters {hints_typearg_len} '
-                f'(i.e., {hints_child_len} > {hints_typearg_len}).'
+                f'number of subscripted child hints {hint_childs_len} exceeds '
+                f'number of parametrized type parameters {hint_typeargs_len} '
+                f'(i.e., {hint_childs_len} > {hint_typeargs_len}).'
             )
         # Else, the 0-based index of this type variable does *NOT* exceed that
         # of the last child hint.
 
         # Current leading type parameter.
-        hint_typearg = hints_typearg[hints_index_curr]
+        hint_typearg = hint_typeargs[hints_index_curr]
 
         # Sign uniquely identifying this type parameter.
         hint_typearg_sign = get_hint_pep_sign_or_none(hint_typearg)  # pyright: ignore
@@ -1000,14 +627,14 @@ def _make_hint_typearg_to_hint(
         # passed at all. Testing this condition *AFTER* detecting an unpacked
         # type variable tuple enables that type parameter to be correctly mapped
         # to the empty tuple below.
-        elif hints_index_curr >= hints_child_len:
+        elif hints_index_curr >= hint_childs_len:
             # If *NO* child hints were passed, raise an exception.
-            if not hints_child_len:
+            if not hint_childs_len:
                 raise BeartypeDecorHintPep484612646Exception(
                     f'{EXCEPTION_PLACEHOLDER}type hint {repr(hint)} '
                     f'subscripted by no child type hints but '
                     f'parametrized by PEP 484 type variables '
-                    f'{repr(hints_typearg)} necessarily matching '
+                    f'{repr(hint_typeargs)} necessarily matching '
                     f'at least one child hint.'
                 )
             # Else, one or more child hints were passed.
@@ -1021,7 +648,7 @@ def _make_hint_typearg_to_hint(
         # of the last child hint.
 
         # Current leading child hint.
-        hint_child = hints_child[hints_index_curr]
+        hint_child = hint_childs[hints_index_curr]
         # print(f'Mapping typearg {typearg} -> hint {hint}...')
         # print(f'is_hint_nonpep_type({hint})? {is_hint_nonpep_type(hint, False)}')
 
@@ -1041,7 +668,7 @@ def _make_hint_typearg_to_hint(
         # Map this type variable to this hint with an optimally efficient
         # one-liner, silently overwriting any prior such mapping of this type
         # variable by either this call or a prior call of this function.
-        typearg_to_hint[hint_typearg] = hint_child
+        typearg_to_hint_subbing[hint_typearg] = hint_child
         # print(f'Mapping {hint_typearg} to {hint_child}...')
 
         # Iterate the 0-based index of the current type parameter *AND*
@@ -1071,17 +698,17 @@ def _make_hint_typearg_to_hint(
         # print(f'hints_pep646_typevartuple_index: {hints_pep646_typevartuple_index}')
 
         # This unpacked type variable tuple.
-        hint_pep646_typevartuple = hints_typearg[
+        hint_pep646_typevartuple = hint_typeargs[
             hints_pep646_typevartuple_index]
 
         # 0-based index of the current trailing type parameter visited by the
         # "while" loop below, initialized to that of the last type parameter.
-        hints_pep646_typearg_index_curr = hints_typearg_len - 1
+        hints_pep646_typearg_index_curr = hint_typeargs_len - 1
         # print(f'hints_pep646_typearg_index_curr: {hints_pep646_typearg_index_curr}')
 
         # 0-based index of the current trailing child hint visited by the
         # "while" loop below, initialized to that of the last child hint.
-        hints_pep646_child_index_curr = hints_child_len - 1
+        hints_pep646_child_index_curr = hint_childs_len - 1
         # print(f'hints_pep646_child_index_curr: {hints_pep646_child_index_curr}')
 
         # 0-based index of the first trailing type parameter to be visited last
@@ -1116,7 +743,7 @@ def _make_hint_typearg_to_hint(
             # print(f'>= {hints_pep646_typearg_index_first}...')
 
             # Current trailing type parameter.
-            hint_typearg = hints_typearg[hints_pep646_typearg_index_curr]
+            hint_typearg = hint_typeargs[hints_pep646_typearg_index_curr]
 
             # Sign uniquely identifying this type parameter.
             hint_typearg_sign = get_hint_pep_sign_or_none(hint_typearg)  # pyright: ignore
@@ -1129,7 +756,7 @@ def _make_hint_typearg_to_hint(
                 raise BeartypeDecorHintPep484612646Exception(
                     f'{EXCEPTION_PLACEHOLDER}type hint {repr(hint)} '
                     f'parametrized by PEP 646-noncompliant type parameters '
-                    f'{repr(hints_typearg)} containing two or more PEP 646 '
+                    f'{repr(hint_typeargs)} containing two or more PEP 646 '
                     f'unpacked type variable tuples, including:\n'
                     f'* {repr(hint_pep646_typevartuple)} at index '
                     f'{hints_pep646_typevartuple_index}.\n'
@@ -1161,7 +788,7 @@ def _make_hint_typearg_to_hint(
             # equal to that of the first trailing child hint.
 
             # Current trailing child hint.
-            hint_child = hints_child[hints_pep646_child_index_curr]
+            hint_child = hint_childs[hints_pep646_child_index_curr]
 
             # Raise an exception if either:
             # * This type parameter is a PEP 484-compliant type variable *AND*
@@ -1179,7 +806,7 @@ def _make_hint_typearg_to_hint(
             # Map this type variable to this child hint with an efficient
             # one-liner, overwriting any prior such mapping of this type
             # variable by either this call or a prior call of this function.
-            typearg_to_hint[hint_typearg] = hint_child
+            typearg_to_hint_subbing[hint_typearg] = hint_child
             # print(f'Mapping {hint_typearg} to {hint_child}...')
 
             # Iterate the 0-based indices of the current type parameter *AND*
@@ -1242,7 +869,7 @@ def _make_hint_typearg_to_hint(
             # Note that raw tuples are, by definition, PEP-noncompliant. Ergo,
             # this tuple is PEP-noncompliant as well and thus unsuitable for
             # being directly mapped to this unpacked type variable tuple.
-            hints_child_excess = hints_child[
+            hint_childs_excess = hint_childs[
                 # Starting at the index of the first trailing child hint
                 # *AND*...
                 hints_pep646_child_index_first:
@@ -1254,7 +881,7 @@ def _make_hint_typearg_to_hint(
                 # Oh, Python... You sweet summer child.
                 hints_pep646_child_index_curr + 1
             ]
-            # print(f'hints_child_excess: {hints_child_excess}')
+            # print(f'hint_childs_excess: {hint_childs_excess}')
 
             # Target hint to which this unpacked type variable will be mapped
             # below, synthesized from this PEP-noncompliant tuple slice into a
@@ -1272,7 +899,7 @@ def _make_hint_typearg_to_hint(
             # tuples *WITHOUT* triggering infinite recursion. Why? Because the
             # reduce_hint_typearg() function reduces unpacked type
             # variable tuples that have been previously mapped to unpacked type
-            # variable tuples with iteration over the returned "typearg_to_hint"
+            # variable tuples with iteration over the returned "typearg_to_hint_subbing"
             # dictionary. For efficiency and simplicity, that iteration only
             # supports direct mappings. That iteration does *NOT* support an
             # unpacked type variable tuple mapping to a 1-tuple containing an
@@ -1286,8 +913,8 @@ def _make_hint_typearg_to_hint(
             #     class RootGeneric(    Generic[*Ts]): pass
             #     class StemGeneric(RootGeneric[*Tt]): pass
             #     class LeafGeneric(StemGeneric[*Ts]): pass#
-            if len(hints_child_excess) == 1:
-                hint_pep646_typevartuple_target = hints_child_excess[0]
+            if len(hint_childs_excess) == 1:
+                hint_pep646_typevartuple_target = hint_childs_excess[0]
             # Else, either zero or two or more child hints have *NOT* already
             # consumed. In either case, only a tuple of child hints correctly
             # expresses this excessive mapping.
@@ -1301,9 +928,9 @@ def _make_hint_typearg_to_hint(
                 #* Call that factory here instead.
 
                 # PEP 646-compliant unpacked tuple hint of the form
-                # "*tuple[hints_child_excess[0], ..., hints_child_excess[N]]".
+                # "*tuple[hint_childs_excess[0], ..., hint_childs_excess[N]]".
                 hint_pep646_typevartuple_target = (
-                    make_hint_pep646_tuple_unpacked_prefix(hints_child_excess))
+                    make_hint_pep646_tuple_unpacked_prefix(hint_childs_excess))
             # print(f'hint_pep646_typevartuple_target: {hint_pep646_typevartuple_target}')
 
             # Map this unpacked type variable tuple to this hint with a
@@ -1323,9 +950,9 @@ def _make_hint_typearg_to_hint(
             #         "DefaultTs", default=Unpack[tuple[str, int]])
             #
             # In the terminology of this factory function, the above example
-            # would effectively add this mapping to "typearg_to_hint":
+            # would effectively add this mapping to "typearg_to_hint_subbing":
             #     {DefaultTs: *tuple[str, int]], ...}
-            typearg_to_hint[hint_pep646_typevartuple] = (
+            typearg_to_hint_subbing[hint_pep646_typevartuple] = (
                 hint_pep646_typevartuple_target)
     # Else, a PEP 646-compliant unpacked type variable tuple was *NOT* visited
     # by the "while" loop above. In this case, that loop has already
@@ -1334,4 +961,4 @@ def _make_hint_typearg_to_hint(
 
     # ....................{ RETURN                         }....................
     # Return this table, coerced into an immutable frozen dictionary.
-    return FrozenDict(typearg_to_hint)  # pyright: ignore
+    return FrozenDict(typearg_to_hint_subbing)  # pyright: ignore

@@ -12,19 +12,20 @@ This private submodule is *not* intended for importation by downstream callers.
 
 # ....................{ IMPORTS                            }....................
 from beartype._cave._cavemap import NoneTypeOr
-from beartype._check.cls.hint.hintsane import (
-    FrozenDictHintToInt,
-    HintSane,
-)
+from beartype._check.cls.hint.hintsane import HintSane
 from beartype._data.typing.datatypingport import Hint
-from beartype._util.kind.maplike.utilmapfrozen import FrozenDict
+from beartype._util.kind.maplike.utilmapfrozen import (
+    FrozenDict,
+    FrozenDictHashableToInt,
+)
+from collections.abc import Hashable
 from typing import Optional
 
 # ....................{ TESTERS                            }....................
 #FIXME: Unit test us up, please.
 def is_hint_recursive(
     # Mandatory parameters.
-    hint: Hint,
+    hint_recursable: Hashable,
     hint_parent_sane: Optional[HintSane],
 
     # Optional parameters.
@@ -51,7 +52,8 @@ def is_hint_recursive(
 
        # Attempt to test whether hint is recursive or not.
        try:
-           if is_hint_recursive(hint=hint, hint_parent_sane=hint_parent_sane):
+           if is_hint_recursive(
+               hint_recursable=hint, hint_parent_sane=hint_parent_sane):
                pass
        # If doing so raises a "TypeError", this hint is unhashable and thus
        # inapplicable for hint recursion. In this case, ignore this hint.
@@ -60,8 +62,13 @@ def is_hint_recursive(
 
     Parameters
     ----------
-    hint : Hint
-        Recursable type hint to be inspected.
+    hint_recursable : Hashable
+        Recursable type hint to be inspected. Note that this parameter is
+        intentionally named ``hint_recursable`` (rather than merely ``hint``)
+        for orthogonality, parity, and sanity with our companion
+        :func:`.make_hint_sane_recursable` factory. The same ``hint_recursable``
+        hashable passed to this tester is the *exact* same ``hint_recursable``
+        hashable that should be passed to that factory.
     hint_parent_sane : Optional[HintSane]
         Either:
 
@@ -110,7 +117,7 @@ def is_hint_recursive(
         # the passed maximum depth, implying this hint to be a transitive parent
         # of itself sufficiently many times to consider this hint "recursive."
         (
-            hint_parent_sane.hint_recursable_to_depth.get(hint, 0) >
+            hint_parent_sane.hint_recursable_to_depth.get(hint_recursable, 0) >
             hint_recursable_depth_max
         )
     )
@@ -122,7 +129,7 @@ def is_hint_recursive(
 # ....................{ FACTORIES                          }....................
 #FIXME: Unit test us up, please.
 def make_hint_sane_recursable(
-    hint_recursable: Hint,
+    hint_recursable: Hashable,
     hint_nonrecursable: Hint,
     hint_parent_sane: Optional[HintSane],
 ) -> HintSane:
@@ -149,7 +156,7 @@ def make_hint_sane_recursable(
 
     Parameters
     ----------
-    hint_recursable : Hint
+    hint_recursable : Hashable
         **Recursable form** (i.e., original unreduced hint *before* being
         sanified by a :mod:`beartype._check.convert.convmain` sanifier), added
         by this factory to the :attr:`.HintSane.hint_recursable_to_depth` frozen
@@ -196,7 +203,7 @@ def make_hint_sane_recursable(
     if hint_parent_sane is None:
         # Recursion guard recording the recursable form of this root hint to
         # have now been visited exactly once.
-        hint_recursable_to_depth: FrozenDictHintToInt = FrozenDict({
+        hint_recursable_to_depth: FrozenDictHashableToInt = FrozenDict({
             hint_recursable: 1})  # pyright: ignore
 
         # Metadata encapsulating this hint and recursion guard.

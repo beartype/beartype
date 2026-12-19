@@ -411,7 +411,7 @@ def sanify_hint_child(
         * Else, this unignorable hint is irreducible. In this case, metadata
           encapsulating this hint unmodified.
     '''
-    # print(f'Sanifying child hint {repr(hint)} with type variable lookup table {repr(typearg_to_hint)}...')
+    # print(f'Sanifying child hint {repr(hint)} with type variable lookup table {repr(typearg_to_hint_subbing)}...')
 
     # This sanifier covers the proper subset of logic performed by the
     # sanify_hint_root_statement() sanifier applicable to child type hints.

@@ -27,7 +27,10 @@ from beartype._data.typing.datatypingport import (
     Hint,
     Pep484612646TypeArgUnpackedToHintImmutable,
 )
-from beartype._util.kind.maplike.utilmapfrozen import FrozenDict
+from beartype._util.kind.maplike.utilmapfrozen import (
+    FrozenDict,
+    FrozenDictHashableToInt,
+)
 from beartype._util.utilobjmake import permute_object
 from beartype._util.utilobjtest import is_object_hashable
 from collections.abc import Iterable
@@ -37,16 +40,6 @@ from typing import (
     Optional,
     Union,
 )
-
-# ....................{ HINTS                              }....................
-# Note that this hint is intentionally defined here rather than in the
-# "beartype._util.kind.maplike.utilmapfrozen" submodule imported from above,
-# which would otherwise be preferable. Why? To avoid circular imports. "Ugh!"
-FrozenDictHintToInt = FrozenDict[Hint, int]
-'''
-PEP-compliant type hint matching any dictionary itself mapping from
-PEP-compliant type hints to integers.
-'''
 
 # ....................{ FACTORIES                          }....................
 #FIXME: Unit test us up, please.
@@ -125,7 +118,7 @@ class _HintSaneMetaclass(BeartypeSlottedMetaclass):
        * *No* optional keyword parameters on instantiating that type against
          that hint (e.g., ``HintSane(list[int])``), that hint is memoizable.
        * *Any* optional keyword parameters on instantiating that type against
-         that hint (e.g., ``HintSane(hint=list[T], typearg_to_hint={T: int})``),
+         that hint (e.g., ``HintSane(hint=list[T], typearg_to_hint_subbing={T: int})``),
          that hint is unmemoizable.
 
     #. If that hint is unmemoizable, inefficiently returns a new unmemoized
@@ -247,7 +240,7 @@ class HintSane(object, metaclass=_HintSaneMetaclass):
         Type hint sanified (i.e., sanitized) from a possibly insane type hint
         into a hopefully sane type hint by a
         :mod:`beartype._check.convert.convmain` function.
-    hint_recursable_to_depth : FrozenDictHintToInt
+    hint_recursable_to_depth : frozendict[Hashable, int]
         Recursion guard implemented as a frozen dictionary mapping from each
         **transitive recursable parent hint** (i.e., direct or indirect parent
         hint of this sanified child hint such that that parent hint explicitly
@@ -346,7 +339,7 @@ class HintSane(object, metaclass=_HintSaneMetaclass):
             *or* ``type[typing.Union[cls1, typing.Annotated[cls2, ...]]]``
             should be reduced to ``typing.Type[typing.Union[cls1, cls2]]`` *or*
             ``type[typing.Union[cls1, cls2]]``.
-    typearg_to_hint : Pep484612646TypeArgUnpackedToHintImmutable
+    typearg_to_hint_subbing : Pep484612646TypeArgUnpackedToHintImmutable
         **Type parameter lookup table** (i.e., frozen dictionary mapping from
         all **PEP-compliant unpacked type parameters** (i.e.,
         :pep:`484`-compliant type variable, :pep:`612`-compliant unpacked
@@ -395,7 +388,7 @@ class HintSane(object, metaclass=_HintSaneMetaclass):
         'hint_recursable_to_depth',
         'is_check_expr_cacheable',
         'is_hint_parent_pep484585_subclass',
-        'typearg_to_hint',
+        'typearg_to_hint_subbing',
         '_hash',
     )
 
@@ -404,10 +397,10 @@ class HintSane(object, metaclass=_HintSaneMetaclass):
     #     https://github.com/python/mypy/issues/5941
     if TYPE_CHECKING:
         hint: Hint
-        hint_recursable_to_depth: FrozenDictHintToInt
+        hint_recursable_to_depth: FrozenDictHashableToInt
         is_check_expr_cacheable: bool
         is_hint_parent_pep484585_subclass: bool
-        typearg_to_hint: Pep484612646TypeArgUnpackedToHintImmutable
+        typearg_to_hint_subbing: Pep484612646TypeArgUnpackedToHintImmutable
         _hash: int
 
 
@@ -434,11 +427,11 @@ class HintSane(object, metaclass=_HintSaneMetaclass):
 
         # Optional keyword-only parameters.
         *,
-        hint_recursable_to_depth: FrozenDictHintToInt = FROZENDICT_EMPTY,
+        hint_recursable_to_depth: FrozenDictHashableToInt = FROZENDICT_EMPTY,
         is_check_expr_cacheable: bool = True,
         is_hint_parent_pep484585_subclass: bool = False,
         is_unmemoized: bool = False,
-        typearg_to_hint: Pep484612646TypeArgUnpackedToHintImmutable = (
+        typearg_to_hint_subbing: Pep484612646TypeArgUnpackedToHintImmutable = (
             FROZENDICT_EMPTY),
     ) -> None:
         '''
@@ -464,8 +457,8 @@ class HintSane(object, metaclass=_HintSaneMetaclass):
             f'{repr(is_hint_parent_pep484585_subclass)} not boolean.')
         assert isinstance(is_unmemoized, bool), (
             f'{repr(is_unmemoized)} not boolean.')
-        assert isinstance(typearg_to_hint, FrozenDict), (
-            f'{repr(typearg_to_hint)} not frozen dictionary.')
+        assert isinstance(typearg_to_hint_subbing, FrozenDict), (
+            f'{repr(typearg_to_hint_subbing)} not frozen dictionary.')
 
         # Classify all passed parameters as instance variables.
         self.hint = hint
@@ -473,7 +466,7 @@ class HintSane(object, metaclass=_HintSaneMetaclass):
         self.is_check_expr_cacheable = is_check_expr_cacheable
         self.is_hint_parent_pep484585_subclass = (
             is_hint_parent_pep484585_subclass)
-        self.typearg_to_hint = typearg_to_hint
+        self.typearg_to_hint_subbing = typearg_to_hint_subbing
 
         # Hash identifying this object, precomputed for efficiency.
         self._hash = hash((
@@ -481,7 +474,7 @@ class HintSane(object, metaclass=_HintSaneMetaclass):
             hint_recursable_to_depth,
             is_check_expr_cacheable,
             is_hint_parent_pep484585_subclass,
-            typearg_to_hint,
+            typearg_to_hint_subbing,
         ))
 
     # ..................{ DUNDERS                            }..................
@@ -541,7 +534,7 @@ class HintSane(object, metaclass=_HintSaneMetaclass):
                     other.is_check_expr_cacheable) and
                 self.is_hint_parent_pep484585_subclass is (
                     other.is_hint_parent_pep484585_subclass) and
-                self.typearg_to_hint == other.typearg_to_hint
+                self.typearg_to_hint_subbing == other.typearg_to_hint_subbing
             )
             if isinstance(other, HintSane) else
             # Else, this other object is *NOT* also sanified hint metadata. In
@@ -575,7 +568,7 @@ class HintSane(object, metaclass=_HintSaneMetaclass):
             f'hint_recursable_to_depth={repr(self.hint_recursable_to_depth)}, '
             f'is_check_expr_cacheable={repr(self.is_check_expr_cacheable)}, '
             f'is_hint_parent_pep484585_subclass={repr(self.is_hint_parent_pep484585_subclass)}, '
-            f'typearg_to_hint={repr(self.typearg_to_hint)}'
+            f'typearg_to_hint_subbing={repr(self.typearg_to_hint_subbing)}'
             f')'
         )
 
@@ -588,7 +581,7 @@ class HintSane(object, metaclass=_HintSaneMetaclass):
         Parameters
         ----------
         Keyword parameters of the same name and type as instance variables of
-        this object (e.g., ``hint: Hint``, ``typearg_to_hint:
+        this object (e.g., ``hint: Hint``, ``typearg_to_hint_subbing:
         Pep484612646TypeArgUnpackedToHint``).
 
         Returns

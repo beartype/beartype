@@ -108,8 +108,8 @@ def reduce_hint_pep484585_generic_subbed(
 
     # ....................{ IMPORTS                        }....................
     # Avoid circular import dependencies.
-    from beartype._check.convert._reduce._pep.pep646.redpep484612646typearg import (
-        reduce_hint_pep484612646_subbed_typeargs_to_hints)
+    from beartype._check.convert._reduce._pep.typearg.redpeptypeargs import (
+        reduce_hint_subbed)
 
     # ....................{ NOOP                           }....................
     # If this subscripted generic is the "typing.Generic" superclass directly
@@ -166,7 +166,7 @@ def reduce_hint_pep484585_generic_subbed(
     #   this unsubscripted generic to all non-type variable hints subscripting
     #   this subscripted generic.
     # print(f'[reduce_hint_pep484585_generic_subbed] Reducing subscripted generic {repr(hint)}...')
-    hint_reduced = reduce_hint_pep484612646_subbed_typeargs_to_hints(
+    hint_reduced = reduce_hint_subbed(
         call_curr=call_curr,
         hint=hint,
         hint_parent_sane=hint_parent_sane,

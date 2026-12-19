@@ -886,10 +886,10 @@
 #              ...
 #    * If no previous @beartype call has already decorated subscripted generic
 #      instances subscripted by the same child hints, then:
-#      * Construct a new "typearg_to_hint" lookup table by passing
+#      * Construct a new "typearg_to_hint_subbing" lookup table by passing
 #        "obj.__orig_class__" to the existing
-#        reduce_hint_pep484612646_subbed_typeargs_to_hints() reducer and extracting
-#        the resulting "hint_sane.typearg_to_hint" lookup table from the
+#        reduce_hint_subbed() reducer and extracting
+#        the resulting "hint_sane.typearg_to_hint_subbing" lookup table from the
 #        returned "hint_sane" dataclass. A simpler API could facilitate this
 #        more readily. Whatevahs! *NEXT*.
 #      * Iterate over the attributes of this object (i.e., "obj.__dict__"). This
@@ -900,9 +900,9 @@
 #          rather than on the type of this object. Technically, this constitutes
 #          a monkey-patch. Whatevahs! It's fine.
 #        * This new bound method should be decorated by the @beartype decorator
-#          subject to the new "typearg_to_hint" lookup table constructed above.
+#          subject to the new "typearg_to_hint_subbing" lookup table constructed above.
 #          The easiest way to accomplish this might be to just:
-#          * Define a new "BeartypeConf.typearg_to_hint:
+#          * Define a new "BeartypeConf.typearg_to_hint_subbing:
 #            Pep484612646TypeArgUnpackedToHint = FrozenDict()" configuration option.
 #          * Configuration of this decoration of @beartype to pass that option.
 #          * Refactor the "beartype._check.convert" subpackage to respect this
@@ -1378,7 +1378,7 @@
 #
 #When generating type-checking for the "muh_arg" parameter, make_check_expr()
 #should establish a mapping resembling:
-#    typearg_to_hint = {
+#    typearg_to_hint_subbing = {
 #        S: int,
 #        T: float,
 #    }

@@ -76,7 +76,7 @@ def make_hint_pep484585_container_check_expr(hint_tree: HintTreeCode) -> None:
             hint=hint, exception_prefix=hint_tree.exception_prefix)
     )
     # print(f'Sanifying container hint {repr(hint_curr)} child hint {repr(hint_child)}...')
-    # print(f'...with type variable lookup table {repr(hint_curr.typearg_to_hint)}.')
+    # print(f'...with type variable lookup table {repr(hint_curr.typearg_to_hint_subbing)}.')
 
     # Metadata encapsulating the sanification of this child hint.
     hint_child_sane = hint_tree.sanify_hint_child(hint_child)

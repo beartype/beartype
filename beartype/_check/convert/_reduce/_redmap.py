@@ -40,8 +40,6 @@ from beartype._check.convert._reduce._pep.pep484585.redpep484585subclass import 
     reduce_hint_pep484585_subclass)
 from beartype._check.convert._reduce._pep.pep646.redpep646tuple import (
     reduce_hint_pep646_tuple)
-from beartype._check.convert._reduce._pep.pep646.redpep484612646typearg import (
-    reduce_hint_typearg)
 from beartype._check.convert._reduce._pep.redpep544 import reduce_hint_pep544
 from beartype._check.convert._reduce._pep.redpep557 import (
     reduce_hint_pep557_initvar)
@@ -61,6 +59,8 @@ from beartype._check.convert._reduce._pep.redpep695 import (
     reduce_hint_pep695_subbed,
     reduce_hint_pep695_unsubbed,
 )
+from beartype._check.convert._reduce._pep.typearg.redpeptypearg import (
+    reduce_hint_typearg)
 from beartype._data.hint.sign.datahintsigncls import HintSign
 from beartype._data.hint.sign.datahintsigns import (
     HintSignAbstractSet,
@@ -482,7 +482,7 @@ HINT_SIGN_TO_REDUCE_HINT_UNCACHED: _HintSignToReduceHintUncached = {
     # those hints, usually due to higher-level hints initially parametrized by
     # those type variables then being subscripted by those concrete hints.
     #
-    # tl;dr: the "typearg_to_hint" dictionary, which is uncached.
+    # tl;dr: the "typearg_to_hint_subbing" dictionary, which is uncached.
     HintSignTypeVar: reduce_hint_typearg,
 
     # ..................{ PEP (484|585)                      }..................
@@ -563,7 +563,7 @@ HINT_SIGN_TO_REDUCE_HINT_UNCACHED: _HintSignToReduceHintUncached = {
     # usually due to higher-level hints initially parametrized by those type
     # variable tuples then being subscripted by those concrete hints.
     #
-    # tl;dr: the "typearg_to_hint" dictionary, which is uncached.
+    # tl;dr: the "typearg_to_hint_subbing" dictionary, which is uncached.
     HintSignPep646TypeVarTupleUnpacked: reduce_hint_typearg,
 
     # ..................{ PEP 692                            }..................

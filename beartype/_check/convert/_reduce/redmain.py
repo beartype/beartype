@@ -821,7 +821,8 @@ def _reduce_hint_overrides(
             #   union "float | int", attempting to recursively re-apply the same
             #   expansion silently reduces to a noop (e.g., "float | int"
             #   expands to "float | float | int", equal to "float | int").
-            is_hint_recursive(hint=hint, hint_parent_sane=hint_parent_sane)
+            is_hint_recursive(
+                hint_recursable=hint, hint_parent_sane=hint_parent_sane)
         ):
             # Then this overridden hint is *NOT* recursive, implying this hint
             # *CANNOT* have already been overridden by a previously performed

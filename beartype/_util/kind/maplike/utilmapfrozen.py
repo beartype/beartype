@@ -20,7 +20,10 @@ from beartype._data.typing.datatyping import (
 )
 from beartype._util.py.utilpyversion import IS_PYTHON_AT_MOST_3_14
 from beartype._util.utilobjget import get_object_type_basename
-from collections.abc import Mapping
+from collections.abc import (
+    Hashable,
+    Mapping,
+)
 from typing import (
     TYPE_CHECKING,
     Any,
@@ -306,6 +309,15 @@ else:
     FrozenDict = frozendict  # type: ignore[name-defined]
 
 # ....................{ HINTS                              }....................
+#FIXME: Once we reduce this submodule to merely "FrozenDict = frozendict", shift
+#*ALL* of these hints into the "beartype._data.typing.datatyping" submodule, yo!
+FrozenDictHashableToInt = FrozenDict[Hashable, int]
+'''
+:pep:`812`-compliant type hint matching *any* frozen dictionary mapping from
+hashables to integers.
+'''
+
+# ....................{ HINTS ~ str                        }....................
 FrozenDictStrToAny = FrozenDict[str, Any]
 '''
 :pep:`812`-compliant type hint matching *any* frozen dictionary mapping from

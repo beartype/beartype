@@ -51,7 +51,7 @@ def test_reduce_hint_pep484585_generic_subbed() -> None:
         exception_prefix='',
     )
     assert hint_sane.hint is Pep585ListT
-    assert hint_sane.typearg_to_hint == {T: int}
+    assert hint_sane.typearg_to_hint_subbing == {T: int}
 
     # ....................{ FAIL                           }....................
     # Assert this reducer raises the expected exception when the passed object

@@ -251,7 +251,7 @@ def unit_test_iter_hint_pep695_forwardrefs() -> None:
 def unit_test_reduce_hint_pep695_unsubbed() -> None:
     '''
     Test the public
-    :mod:`beartype._check.convert._reduce._pep.redpep695.reduce_hint_pep695_unsubbed`
+    :func:`beartype._check.convert._reduce._pep.redpep695.reduce_hint_pep695_unsubbed`
     reducer.
     '''
 
@@ -290,18 +290,18 @@ def unit_test_reduce_hint_pep695_unsubbed() -> None:
         )
 
 
-def unit_test_reduce_hint_pep484612646_subbed_typeargs_to_hints_for_pep695() -> (
-    None):
+def unit_test_reduce_hint_subbed_for_pep695() -> None:
     '''
-    Test the public ``reduce_hint_pep484612646_subbed_typeargs_to_hints()`` getter
-    with respect to :pep:`695`-compliant subscripted type aliases.
+    Test the public
+    :func:`beartype._check.convert._reduce._pep.typearg.reduce_hint_subbed`
+    reducer with respect to :pep:`695`-compliant subscripted type aliases.
     '''
 
     # ....................{ IMPORTS                        }....................
     # Defer test-specific imports.
     from beartype.roar import BeartypeDecorHintPep484612646Exception
-    from beartype._check.convert._reduce._pep.pep646.redpep484612646typearg import (
-        reduce_hint_pep484612646_subbed_typeargs_to_hints)
+    from beartype._check.convert._reduce._pep.typearg.redpeptypeargs import (
+        reduce_hint_subbed)
     from beartype._check.cls.call.calldataexternal import (
         BEARTYPE_CALL_EXTERNAL_META)
     from beartype._check.cls.hint.hintsane import HintSane
@@ -332,22 +332,22 @@ def unit_test_reduce_hint_pep484612646_subbed_typeargs_to_hints_for_pep695() -> 
     # Note that these type variables are literally scoped (i.e., isolated) to
     # these aliases and thus accessible *ONLY* by directly accessing the
     # "__parameters__" dunder attribute on these aliases. It is what it is.
-    hint_sane = reduce_hint_pep484612646_subbed_typeargs_to_hints(
+    hint_sane = reduce_hint_subbed(
         call_curr=BEARTYPE_CALL_EXTERNAL_META,
         hint=irresistible_career[int],
     )
     assert hint_sane == HintSane(
         hint=irresistible_career,
-        typearg_to_hint=FrozenDict({irresistible_career_typevars[0]: int,}),
+        typearg_to_hint_subbing=FrozenDict({irresistible_career_typevars[0]: int,}),
     )
 
-    hint_sane = reduce_hint_pep484612646_subbed_typeargs_to_hints(
+    hint_sane = reduce_hint_subbed(
         call_curr=BEARTYPE_CALL_EXTERNAL_META,
         hint=in_thy[bool, complex],
     )
     assert hint_sane == HintSane(
         hint=in_thy,
-        typearg_to_hint=FrozenDict({
+        typearg_to_hint_subbing=FrozenDict({
             in_thy_typevars[0]: bool,
             in_thy_typevars[1]: complex,
         }),
@@ -357,7 +357,7 @@ def unit_test_reduce_hint_pep484612646_subbed_typeargs_to_hints_for_pep695() -> 
     # Assert this getter raises the expected exception when passed an object
     # that is *NOT* a PEP 695-compliant subscripted type alias.
     with raises(BeartypeDecorHintPep484612646Exception):
-        reduce_hint_pep484612646_subbed_typeargs_to_hints(
+        reduce_hint_subbed(
             call_curr=BEARTYPE_CALL_EXTERNAL_META,
             hint='In thy devastating omnipotence,'
         )
@@ -365,12 +365,12 @@ def unit_test_reduce_hint_pep484612646_subbed_typeargs_to_hints_for_pep695() -> 
     # Assert this getter raises the expected exception when passed a PEP
     # 695-compliant unsubscripted type alias.
     with raises(BeartypeDecorHintPep484612646Exception):
-        reduce_hint_pep484612646_subbed_typeargs_to_hints(
+        reduce_hint_subbed(
             call_curr=BEARTYPE_CALL_EXTERNAL_META,
             hint=guiding_its,
         )
     with raises(BeartypeDecorHintPep484612646Exception):
-        reduce_hint_pep484612646_subbed_typeargs_to_hints(
+        reduce_hint_subbed(
             call_curr=BEARTYPE_CALL_EXTERNAL_META,
             hint=irresistible_career,
         )

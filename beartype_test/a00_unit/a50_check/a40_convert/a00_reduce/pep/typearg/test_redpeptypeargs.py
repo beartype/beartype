@@ -4,11 +4,11 @@
 # See "LICENSE" for further details.
 
 '''
-Beartype :pep:`484`-, :pep:`612`-, and :pep:`646`-compliant **type parameter
-reduction** unit tests.
+Beartype :pep:`484`-, :pep:`612`-, and :pep:`646`-compliant **parametrized type
+hint reduction** unit tests.
 
 This submodule unit tests the public API of the private
-:mod:`beartype._check.convert._reduce._pep.pep646.redpep484612646typearg` submodule.
+:mod:`beartype._check.convert._reduce._pep.typearg.redpeptypeargs` submodule.
 '''
 
 # ....................{ IMPORTS                            }....................
@@ -21,7 +21,7 @@ This submodule unit tests the public API of the private
 def test_make_hint_typearg_to_hint() -> None:
     '''
     Test the private
-    :func:`beartype._check.convert._reduce._pep.pep646.redpep484612646typearg._make_hint_typearg_to_hint`
+    :func:`beartype._check.convert._reduce._pep.typearg.redpeptypeargs._make_hint_typearg_to_hint`
     factory function.
     '''
 
@@ -31,7 +31,7 @@ def test_make_hint_typearg_to_hint() -> None:
         BeartypeDecorHintPep484612646Exception,
         BeartypeDecorHintPep484TypeVarViolation,
     )
-    from beartype._check.convert._reduce._pep.pep646.redpep484612646typearg import (
+    from beartype._check.convert._reduce._pep.typearg.redpeptypeargs import (
         _make_hint_typearg_to_hint)
     from beartype._util.hint.pep.proposal.pep646.pep646692unpack import (
         make_hint_pep646_tuple_unpacked_prefix)
@@ -53,12 +53,12 @@ def test_make_hint_typearg_to_hint() -> None:
 
     # ....................{ LOCALS                         }....................
     # List of all valid type parameter mapping cases to be tested, each defined
-    # as a 3-tuple "(hints_typearg, hints_child, typearg_to_hint)" where:
-    # * "hints_typearg" is the input tuple of one or more type parameters to be
+    # as a 3-tuple "(hint_typeargs, hint_childs, typearg_to_hint_subbing)" where:
+    # * "hint_typeargs" is the input tuple of one or more type parameters to be
     #   mapped to child hints.
-    # * "hints_child" is the input tuple of zero or more child hints to map
+    # * "hint_childs" is the input tuple of zero or more child hints to map
     #   these type parameters to.
-    # * "typearg_to_hint" is the output dictionary expected to be returned from
+    # * "typearg_to_hint_subbing" is the output dictionary expected to be returned from
     #   the _make_hint_typearg_to_hint() factory when passed these
     #   input tuples.
     typearg_mappings_valid = [
@@ -152,10 +152,10 @@ def test_make_hint_typearg_to_hint() -> None:
     ]
 
     # List of all invalid type parameter mapping cases to be tested, each
-    # defined as a 3-tuple "(hints_typearg, hints_child, exception_type)" where:
-    # * "hints_typearg" is the input tuple of one or more type parameters to be
+    # defined as a 3-tuple "(hint_typeargs, hint_childs, exception_type)" where:
+    # * "hint_typeargs" is the input tuple of one or more type parameters to be
     #   mapped to child hints.
-    # * "hints_child" is the input tuple of zero or more child hints to map
+    # * "hint_childs" is the input tuple of zero or more child hints to map
     #   these type parameters to.
     # * "exception_type" is the type of output exception expected to be raised
     #   by the _make_hint_typearg_to_hint() factory when passed
@@ -220,51 +220,51 @@ def test_make_hint_typearg_to_hint() -> None:
 
     # ....................{ PASS                           }....................
     # For each valid type parameter mapping case...
-    for hints_typearg, hints_child, typearg_to_hint_expected in (
+    for hint_typeargs, hint_childs, typearg_to_hint_expected in (
         typearg_mappings_valid):
         # Dictionary mapping these type parameters to child hints.
-        typearg_to_hint = _make_hint_typearg_to_hint(
+        typearg_to_hint_subbing = _make_hint_typearg_to_hint(
             # Pretend these type parameters parametrized a valid type hint.
             # Since this factory only uses this hint to construct readable
             # exception messages, the value of this hint is irrelevant for
             # testing purposes.
             hintable=None,
             hint=None,
-            hints_typearg=hints_typearg,
-            hints_child=hints_child,
+            hint_typeargs=hint_typeargs,
+            hint_childs=hint_childs,
         )
 
         # Assert that this factory produced the expected output dictionary.
-        assert typearg_to_hint == typearg_to_hint_expected
+        assert typearg_to_hint_subbing == typearg_to_hint_expected
 
     # ....................{ FAIL                           }....................
     # For each invalid type parameter mapping case...
-    for hints_typearg, hints_child, exception_type in typearg_mappings_invalid:
+    for hint_typeargs, hint_childs, exception_type in typearg_mappings_invalid:
         # Assert that this factory raises the expected type of exception when
         # passed these input tuples.
         with raises(exception_type):
             _make_hint_typearg_to_hint(
                 hintable=None,
                 hint=None,
-                hints_typearg=hints_typearg,
-                hints_child=hints_child,
+                hint_typeargs=hint_typeargs,
+                hint_childs=hint_childs,
             )
 
 # ....................{ TESTS ~ reduce                     }....................
-def test_reduce_hint_pep484612646_subbed_typeargs_to_hints() -> None:
+def test_reduce_hint_subbed() -> None:
     '''
     Test the private
-    :mod:`beartype._check.convert._reduce._pep.pep646.redpep484612646typearg.reduce_hint_pep484612646_subbed_typeargs_to_hints`
+    :func:`beartype._check.convert._reduce._pep.typearg.redpeptypeargs.reduce_hint_subbed`
     reducer.
     '''
 
     # ....................{ IMPORTS                        }....................
     # Defer test-specific imports.
     from beartype.roar import BeartypeDecorHintPep484612646Exception
-    from beartype._check.convert._reduce._pep.pep646.redpep484612646typearg import (
-        reduce_hint_pep484612646_subbed_typeargs_to_hints)
     from beartype._check.cls.call.calldataexternal import (
         BEARTYPE_CALL_EXTERNAL_META)
+    from beartype._check.convert._reduce._pep.typearg.redpeptypeargs import (
+        reduce_hint_subbed)
     from beartype._util.py.utilpyversion import IS_PYTHON_AT_LEAST_3_12
     from beartype_test.a00_unit.data.pep.pep484.data_pep484 import (
         S,
@@ -276,7 +276,7 @@ def test_reduce_hint_pep484612646_subbed_typeargs_to_hints() -> None:
     # ....................{ PEP 484                        }....................
     # Assert that this reducer reduces the PEP 484-compliant "typing.Generic"
     # superclass subscripted by only type variables to simply that superclass.
-    assert reduce_hint_pep484612646_subbed_typeargs_to_hints(
+    assert reduce_hint_subbed(
         call_curr=BEARTYPE_CALL_EXTERNAL_META, hint=Generic[S, T]) is Generic
 
     # ....................{ PEP 695                        }....................
@@ -291,10 +291,10 @@ def test_reduce_hint_pep484612646_subbed_typeargs_to_hints() -> None:
     if IS_PYTHON_AT_LEAST_3_12:
         # Defer version-specific imports.
         from beartype_test.a00_unit.data.pep.pep695.data_pep695util import (
-            unit_test_reduce_hint_pep484612646_subbed_typeargs_to_hints_for_pep695)
+            unit_test_reduce_hint_subbed_for_pep695)
 
         # Perform this test.
-        unit_test_reduce_hint_pep484612646_subbed_typeargs_to_hints_for_pep695()
+        unit_test_reduce_hint_subbed_for_pep695()
     # Else, this interpreter targets Python < 3.12 and thus fails to support PEP
     # 695.
 
@@ -302,7 +302,7 @@ def test_reduce_hint_pep484612646_subbed_typeargs_to_hints() -> None:
     # Assert this reducer raises the expected exception when the passed object
     # is *NOT* a PEP 484- or 646-compliant type parameter.
     with raises(BeartypeDecorHintPep484612646Exception):
-        reduce_hint_pep484612646_subbed_typeargs_to_hints(
+        reduce_hint_subbed(
             call_curr=BEARTYPE_CALL_EXTERNAL_META,
             hint='In thy devastating omnipotence,',
         )

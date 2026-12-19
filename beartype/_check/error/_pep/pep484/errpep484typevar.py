@@ -44,7 +44,7 @@ This private submodule is *not* intended for importation by downstream callers.
 #     # ....................{ LOCALS                         }....................
 #     # Hint mapped to by this type variable if one or more transitive parent
 #     # hints previously mapped this type variable to a hint *OR* "None".
-#     hint_child: Optional[Hint] = cause.typearg_to_hint.get(cause.hint_curr_sanified)  # pyright: ignore
+#     hint_child: Optional[Hint] = cause.typearg_to_hint_subbing.get(cause.hint_curr_sanified)  # pyright: ignore
 #
 #     # ....................{ REDUCTION                      }....................
 #     # If *NO* transitive parent hints previously mapped this type variable to a

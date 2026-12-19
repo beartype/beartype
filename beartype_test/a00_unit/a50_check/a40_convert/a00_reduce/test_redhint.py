@@ -18,10 +18,6 @@ This submodule unit tests the public API of the private
 from beartype_test._util.mark.pytmark import ignore_warnings
 
 # ....................{ TESTS ~ reducers                   }....................
-#FIXME: This unit test is getting a bit long in the tooth. Consider splitting
-#into smaller PEP-specific unit tests using the same pseudo-fixture approach as
-#implemented by the "beartype_test.a00_unit.data.hint.pep.data_pepfixture"
-#submodule.
 def test_reduce_hint(
     hints_reduction_meta: (
         'tuple[beartype_test.a00_unit.data.hint.cls.data_clshintreduce.HintReductionABC]')) -> None:
@@ -47,41 +43,48 @@ def test_reduce_hint(
 
     # ....................{ PASS                           }....................
     # For each reduction case...
-    for hint_reduction_meta in hints_reduction_meta:
-        # With beartype decorator call metadata encapsulating the implicit
-        # decoration of an arbitrary method of an arbitrary type, itself
-        # decorated explicitly via a type stack.
+    for hint_reduction_expect_meta in hints_reduction_meta:
+        # With beartype decorator call metadata simulating the decoration of an
+        # arbitrary method of a type under this type stack.
         with new_decor_func(
-            conf=hint_reduction_meta.conf,
-            cls_stack=hint_reduction_meta.cls_stack,
+            conf=hint_reduction_expect_meta.conf,
+            cls_stack=hint_reduction_expect_meta.cls_stack,
             # Arbitrary callable annotated by one or more arbitrary type hints,
             # passed purely to satisfy API constraints.
             func_wrappee=test_reduce_hint,
         ) as call_curr:
             # If this is case encapsulates a valid reduction...
-            if isinstance(hint_reduction_meta, HintReductionValid):
+            if isinstance(hint_reduction_expect_meta, HintReductionValid):
                 # Sanified metadata encapsulating the reduction of this hint.
-                hint_reduced_sane = reduce_hint(
+                hint_reduction_actual_sane = reduce_hint(
                     call_curr=call_curr,
-                    conf=hint_reduction_meta.conf,
-                    hint=hint_reduction_meta.hint_unreduced,
+                    conf=hint_reduction_expect_meta.conf,
+                    hint=hint_reduction_expect_meta.hint_unreduced,
                 )
 
                 # Assert that this reduction produced the expected output hint.
                 assert (
-                    hint_reduced_sane.hint == hint_reduction_meta.hint_reduced)
+                    hint_reduction_actual_sane.hint ==
+                    hint_reduction_expect_meta.hint_reduced
+                )
             # Else, this case encapsulates an invalid reduction by elimination.
             else:
                 # Assert this to be the case.
-                assert isinstance(hint_reduction_meta, HintReductionInvalid)
+                assert isinstance(
+                    hint_reduction_expect_meta, HintReductionInvalid)
 
                 # Assert that this reducer raises the expected type of exception
                 # when passed this input hint.
-                with raises(hint_reduction_meta.exception_type):
+                #
+                # Note that reducers intentionally raise cached exceptions for
+                # efficiency. Ergo, we necessarily prefer the standard
+                # pytest.raises() context manager over our non-standard
+                # raises_uncached() context manager.
+                with raises(hint_reduction_expect_meta.exception_type):
                     reduce_hint(
                         call_curr=call_curr,
-                        conf=hint_reduction_meta.conf,
-                        hint=hint_reduction_meta.hint_unreduced,
+                        conf=hint_reduction_expect_meta.conf,
+                        hint=hint_reduction_expect_meta.hint_unreduced,
                     )
 
 # ....................{ TESTS ~ raiser                     }....................
