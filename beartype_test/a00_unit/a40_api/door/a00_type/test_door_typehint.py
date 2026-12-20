@@ -253,6 +253,50 @@ def test_door_typehint_compare_equals(door_cases_equals: (
         assert typehint_b != TYPEHINT_UNEQUAL
 
 
+def test_door_typehint_literal_union_hash_containers() -> None:
+    '''
+    Test that :class:`beartype.door.TypeHint` wrappers over unions of
+    asymmetric or overlapping :pep:`586`-compliant ``typing.Literal[...]``
+    partitions behave consistently inside hash-based containers (``set``,
+    ``dict``) alongside their flattened ``typing.Literal[...]`` equivalent.
+    '''
+
+    # Defer test-specific imports.
+    from beartype.door import TypeHint
+    from typing import (
+        Literal,
+        Union,
+    )
+
+    union_a = TypeHint(Literal[1, 2] | Literal[3])
+    union_b = TypeHint(Literal[1, 3] | Literal[2])
+    union_c = TypeHint(Union[Literal[1, 2], Literal[2, 3]])
+    flat = TypeHint(Literal[1, 2, 3])
+    other = TypeHint(Literal[1, 2, 4])
+
+    assert union_a == union_b == union_c == flat
+    assert hash(union_a) == hash(union_b) == hash(union_c) == hash(flat)
+    assert len({union_a, union_b, union_c, flat}) == 1
+    assert len({union_a, flat, other}) == 2
+
+    mapping = {union_a: 'value'}
+    assert mapping[flat] == 'value'
+    assert mapping[union_b] == 'value'
+    assert mapping[union_c] == 'value'
+    assert other not in mapping
+
+    # Distinct int/bool literals (1 vs True) must remain distinct even when
+    # flattened or grouped asymmetrically.
+    int_bool_union = TypeHint(Literal[1, 2] | Literal[True])
+    int_bool_flat = TypeHint(Literal[1, 2, True])
+    int_only = TypeHint(Literal[1, 2])
+    assert int_bool_union == int_bool_flat
+    assert hash(int_bool_union) == hash(int_bool_flat)
+    assert int_bool_union != int_only
+    assert int_bool_flat != int_only
+    assert len({int_bool_union, int_bool_flat, int_only}) == 2
+
+
 #FIXME: *WOEFULLY AND EMBARRASSINGLY INADEQUATE.* Unsurprisingly, it turns out
 #that implementing rich comparisons between arbitrary type hints is
 #astonishingly non-trivial. Just consider the PEP 484-compliant "typing.Any"

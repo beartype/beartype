@@ -223,6 +223,28 @@ def door_cases_equals() -> 'tuple[tuple[object, object, bool]]':
         (Literal[1, 2], Literal[1] | Literal[2], True,),
         (Literal[1, None], Literal[None] | Literal[1], True,),
 
+        # PEP (484|604)-compliant unions over asymmetric or overlapping
+        # partitions of PEP 586-compliant "typing.Literal" hints are equal and
+        # share the same hash as their flattened literal hints (and each other).
+        (Literal[1, 2] | Literal[3], Literal[1, 2, 3], True,),
+        (Union[Literal[1, 2], Literal[3]], Literal[1, 2, 3], True,),
+        (Literal[1, 2] | Literal[3], Literal[1, 3] | Literal[2], True,),
+        (Literal[1, 2] | Literal[2, 3], Literal[1, 2, 3], True,),
+        (Literal[1, 2] | Literal[3, 4], Literal[1, 2, 3, 4], True,),
+        (Literal[1, 2] | Literal[3] | str, Literal[1, 2, 3] | str, True,),
+        (Literal[1, 2] | None, Literal[1, 2, None], True,),
+        (Literal[1, None] | Literal[2], Literal[1, 2, None], True,),
+        (Literal[1, None] | Literal[2], Literal[1] | Literal[2] | None, True,),
+        (Literal[1, None] | None, Literal[1] | None, True,),
+        (Literal[1, 2] | bool, Literal[1] | Literal[2] | bool, True,),
+        (Literal[1, 2] | int, int, True,),
+        (Literal[1, 2] | Literal[3], Literal[1, 2, 4], False,),
+        (Literal[1, 2] | Literal[True], Literal[1, 2, True], True,),
+        (Literal[1, True], Literal[1] | Literal[True], True,),
+        (Literal[1, True], Literal[1], False,),
+        (Literal[0, False], Literal[0] | Literal[False], True,),
+        (Literal[0, False], Literal[0], False,),
+
         # PEP 586-compliant hints subscripted by *ONLY* the PEP 484-compliant
         # "None" singleton (i.e., "Literal[None]") are semantically equivalent
         # to both that singleton and its type under PEP 586 semantics. *lol*

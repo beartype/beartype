@@ -209,7 +209,6 @@ def get_hint_pep586_literals(
 
 # ....................{ FACTORIES                          }....................
 #FIXME: Unit test us up, please.
-@callable_cached
 def make_hint_pep586_literal(hints: TupleHints) -> Hint:
     '''
     :pep:`586`-compliant **literal type hint** (i.e., subscription of the
@@ -238,6 +237,21 @@ def make_hint_pep586_literal(hints: TupleHints) -> Hint:
     '''
     assert isinstance(hints, tuple), f'{repr(hints)} not tuple.'
 
-    # Return the PEP 586-compliant union dynamically created by deferring to
-    # the pure-Python typing.Union.__getitem__() instance method.
-    return Literal.__getitem__(hints)  # type: ignore[return-value]
+    # Key the memoized cache by both value and exact type so distinct PEP 586
+    # literals that compare equal in Python (e.g., "1" and "True", "0" and
+    # "False") do not collide in the cache.
+    return _make_hint_pep586_literal_typed(
+        tuple((hint, type(hint)) for hint in hints))
+
+
+@callable_cached
+def _make_hint_pep586_literal_typed(
+    typed_hints: tuple[tuple[object, type], ...]) -> Hint:
+    '''
+    Memoized helper for :func:`.make_hint_pep586_literal` keyed on
+    ``(literal_value, type(literal_value))`` pairs.
+    '''
+
+    # Return the PEP 586-compliant literal hint dynamically created by deferring
+    # to the pure-Python typing.Literal.__getitem__() instance method.
+    return Literal.__getitem__(tuple(hint for hint, _ in typed_hints))  # type: ignore[return-value]

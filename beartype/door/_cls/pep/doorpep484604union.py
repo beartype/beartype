@@ -93,6 +93,7 @@ class UnionTypeHint(TypeHint):
 
         # ..................{ IMPORTS                        }..................
         # Avoid circular import dependencies.
+        from beartype.door._cls.pep.doorpep586 import LiteralTypeHint
         from beartype.door._cls.pep.pep484.doorpep484any import AnyTypeHint
 
         # ..................{ PREAMBLE                       }..................
@@ -143,10 +144,23 @@ class UnionTypeHint(TypeHint):
         # being visited by the inner "while" loop below.
         branch_that_index = 0
 
-        # Efficiently indexable tuple of all trivially unique child hints (i.e.,
-        # child hints that are *NOT* trivial duplicates of one another)
-        # subscripting this union.
-        branches = tuple(branches_nonunique)
+        # Flatten any multi-argument PEP 586-compliant literal branches (e.g.,
+        # "Literal[1, 2]") into their single-argument literal branches (e.g.,
+        # "Literal[1]", "Literal[2]") so that unions over asymmetric partitions
+        # of literals (e.g., "Literal[1, 2] | Literal[3]" and
+        # "Literal[1, 3] | Literal[2]") compare equal and share the same hash
+        # as their flattened literal hint (e.g., "Literal[1, 2, 3]").
+        branches_list: list[TypeHint] = []
+        for branch in branches_nonunique:
+            if isinstance(branch, LiteralTypeHint) and len(branch._args) >= 2:
+                branches_list.extend(
+                    branch._union_args_unpacked_wrapped._branches)
+            else:
+                branches_list.append(branch)
+
+        # Efficiently indexable tuple of all child hints subscripting this
+        # union after flattening multi-argument literal branches.
+        branches = tuple(branches_list)
 
         # Total number of trivially unique child hints subscripting this union.
         branches_len = len(branches)
@@ -200,6 +214,9 @@ class UnionTypeHint(TypeHint):
             # While one or more child hints subscripting this union have yet to
             # be visited by this inner "while" loop...
             while branch_that_index < branches_len:
+                # Branch currently being visited by this inner "while" loop.
+                branch_that = branches[branch_that_index]
+
                 # If...
                 if (
                     # The outer child hint being visited is *NOT* the same as
@@ -213,8 +230,19 @@ class UnionTypeHint(TypeHint):
                     # being appended to the "branches_unique" list.
                     branch_this_index != branch_that_index and
                     # This outer child hint is a subhint of this inner child
-                    # hint...
-                    branch_this.is_subhint(branches[branch_that_index])
+                    # hint *AND*...
+                    branch_this.is_subhint(branch_that) and
+                    # Either these two child hints are *NOT* mutually equivalent
+                    # subhints *OR* this duplicate occurs later than its earlier
+                    # equivalent sibling. This keeps the first representative
+                    # of equivalent branches (e.g., duplicate "Literal[2]" from
+                    # "Literal[1, 2] | Literal[2, 3]" or "Literal[None]" and
+                    # "None" from "Literal[1, None] | None") instead of dropping
+                    # all of them.
+                    not (
+                        branch_this_index < branch_that_index and
+                        branch_that.is_subhint(branch_this)
+                    )
                 ):
                     # Then this outer child hint is *NOT* subhint-unique. In
                     # this case, avoid appending this outer child hint to this
