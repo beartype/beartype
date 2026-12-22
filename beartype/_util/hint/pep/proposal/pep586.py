@@ -209,15 +209,17 @@ def get_hint_pep586_literals(
 
 # ....................{ FACTORIES                          }....................
 #FIXME: Unit test us up, please.
-@callable_cached
-def make_hint_pep586_literal(hints: TupleHints) -> Hint:
+def make_hint_pep586(hints: TupleHints) -> Hint:
     '''
     :pep:`586`-compliant **literal type hint** (i.e., subscription of the
     :attr:`typing.Literal` type hint factory) subscripted by the zero or more
     literal objects in the passed (possibly empty) tuple.
 
-    This factory is memoized for efficiency. Sadly, the :pep:`586`-compliant 
-    :attr:`typing.Literal` type hint factory is *not* intrinsically memoized:
+    Caveats
+    -------
+    This factory is intentionally *not* memoized (e.g., by the
+    ``@callable_cached`` decorator). Sadly, the :pep:`586`-compliant 
+    :attr:`typing.Literal` type hint factory is also *not* memoized:
 
     .. code-block:: pycon
 
@@ -225,9 +227,21 @@ def make_hint_pep586_literal(hints: TupleHints) -> Hint:
        >>> Literal[1] is Literal[1]
        False  # <-- what are we even doing here, python
 
+    Callers transitively calling this factory should thus be memoized.
+    Since this currently is the case, this caveat is currently a non-issue. If
+    this caveat ever becomes an issue in the future, note that this factory is
+    *not* trivially amenable to memoization. Why? Because some literal objects
+    that syntactically compare equal are *not* semantically equal under
+    :pep:`586` (e.g., ``1 == True``, ``0 == False``). *All* trivial memoization
+    approaches (including the ``@callable_cached`` decorator) cache via
+    dictionary keys. If applied here, those approaches would then erroneously
+    consider semantically unequal literals objects to be equal under syntactic
+    equality and thus erroneously return incorrect literal hints (e.g.,
+    ``Literal[1]`` when this factory was instead passed ``(True,)``).
+
     Parameters
     ----------
-    hint : TupleHints
+    hint : tuple[Hint, ...]
         Tuple of all literal objects with which to subscript the new returned
         literal type hint.
 
@@ -237,6 +251,7 @@ def make_hint_pep586_literal(hints: TupleHints) -> Hint:
         Literal type hint subscripted by these child hints.
     '''
     assert isinstance(hints, tuple), f'{repr(hints)} not tuple.'
+    assert hints, 'Tuple empty.'
 
     # Return the PEP 586-compliant union dynamically created by deferring to
     # the pure-Python typing.Union.__getitem__() instance method.

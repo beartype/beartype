@@ -19,7 +19,6 @@ from beartype.door._cls.doorabc import (
     TupleTypeHints,
     TypeHint,
 )
-# from beartype._data.typing.datatypingport import Hint
 from beartype._util.cache.func.utilcacheproperty import (
     get_property_var_name,
     property_cached,
@@ -76,14 +75,14 @@ class UnionTypeHint(TypeHint):
         Tuple of all **subhint-unique branches** (i.e., high-level type hint
         wrappers encapsulating all low-level **subhint-unique child hints**
         (i.e., child hints that are *not* subhints of any other child hint)
-        subscripting this union) of this type hint wrapper.
+        subscripting this union) of this union.
 
         If this union is unsubscripted (e.g., is the :pep:`484`-compliant
         unsubscripted :obj:`typing.Union` type hint factory), this union is
         implicitly subscripted by :obj:`typing.Any` under :pep:`484`
-        conventions. This property pretends this union was explicitly
-        subscripted by :obj:`typing.Any` by trivially returning
-        `frozenset((TypeHint(typing.Any),))`. Don't ask. We don't.
+        conventions. In thas case, this property pretends this union was
+        explicitly subscripted by :obj:`typing.Any` by trivially returning the
+        1-tuple singleton ``(TypeHint(typing.Any),)`. Don't ask. We don't.
 
         Returns
         -------
@@ -93,6 +92,7 @@ class UnionTypeHint(TypeHint):
 
         # ..................{ IMPORTS                        }..................
         # Avoid circular import dependencies.
+        from beartype.door._cls.pep.doorpep586 import LiteralTypeHint
         from beartype.door._cls.pep.pep484.doorpep484any import AnyTypeHint
 
         # ..................{ PREAMBLE                       }..................
@@ -143,10 +143,14 @@ class UnionTypeHint(TypeHint):
         # being visited by the inner "while" loop below.
         branch_that_index = 0
 
-        # Efficiently indexable tuple of all trivially unique child hints (i.e.,
+        # Efficiently indexable list of all trivially unique child hints (i.e.,
         # child hints that are *NOT* trivial duplicates of one another)
         # subscripting this union.
-        branches = tuple(branches_nonunique)
+        #
+        # Note that this sequence is intentionally defined as a mutable list
+        # rather than an immutable tuple, due to being mutated during iteration
+        # in subtle edge cases. *gulp*
+        branches = list(branches_nonunique)
 
         # Total number of trivially unique child hints subscripting this union.
         branches_len = len(branches)
@@ -163,6 +167,7 @@ class UnionTypeHint(TypeHint):
             # Child hint currently being visited by this outer "while" loop.
             branch_this = branches[branch_this_index]
 
+            # ..................{ PEP ~ 484                  }..................
             # If this child hint is the PEP 484-compliant "typing.Any"
             # catch-all singleton...
             #
@@ -183,66 +188,124 @@ class UnionTypeHint(TypeHint):
             # eventually be "branch_that" and thus trigger this conditional,
             # thus correctly obliterating all previously accumulated results.
             if isinstance(branch_this, AnyTypeHint):
-                # Reduces this list to the 1-list containing *ONLY* "Any", thus
+                # Reduce this list to the 1-list containing *ONLY* "Any", thus
                 # obliterating *ALL* previously accumulated subhint-unique child
                 # hints.
-                branches_unique = [branch_this]
+                branches_unique = [branch_this,]
 
                 # Immediately halt this outer "while" loop.
                 break
             # Else, this child hint is *NOT* the PEP 484-compliant "typing.Any"
             # catch-all singleton.
-
-            # 0-based index of the child hint subscripting this union currently
-            # being visited by the inner "while" loop below.
-            branch_that_index = 0
-
-            # While one or more child hints subscripting this union have yet to
-            # be visited by this inner "while" loop...
-            while branch_that_index < branches_len:
-                # If...
-                if (
-                    # The outer child hint being visited is *NOT* the same as
-                    # the inner child hint being visited *AND*...
-                    #
-                    # Note that this is *NOT* simply a microoptimization. Every
-                    # type hint is necessarily a subhint of itself. Thus,
-                    # permitting this outer child hint to be compared as a
-                    # subhint against itself would trigger the "break" statement
-                    # for *ALL* child hints, preventing *ANY* child hints from
-                    # being appended to the "branches_unique" list.
-                    branch_this_index != branch_that_index and
-                    # This outer child hint is a subhint of this inner child
-                    # hint...
-                    branch_this.is_subhint(branches[branch_that_index])
-                ):
-                    # Then this outer child hint is *NOT* subhint-unique. In
-                    # this case, avoid appending this outer child hint to this
-                    # list and instead silently continue to the next child hint.
-                    break
-                # Else, either:
-                # * The outer child hint being visited is the same as the inner
-                #   child hint being visited *OR*...
-                # * This outer child hint is *NOT* a subhint of this inner child
-                #   hint.
-                #
-                # In either case, this iteration has yielded insufficient data
-                # to decide this outer child hint is subhint-unique. In this
-                # case, proceed to the next inner child hint.
-
-                # Increment the 0-based index of the child hint subscripting
-                # this union currently being visited by this inner "while" loop.
-                branch_that_index += 1
-            # Else, the nested "for" loop above did *NOT* trigger the "break"
-            # statement for this outer child hint, which must thus be
-            # subhint-unique. Append this outer child hint to this list.
+            #
+            # ..................{ PEP ~ 586                  }..................
+            # If...
+            elif (
+                # This child hint is a PEP 586-compliant literal hint *AND*...
+                isinstance(branch_this, LiteralTypeHint) and
+                # This literal hint is subscripted by two or more literal
+                # objects (e.g., "typing.Literal[1, 2]")...
+                len(branch_this.args) >= 2
+            ):
+            # Unpack (i.e., expand, explode) this single literal hint into two
+            # or more type hint wrappers, each encapsulating one new literal
+            # hint subscripted *ONLY* by a single literal object (e.g.,
+            # "TypeHint(Literal[1])" and "TypeHint(Literal[2])" if this branch
+            # is "TypeHint(Literal[1, 2])"). Doing so ensures that unions over
+            # asymmetric partitions of literals (e.g., "Literal[1, 2] |
+            # Literal[3]" and "Literal[1, 3] | Literal[2]") preserve
+            # equality-hash consistency by both comparing equal and sharing the
+            # same hashes: e.g.,
+            #     >>> from beartype.door import TypeHint  # <-- boring
+            #     >>> from typing import Literal  # <----- moar boring
+            #
+            #     # All possible literal partitions over the first three
+            #     # positive integers.
+            #     >>> part1 = Literal[1, 2] | Literal[3]
+            #     >>> part2 = Literal[1] | Literal[2, 3]
+            #     >>> part3 = Literal[1, 2, 3]
+            #
+            #     # Do these partitions all compare equal!?
+            #     >>> TypeHint(part1) == TypeHint(part2) == TypeHint(part3)
+            #     True  # <-- something beautiful just happened
+            #
+            #     # Do these partitions all share the same hashes!?!?
+            #     >>> hash(TypeHint(part1)) == (
+            #     ... hash(TypeHint(part2)) == (
+            #     ... hash(TypeHint(part3))
+            #     True  # <-- something something hallelujah
+            #
+            # Specifically...
+                #FIXME: Comment us up, yo! *sigh*
+                branch_this_literals_wrapped = (
+                    branch_this._union_args_unpacked_wrapped._branches)
+                print(f'branches before PEP 586 unpack: {branches} [{branch_this_index}] @ {branches_len}')
+                branches[branch_this_index:branch_this_index + 1] = (
+                    branch_this_literals_wrapped)
+                branches_len = len(branches)
+                # print(f'branches after PEP 586 unpack: {branches} [{branch_this_index}] @ {branches_len}')
+            # Else, either:
+            # * This child hint is not a PEP 586-compliant literal hint *OR*...
+            # * This child hint is a PEP 586-compliant literal hint subscripted
+            #   by only one literal object (e.g., "typing.Literal[1]"), in which
+            #   case the unpacking performed above is clearly irrelevant.
+            #
+            # In either case...
             else:
-                branches_unique.append(branch_this)  # type: ignore[arg-type]
+                # ..................{ UNIQUE                 }..................
+                # 0-based index of the child hint subscripting this union
+                # currently being visited by the inner "while" loop below.
+                branch_that_index = 0
 
-            # Increment the 0-based index of the child hint subscripting this
-            # union currently being visited by this outer "while" loop.
-            branch_this_index += 1
+                # While one or more child hints subscripting this union have yet
+                # to be visited by this inner "while" loop...
+                while branch_that_index < branches_len:
+                    #FIXME: Rewrap comments. Ugh!
+                    # If...
+                    if (
+                        # The outer child hint being visited is *NOT* the same as
+                        # the inner child hint being visited *AND*...
+                        #
+                        # Note that this is *NOT* simply a microoptimization. Every
+                        # type hint is necessarily a subhint of itself. Thus,
+                        # permitting this outer child hint to be compared as a
+                        # subhint against itself would trigger the "break" statement
+                        # for *ALL* child hints, preventing *ANY* child hints from
+                        # being appended to the "branches_unique" list.
+                        branch_this_index != branch_that_index and
+                        # This outer child hint is a subhint of this inner child
+                        # hint...
+                        branch_this.is_subhint(branches[branch_that_index])
+                    ):
+                        # Then this outer child hint is *NOT* subhint-unique. In
+                        # this case, avoid appending this outer child hint to this
+                        # list and instead silently continue to the next child hint.
+                        break
+                    # Else, either:
+                    # * The outer child hint being visited is the same as the inner
+                    #   child hint being visited *OR*...
+                    # * This outer child hint is *NOT* a subhint of this inner child
+                    #   hint.
+                    #
+                    # In either case, this iteration has yielded insufficient data
+                    # to decide this outer child hint is subhint-unique. In this
+                    # case, proceed to the next inner child hint.
 
+                    # Increment the 0-based index of the child hint subscripting
+                    # this union currently being visited by this inner "while" loop.
+                    branch_that_index += 1
+                # Else, the nested "for" loop above did *NOT* trigger the "break"
+                # statement for this outer child hint, which must thus be
+                # subhint-unique. Append this outer child hint to this list.
+                else:
+                    branches_unique.append(branch_this)  # type: ignore[arg-type]
+
+                # ..................{ NEXT                       }..................
+                # Increment the 0-based index of the child hint subscripting this
+                # union currently being visited by this outer "while" loop.
+                branch_this_index += 1
+
+        # ..................{ RETURN                         }..................
         # Assert that this union is subscripted by at least one subhint-unique
         # child hint (as a crude sanity check). By definition, *ALL* unions
         # *MUST* satisfy this basic constraint.
@@ -251,7 +314,6 @@ class UnionTypeHint(TypeHint):
             f'{repr(self)} subscripted by no subhint-unique child type hints.'
         )
 
-        # ..................{ RETURN                         }..................
         # Return a tuple coerced from this list.
         return tuple(branches_unique)
 

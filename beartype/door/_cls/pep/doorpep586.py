@@ -20,7 +20,7 @@ from beartype._util.cache.func.utilcacheproperty import (
     get_property_var_name,
     property_cached,
 )
-from beartype._util.hint.pep.proposal.pep586 import make_hint_pep586_literal
+from beartype._util.hint.pep.proposal.pep586 import make_hint_pep586
 from beartype._util.hint.pep.proposal.pep484.pep484604union import (
     make_hint_pep484604_union)
 from collections.abc import Hashable
@@ -88,6 +88,10 @@ class LiteralTypeHint(TypeHint):
         * ``hint_child`` is that child literal.
         * ``hint_child_type`` is the type of that child literal.
 
+        This frozen set is memoized for efficiency.
+
+        Design
+        ------
         Note that this frozen set intentionally associates each child literal
         with its type. Why? Obscure edge cases in the
         :meth:`._is_subhint` method, which leverages this low-level set to
@@ -124,7 +128,7 @@ class LiteralTypeHint(TypeHint):
           or :pep:`604`-compliant union iteratively subscripted by one new
           :pep:`586`-compliant literal hint subscripted by each of these child
           literals alone (e.g.,
-          ``beartype.door.TypeHint(typing.Literal[0xCAFEBABE],
+          ``beartype.door.TypeHint(typing.Literal[0xCAFEBABE] |
           typing.Literal['so cafe so babe'])``).
         '''
 
@@ -144,9 +148,7 @@ class LiteralTypeHint(TypeHint):
         # each child hint subscripting this parent literal hint (e.g.,
         # "(Literal[1], Literal[2])" if this hint is "Literal[1, 2]").
         union_literals = tuple(
-            make_hint_pep586_literal((hint_child,))
-            for hint_child in self._args
-        )
+            make_hint_pep586((hint_child,)) for hint_child in self._args)
 
         # PEP 484- or 604-compliant union subscripted by these new PEP
         # 586-compliant literal hints (e.g., "UnionTypeHint(Literal[1] |

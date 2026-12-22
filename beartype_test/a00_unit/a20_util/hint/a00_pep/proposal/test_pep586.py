@@ -15,10 +15,9 @@ This submodule unit tests the public API of the private
 # WARNING: To raise human-readable test errors, avoid importing from
 # package-specific submodules at module scope.
 #!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-from pytest import raises
 
-# ....................{ TESTS                              }....................
-def test_is_hint_pep586() -> None:
+# ....................{ TESTS ~ raiser                     }....................
+def test_die_unless_hint_pep586() -> None:
     '''
     Test the
     :func:`beartype._util.hint.pep.proposal.pep586.die_unless_hint_pep586`
@@ -33,8 +32,9 @@ def test_is_hint_pep586() -> None:
         die_unless_hint_pep586)
     from beartype._util.api.standard.utiltyping import get_typing_attrs
     from enum import Enum
+    from pytest import raises
 
-    # ....................{ LOCALS                         }....................
+    # ....................{ ENUMERATIONS                   }....................
     class _Color(Enum):
         '''
         Arbitrary enumeration to be tested below.
@@ -42,7 +42,7 @@ def test_is_hint_pep586() -> None:
 
         RED = 0
 
-
+    # ....................{ LOCALS                         }....................
     # Tuple of arbitrary objects permissible for use as arguments subscripting
     # PEP 586-compliant "Literal" type hints.
     #
@@ -104,3 +104,36 @@ def test_is_hint_pep586() -> None:
         with raises(BeartypeDecorHintPep586Exception):
             die_unless_hint_pep586(Literal[
                 26, "hello world", b"hello world", True, object(), _Color.RED])
+
+# ....................{ TESTS ~ factory                    }....................
+def test_make_hint_pep586() -> None:
+    '''
+    Test the :func:`beartype._util.hint.pep.proposal.pep586.make_hint_pep586`
+    factory.
+    '''
+
+    # ....................{ IMPORTS                        }....................
+    # Defer test-specific imports.
+    from beartype._util.hint.pep.proposal.pep586 import (
+        make_hint_pep586)
+    from typing import Literal
+    from pytest import raises
+
+    # ....................{ PASS                           }....................
+    # Assert that this factory when passed two syntactically equal but
+    # semantically unequal PEP 586-compliant literal objects (i.e., "1 == True")
+    # returns two syntactically unequal PEP 586-compliant literal type hints.
+    assert make_hint_pep586((1,)) == Literal[1]
+    assert make_hint_pep586((True,)) == Literal[True]
+
+    # Assert that this factory when passed two or more literal objects returns
+    # the expected PEP 586-compliant literal type hint.
+    assert make_hint_pep586(
+        ('Easily onward,', 'thorough flowers and weed.',)) == (
+        Literal['Easily onward,', 'thorough flowers and weed.'])
+
+    # ....................{ FAIL                           }....................
+    # Assert that this factory raises the expected exception when passed the
+    # empty tuple.
+    with raises(AssertionError):
+        make_hint_pep586(())

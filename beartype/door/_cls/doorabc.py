@@ -955,7 +955,7 @@ class TypeHint(Generic[T_Hint], metaclass=_TypeHintMetaclass):
     def _args_wrapped_tuple(self) -> tuple['TypeHint', ...]:
         '''
         Tuple of the zero or more high-level **child type hint wrappers** (i.e.,
-        :class:`TypeHint` instances) wrapping the low-level child hints
+        :class:`.TypeHint` instances) wrapping the low-level child hints
         subscripting (indexing) the low-level parent hint wrapped by this
         wrapper.
 
@@ -973,7 +973,7 @@ class TypeHint(Generic[T_Hint], metaclass=_TypeHintMetaclass):
     def _args_wrapped_frozenset(self) -> frozenset['TypeHint']:
         '''
         Frozen set of the zero or more high-level **child type hint wrappers**
-        (i.e., :class:`TypeHint` instances) wrapping the low-level child hints
+        (i.e., :class:`.TypeHint` instances) wrapping the low-level child hints
         subscripting (indexing) the low-level parent hint wrapped by this
         wrapper.
 
