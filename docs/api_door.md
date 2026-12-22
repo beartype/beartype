@@ -64,7 +64,7 @@ Release the bloodthirsty examples!
 >>> from beartype.typing import List, Sequence
 
 # Type-check an object violating a type hint.
->>> die_if_unbearable("My people ate them all!", List[int] | None])
+>>> die_if_unbearable("My people ate them all!", List[int] | None)
 BeartypeDoorHintViolation: Object 'My people ate them all!' violates type
 hint list[int] | None, as str 'My people ate them all!' not list or <class
 "builtins.NoneType">.
@@ -132,7 +132,7 @@ True
 >>> is_bearable('Comets: the icebergs of the sky.', bool | None)
 False
 >>> isinstance('Comets: the icebergs of the sky.', bool | None)
-True
+False
 ```
 
 `is_bearable` is also a *spiritual* superset of the `issubclass` builtin. `is_bearable` can be safely called wherever `issubclass` is called by replacing the superclass(es) to be tested against with a `type[{cls}]` or `type[{cls1}] | ... | type[{clsN}]` type hint:
@@ -159,7 +159,7 @@ True
 >>> is_bearable(bool, Type[str] | Type[float])
 False
 >>> issubclass(bool, (str, float))
-True
+False
 ```
 
 `is_bearable` also performs [PEP 647]-compliant type narrowing with the standard `typing.TypeGuard` type hint, facilitating communication between beartype and static type-checkers (e.g., mypy, pyright). See [this FAQ entry for further details](faq.md#with-type-narrowing).
@@ -360,7 +360,7 @@ TypeHint(<class 'NoneType'>)
 >>> union_hint[0]
 TypeHint(<class 'int'>)
 >>> union_hint[-1]
-TypeHint(<class 'str'>)
+TypeHint(<class 'NoneType'>)
 
 # DOOR hints can be sliced Pythonically -- unlike normal type hints.
 >>> union_hint[0:2]
@@ -529,12 +529,13 @@ Seriously. That's it. That's the property. This isn't *Principia Mathematica*. T
 - The `typing.Generic` and `typing.Protocol` superclasses, both of which impose no constraints *in and of themselves.* Since all possible objects satisfy both superclasses. both superclasses are equivalent to the ignorable `object` root superclass: e.g.,
 
 ```pycon
->>> from typing as Protocol
->>> isinstance(object(), Protocol)
+>>> from beartype.door import is_bearable
+>>> from typing import Protocol
+>>> is_bearable(object(), Protocol)
 True  # <-- uhh...
->>> isinstance('wtfbro', Protocol)
+>>> is_bearable('wtfbro', Protocol)
 True  # <-- pretty sure you lost me there.
->>> isinstance(0x696969, Protocol)
+>>> is_bearable(0x696969, Protocol)
 True  # <-- so i'll just be leaving then, shall i?
 ```
 
@@ -605,16 +606,16 @@ False
 
 ##### is_subhint
 
-`def beartype.door.TypeHint.is_subhint(superhint: object) -> bool`
+`def beartype.door.TypeHint.is_subhint(other: TypeHint) -> bool`
 
-- **`superhint`** (`object`): Type hint to tested as a superhint.
-- *Returns* `bool`: `True` only if this type hint is a subhint of `superhint`.
-Shorthand for calling the `beartype.door.is_subhint` function as `is_subhint(subhint=self.hint, superhint=superhint)`. I love the smell of examples in the morning.
+- **`other`** (`TypeHint`): Type hint wrapper to be tested as a superhint.
+- *Returns* `bool`: `True` only if this type hint is a subhint of `other`.
+Shorthand for calling the `beartype.door.is_subhint` function as `is_subhint(subhint=self.hint, superhint=other.hint)`. I love the smell of examples in the morning.
 
 ```pycon
 # This object-oriented approach...
 >>> from beartype.door import TypeHint
->>> TypeHint(tuple[bool]).is_subhint(tuple[int])
+>>> TypeHint(tuple[bool]).is_subhint(TypeHint(tuple[int]))
 True
 
 # ...is equivalent to this procedural approach.

@@ -206,7 +206,7 @@ from beartype import beartype
 @beartype
 class IAmABearOfNoBrainAtAll(object):
     def i_have_been_foolish(self) -> str:
-        return 'A fly can't bird, but a bird can fly.'
+        return "A fly can't bird, but a bird can fly."
 
     def and_deluded(self) -> str:
         return 'Ask me a riddle and I reply.'
@@ -216,7 +216,7 @@ class IAmABearOfNoBrainAtAll(object):
 class IAmABearOfNoBrainAtAll(object):
     @beartype
     def i_have_been_foolish(self) -> str:
-        return 'A fly can't bird, but a bird can fly.'
+        return "A fly can't bird, but a bird can fly."
 
     @beartype
     def and_deluded(self) -> str:
@@ -329,8 +329,8 @@ True
 Beartype configurations support meaningful `repr` output:
 
 ```pycon
->>> repr(BeartypeConf())
-'BeartypeConf(is_color=None, is_debug=False, is_pep484_tower=False, strategy=<BeartypeStrategy.O1: 2>)'
+>>> repr(BeartypeConf(is_debug=True, strategy=BeartypeStrategy.O0))
+'BeartypeConf(is_debug=True, strategy=BeartypeStrategy.O0)'
 ```
 
 Beartype configurations expose read-only public properties of the same names as the above parameters:
@@ -519,9 +519,9 @@ slowmobeartype = beartype(conf=BeartypeConf(strategy=BeartypeStrategy.On))
 
 # Type-check all items of the passed list. Do this only when you pretend
 # to know in your guts that this list will *ALWAYS* be ignorably small.
-@bslowmobeartype
+@slowmobeartype
 def type_check_like_maple_syrup(liquid_gold: list[int]) -> str:
-    return 'The slowest noop yet envisioned? You're not wrong.'
+    return "The slowest noop yet envisioned? You're not wrong."
 ```
 
 Strategies enforce their corresponding runtime complexities (e.g., $O(n)$) across *all* type-checks performed for callables enabling those strategies. For example, a callable configured by the `.BeartypeStrategy.On` strategy will exhibit linear $O(n)$ complexity as its overhead for type-checking each nesting level of each container passed to and returned from that callable.
@@ -629,7 +629,7 @@ Either:
       BeartypeStrategy.O0
       if I_AM_RELEASE_BUILD else
       BeartypeStrategy.O1
-  ))
+  )))
 
   # Decorate with this decorator rather than @beartype everywhere.
   @maybebeartype

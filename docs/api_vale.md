@@ -413,7 +413,7 @@ IsQuoted = Is[_is_quoted]
 # Combine multiple validators by just listing them sequentially.
 @beartype
 def desentence_lengthy_quoted_sentence(
-    text: Annotated[str, IsLengthy, IsSentence, IsQuoted]]) -> str:
+    text: Annotated[str, IsLengthy, IsSentence, IsQuoted]) -> str:
     '''
     Strip the suffixing period from a lengthy quoted sentence... 'cause.
     '''
@@ -424,7 +424,7 @@ def desentence_lengthy_quoted_sentence(
 # is exactly identical to the prior function. We do this because we can.
 @beartype
 def desentence_lengthy_quoted_sentence_part_deux(
-    text: Annotated[str, IsLengthy & IsSentence & IsQuoted]]) -> str:
+    text: Annotated[str, IsLengthy & IsSentence & IsQuoted]) -> str:
     '''
     Strip the suffixing period from a lengthy quoted sentence... again.
     '''
@@ -436,7 +436,7 @@ def desentence_lengthy_quoted_sentence_part_deux(
 # (They will thank you later. Possibly much later.)
 @beartype
 def strip_lengthy_or_quoted_sentence(
-    text: Annotated[str, IsLengthy | (IsSentence & ~IsQuoted)]]) -> str:
+    text: Annotated[str, IsLengthy | (IsSentence & ~IsQuoted)]) -> str:
     '''
     Strip the suffixing character from a string that is lengthy and/or a
     quoted sentence, because your web app deserves only the best data.
