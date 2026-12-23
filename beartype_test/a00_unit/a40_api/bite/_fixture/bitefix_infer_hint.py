@@ -102,11 +102,30 @@ def bite_cases_infer_hint() -> (
         Sized,
         ValuesView,
     )
+    from enum import (
+        Enum,
+        Flag,
+        IntEnum,
+    )
     from typing import (
         Annotated,
         Concatenate,
         Union,
     )
+
+    # ..................{ CLASSES                            }..................
+    class Color(Enum):
+        RED = 1
+
+    class Number(IntEnum):
+        ONE = 1
+
+    class Permission(Flag):
+        READ = 1
+        WRITE = 2
+
+    class Word(str, Enum):
+        YES = 'yes'
 
     # ..................{ LOCALS ~ O(1)                      }..................
     # List of all type hint inference cases (i.e., 2-tuples "(obj, hint)"
@@ -122,6 +141,13 @@ def bite_cases_infer_hint() -> (
         (True, bool),
         (73, int),
         (94.0251, float),
+
+        # Enumeration members are annotated as their enumeration types.
+        (Color.RED, Color),
+        (Number.ONE, Number),
+        (Permission.READ, Permission),
+        (Permission.READ | Permission.WRITE, Permission),
+        (Word.YES, Word),
 
         # An instance of a PEP-noncompliant class (i.e., a class *NOT* covered
         # by an existing PEP standard) satisfying no broader type hint is
@@ -391,6 +417,7 @@ def bite_cases_infer_hint() -> (
         # A list of items all of the same type is annotated as the PEP 484- or
         # 585-compliant "list" type subscripted by that type.
         (['expose', 'extreme', 'explosions!',], list[str]),
+        ([Color.RED], list[Color]),
 
         # ..................{ PEP [484|585] ~ set            }..................
         # A set of items all of the same class is annotated as the PEP 484- or
