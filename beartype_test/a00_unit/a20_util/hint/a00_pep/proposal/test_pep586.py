@@ -116,8 +116,8 @@ def test_make_hint_pep586() -> None:
     # Defer test-specific imports.
     from beartype._util.hint.pep.proposal.pep586 import (
         make_hint_pep586)
-    from typing import Literal
     from pytest import raises
+    from typing import Literal
 
     # ....................{ PASS                           }....................
     # Assert that this factory when passed two syntactically equal but

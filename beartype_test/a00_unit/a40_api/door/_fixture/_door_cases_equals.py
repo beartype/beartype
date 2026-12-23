@@ -217,11 +217,12 @@ def door_cases_equals() -> 'tuple[tuple[object, object, bool]]':
         (Literal[1, 2], Literal[1, None], False,),
         (Literal[1, None], Literal[None, 1], True,),
 
-        # PEP 586-compliant hints subscripted by two or more child hints are
-        # equal to PEP 604-compliant unions subscripted by PEP 586-compliant
-        # hints subscripted by each of those child hints individually. Brutal!
-        (Literal[1, 2], Literal[1] | Literal[2], True,),
-        (Literal[1, None], Literal[None] | Literal[1], True,),
+        # PEP 586-compliant hints subscripted by *ONLY* the literal "1" are
+        # unequal to similar hints subscripted by *ONLY* the literal "True"
+        # despite "1 == True" in Python, due to frankly indefensible decisions
+        # baked into the design of Python. In short, this case exercises an
+        # obscure edge case that a user justifiably complained about. It sucks.
+        (Literal[True], Literal[1], False,),
 
         # PEP 586-compliant hints subscripted by *ONLY* the PEP 484-compliant
         # "None" singleton (i.e., "Literal[None]") are semantically equivalent
@@ -231,12 +232,41 @@ def door_cases_equals() -> 'tuple[tuple[object, object, bool]]':
         (Literal[None, 1], None | Literal[1], True,),
         (Literal[None] | int, None | int, True,),
 
-        # PEP 586-compliant hints subscripted by *ONLY* the literal "1" are
-        # unequal to similar hints subscripted by *ONLY* the literal "True"
-        # despite "1 == True" in Python, due to frankly indefensible decisions
-        # baked into the design of Python. In short, this case exercises an
-        # obscure edge case that a user justifiably complained about.
-        (Literal[True], Literal[1], False,),
+        # PEP 586-compliant hints subscripted by two or more literal objects are
+        # equal to PEP 604-compliant unions subscripted by PEP 586-compliant
+        # hints subscripted by each of those child hints individually. Brutal!
+        (Literal[1, 2], Literal[1] | Literal[2], True,),
+        (Literal[1, None], Literal[None] | Literal[1], True,),
+
+        # PEP (484|604)-compliant unions over all possible permutations of
+        # asymmetric or overlapping partitions of two or more PEP 586-compliant
+        # hints (e.g., subdivisions of one or more literal objects unevenly
+        # distribution across two or more literal hints in unions) are all
+        # semantically equal to one another. SUPA BRUTAL!!
+        (Union[Literal[1, 2], Literal[3]], Literal[1, 2, 3], True,),
+        (Literal[1, 2] | Literal[3], Literal[1, 2, 3], True,),
+        (Literal[1, 2] | Literal[3], Literal[1, 2, 4], False,),
+        (Literal[1, 2] | Literal[3], Literal[1, 3] | Literal[2], True,),
+        (Literal[1, 2] | Literal[3] | str, Literal[1, 2, 3] | str, True,),
+        (Literal[1, 2] | Literal[2, 3], Literal[1, 2, 3], True,),
+        (Literal[1, 2] | Literal[3, 4], Literal[1, 2, 3, 4], True,),
+        (Literal[1, 2] | None, Literal[1, 2, None], True,),
+        (Literal[1, 2] | bool, Literal[1] | Literal[2] | bool, True,),
+        (Literal[1, 2] | Literal[True], Literal[1, 2, True], True,),
+        (Literal[1, None] | Literal[2], Literal[1, 2, None], True,),
+        (Literal[1, None] | Literal[2], Literal[1] | Literal[2] | None, True,),
+        (Literal[1, None] | None, Literal[1] | None, True,),
+        (Literal[1, True], Literal[1] | Literal[True], True,),
+        (Literal[1, True], Literal[1], False,),
+        (Literal[0, False], Literal[0] | Literal[False], True,),
+        (Literal[0, False], Literal[0], False,),
+
+        # PEP (484|604)-compliant unions over a PEP 586-compliant hint whose
+        # literal objects are all of the same type *AND* that type are equal to
+        # that type alone. Why? Because such a PEP 586-compliant hint is a
+        # subhint of that type and thus functionally redundant in unions also
+        # containing that type. PEP 586: "A new kind of QA Hell."
+        (Literal[1, 2] | int, int, True,),
 
         # ..................{ PEP 593                        }..................
         # PEP 593-compliant "typing.Annotated" hints.
