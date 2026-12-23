@@ -14,16 +14,25 @@ This private submodule is *not* intended for importation by downstream callers.
 
 # ....................{ IMPORTS                            }....................
 from beartype.roar import BeartypeDecorWrappeeException
+from beartype._cave._cavefast import CallableCTypes
+from beartype._conf.confenum import BeartypeStrategy
+from beartype._conf.confmain import BeartypeConf
 from beartype._data.typing.datatyping import BeartypeableT
 from beartype._util.api.standard.utilfunctools import (
-    is_func_functools_lru_cache)
+    get_func_functools_partial_args,
+    is_func_functools_lru_cache,
+    unwrap_func_functools_partial_once,
+)
+from beartype._util.func.pep.utilfuncpep484 import (
+    is_func_pep484_notypechecked)
 from beartype._util.func.pep.utilfuncpep702 import (
     die_unless_func_pep702_deprecated,
     make_func_pep702_deprecated,
 )
 from beartype._util.func.utilfuncwrap import unwrap_func_once
 from collections.abc import Callable
-from functools import lru_cache
+from functools import lru_cache, partial
+from typing import no_type_check
 
 # ....................{ DECORATORS ~ contextlib            }....................
 def beartype_func_contextlib_contextmanager(
@@ -84,6 +93,50 @@ def beartype_func_contextlib_contextmanager(
     return generator_checked_contextmanager  # type: ignore[return-value]
 
 # ....................{ DECORATORS ~ functools             }....................
+def beartype_func_functools_partial(
+    pseudofunc: partial, *, conf: BeartypeConf, **kwargs) -> partial:
+    '''
+    Decorate the callable wrapped by a :class:`functools.partial` with
+    type-checking, preserving the bound arguments and instance attributes.
+
+    The partial combines bound and call-time arguments before the wrapper
+    checks them. In particular, a call-time keyword can replace an otherwise
+    invalid bound value.
+    '''
+
+    # Avoid circular import dependencies.
+    from beartype._decor._nontype.decornontype import beartype_nontype
+
+    # Apply the no-time strategy to this partial alone. Applying it to the
+    # underlying callable would disable checks for all other partials of it.
+    if conf.strategy is BeartypeStrategy.O0:
+        no_type_check(pseudofunc)
+    if is_func_pep484_notypechecked(pseudofunc):
+        return pseudofunc
+
+    func = unwrap_func_functools_partial_once(pseudofunc)
+
+    # Decorating a class would modify it in place for unrelated callers.
+    # Builtin functions and methods have no annotations to check.
+    if isinstance(func, type) or isinstance(func, CallableCTypes):
+        return pseudofunc
+
+    func_checked = beartype_nontype(obj=func, conf=conf, **kwargs)
+    if func_checked is func:
+        return pseudofunc
+
+    args, keywords = get_func_functools_partial_args(pseudofunc)
+    pseudofunc_checked = partial(func_checked, *args, **keywords)
+
+    # Adding __wrapped__ with update_wrapper() would hide the partial's
+    # reduced signature from inspect.signature(). Check for state before
+    # reading __dict__, as even creating an empty dictionary prevents CPython
+    # from flattening subsequent partials of the original partial.
+    if object.__getstate__(pseudofunc):
+        pseudofunc_checked.__dict__.update(pseudofunc.__dict__)
+    return pseudofunc_checked
+
+
 def beartype_func_functools_lru_cache(
     pseudofunc: BeartypeableT, **kwargs) -> BeartypeableT:
     '''

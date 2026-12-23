@@ -12,6 +12,9 @@ This private submodule is *not* intended for importation by downstream callers.
 '''
 
 # ....................{ IMPORTS                            }....................
+from beartype._data.typing.datatyping import CallableAny
+from beartype._decor._nontype._api.decorstandard import (
+    beartype_func_functools_partial)
 from beartype._decor._nontype._api.external.decorclick import (
     beartype_click_command)
 from beartype._decor._nontype._builtin.decorbuiltindescriptor import (
@@ -20,9 +23,8 @@ from beartype._decor._nontype._builtin.decorbuiltindescriptor import (
 )
 
 # ....................{ MAPPINGS                           }....................
-# Note that this dispatch table is effectively untypeable, thanks to the general
-# insanity of pure-static type-checkers (e.g., mypy, pyright). We sigh. *sigh*
-MODULE_TO_TYPE_NAME_TO_BEARTYPE_DECORATOR = {
+# Each decorator accepts the specific type identified by its table entry.
+MODULE_TO_TYPE_NAME_TO_BEARTYPE_DECORATOR: dict[str, dict[str, CallableAny]] = {
     # ....................{ BUILTINS                       }....................
     # Standard builtins globally accessible *WITHOUT* requiring importation.
     'builtins': {
@@ -32,6 +34,10 @@ MODULE_TO_TYPE_NAME_TO_BEARTYPE_DECORATOR = {
             beartype_descriptor_decorator_builtin_class_or_static_method),
         'property': (
             beartype_descriptor_decorator_builtin_property),
+    },
+    # Only standard partials. Subclasses may override __call__().
+    'functools': {
+        'partial': beartype_func_functools_partial,
     },
 }
 '''

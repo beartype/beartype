@@ -138,6 +138,29 @@ as bytes b"I'm stuck!" not instance of str.
 
 One `beartype()` to monkey-patch them all and in the darkness type-check them.
 
+#### ...on Partial Functions
+
+You can pass a `functools.partial` directly to `beartype()`. At call time,
+`partial` combines the bound arguments with the ones you supply. Beartype
+checks those arguments and the return value against the function's annotations.
+
+```pycon
+>>> from beartype import beartype
+>>> from functools import partial
+>>> def add(a: int, b: int) -> int:
+...     return a + b
+>>> add_two = beartype(partial(add, b=2))
+>>> add_two(1)
+3
+>>> add_two(1, b=4)
+5
+>>> add_two(1.5)
+BeartypeCallHintParamViolation: ...
+```
+
+When the function needs a wrapper, `beartype()` returns a new partial with
+the same bound arguments, instance attributes, and reduced signature.
+
 #### ...as Noop
 
 `beartype` silently reduces to a **noop** (i.e., scoops organic honey out of a jar with its fat paws rather than doing something useful with its life) under common edge cases. When *any* of the following apply, `beartype` preserves the decorated callable or class as is by just returning that callable or class unmodified (rather than augmenting that callable or class with unwanted runtime type-checking):
