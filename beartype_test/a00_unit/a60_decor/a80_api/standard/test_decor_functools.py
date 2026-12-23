@@ -99,9 +99,8 @@ def test_decor_functools_partial_metadata() -> None:
     assert beartype(wrapped).__wrapped__ is add
 
 
-def test_decor_functools_partial_method() -> None:
+async def test_decor_functools_partial_method() -> None:
     '''Preserve the receiver and coroutine behaviour of a bound method.'''
-    from asyncio import run
     from beartype import beartype
     from beartype.roar import BeartypeCallHintParamViolation
     from functools import partial
@@ -118,9 +117,9 @@ def test_decor_functools_partial_method() -> None:
     checked = beartype(original)
     assert iscoroutinefunction(checked)
     assert signature(checked) == signature(original)
-    assert run(checked(3)) == 6
+    assert await checked(3) == 6
     with raises(BeartypeCallHintParamViolation):
-        run(checked(3.5))
+        await checked(3.5)
 
 
 def test_decor_functools_partial_conf() -> None:
