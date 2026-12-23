@@ -91,6 +91,7 @@ def door_cases_subhint() -> 'tuple[tuple[object, object, bool]]':
         Hashable,
         Iterable,
         Mapping,
+        MutableSequence,
         Reversible,
         Sequence,
         Sized,
@@ -487,6 +488,18 @@ def door_cases_subhint() -> 'tuple[tuple[object, object, bool]]':
         (tuple[Union[int, str], ...], tuple[Union[int, str], ...], True),
         (tuple[int], dict[str, int], False),
         (tuple[Any, ...], tuple[str, int], False),
+
+        # PEP 484-compliant tuple type hints against superclasses of "tuple".
+        (tuple[int, ...], Sequence[int], True),
+        (tuple[bool, ...], Iterable[int], True),
+        (tuple[int, ...], Optional[Sequence[int]], True),
+        (tuple[int, str], Sequence[Union[int, str]], True),
+        (tuple[()], Sequence[int], True),
+        (tuple[str, ...], Sequence[int], False),
+        (tuple[int, str], Sequence[int], False),
+        (tuple[int, ...], MutableSequence[int], False),
+        (tuple[int, ...], list[int], False),
+        (Sequence[int], tuple[int, ...], False),
 
         # PEP 484-compliant nested sequence type hints.
         (list[int], Union[str, list[Union[int, str]]], True),

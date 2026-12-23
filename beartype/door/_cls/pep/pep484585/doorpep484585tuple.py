@@ -19,6 +19,31 @@ from beartype._util.hint.pep.proposal.pep646.pep484585646tuple import (
     is_hint_pep484585646_tuple_variadic_unpacked_if_needed,
 )
 
+# ....................{ PRIVATE ~ testers                  }....................
+def _is_branch_tuple_superclass(
+    hint: SubscriptedTypeHint, branch: TypeHint) -> bool:
+    '''
+    :data:`True` only if the passed branch is a type hint wrapper of a
+    superclass of the tuple type subscripted by one child type hint (e.g.,
+    ``collections.abc.Sequence[int]``).
+
+    Parameters
+    ----------
+    hint : SubscriptedTypeHint
+        Tuple type hint wrapper to be tested.
+    branch : TypeHint
+        Conditional branch of another type hint to be tested against.
+    '''
+
+    # Note that subclasses of "SubscriptedTypeHint" (e.g., generics, protocols)
+    # are intentionally excluded here, as their child type hints need *NOT*
+    # describe the items of this tuple.
+    return (
+        type(branch) is SubscriptedTypeHint and
+        len(branch._args_wrapped_tuple) == 1 and
+        issubclass(hint._origin_type, branch._origin_type)
+    )
+
 # ....................{ SUBCLASSES                         }....................
 class TupleFixedTypeHint(SubscriptedTypeHint):
     '''
@@ -72,16 +97,20 @@ class TupleFixedTypeHint(SubscriptedTypeHint):
             return issubclass(self._origin_type, branch._origin_type)
         # Else, that hint is subscripted.
         #
-        # If that hint is a variable-length tuple, then this fixed-length tuple
-        # is commensurable (i.e., comparable) with that hint despite having a
+        # If that hint is either a variable-length tuple or a superclass of the
+        # tuple type (e.g., "Sequence[str]"), then this fixed-length tuple is
+        # commensurable (i.e., comparable) with that hint despite having a
         # differing class. In this case...
-        elif isinstance(branch, TupleVariableTypeHint):
-            # Child hint subscripting that variable-length tuple.
+        elif (
+            isinstance(branch, TupleVariableTypeHint) or
+            _is_branch_tuple_superclass(self, branch)
+        ):
+            # Child hint subscripting that hint.
             branch_child = branch._args_wrapped_tuple[0]
 
             # Return true only if *ALL* child hints subscripting this
             # fixed-length tuple are subhints of the single child hint
-            # subscripting that variable-length tuple: e.g.,
+            # subscripting that hint: e.g.,
             #     >>> TypeHint(tuple[str, str]) <= TypeHint(tuple[str, ...])
             #     True
             #     >>> TypeHint(tuple[str, int]) <= TypeHint(tuple[str, ...])
@@ -90,7 +119,8 @@ class TupleFixedTypeHint(SubscriptedTypeHint):
                 self_child <= branch_child
                 for self_child in self._args_wrapped_tuple
             )
-        # Else, the other hint is *NOT* a variable-length tuple.
+        # Else, the other hint is neither a variable-length tuple nor a
+        # superclass of the tuple type.
         #
         # If the other hint is also *NOT* a fixed-length tuple, these two hints
         # are incommensurable. In this case, return false.
@@ -144,3 +174,18 @@ class TupleVariableTypeHint(SubscriptedTypeHint):
         # which is *NOT* otherwise a valid type hint and *CANNOT* thus be
         # wrapped by an instance of the "TypeHint" superclass.
         return (args[0],)
+
+    # ..................{ PRIVATE ~ testers                  }..................
+    def _is_subhint_branch(self, branch: TypeHint) -> bool:
+
+        # If that branch is a superclass of the tuple type (e.g.,
+        # "Sequence[int]"), return true only if the child hint subscripting this
+        # variable-length tuple is a subhint of the child hint subscripting that
+        # branch.
+        if _is_branch_tuple_superclass(self, branch):
+            return (
+                self._args_wrapped_tuple[0] <= branch._args_wrapped_tuple[0])
+        # Else, that branch is *NOT* a superclass of the tuple type. In this
+        # case, defer to the superclass approach.
+
+        return super()._is_subhint_branch(branch)
