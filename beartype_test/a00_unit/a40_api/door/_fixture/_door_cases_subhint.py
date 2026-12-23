@@ -431,6 +431,10 @@ def door_cases_subhint() -> 'tuple[tuple[object, object, bool]]':
         (Callable[[float], None], Callable[[float, int], None], False),
         (Callable[[], int], Sequence[int], False),
         (Callable[[int, str], int], Callable[[int, str], Any], True),
+        (Callable[[], int], Callable[[int], int], False),
+        (Callable[[int], int], Callable[[], int], False),
+        (Callable[[], int], Callable[[], Any], True),
+        (Callable[[], bool], Callable[[], int], True),
         # (types.FunctionType, Callable, True),  # FIXME
 
         # ..................{ PEP (484|585) ~ generic        }..................
