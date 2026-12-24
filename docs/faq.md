@@ -536,9 +536,9 @@ print(convert_dataframe_column_to_series(
 
 # All of the following raise type-checking violations. Feels bad, man.
 convert_dataframe_column_to_series(
-    dataframe=muh_dataframe, column_name_or_index=['y u done me dirty']))
+    dataframe=muh_dataframe, column_name_or_index=['y u done me dirty'])
 convert_dataframe_column_to_series(
-    dataframe=DataFrame(), column_name_or_index=0))
+    dataframe=pd.DataFrame(), column_name_or_index=0)
 ```
 
 Order of decoration is insignificant. The `beartype.beartype` and [pandera.check_types] decorators are both permissive. Apply them in whichever order you like. This is fine, too:

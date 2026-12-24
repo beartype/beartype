@@ -361,7 +361,7 @@ def my_validated_function(
     return (
         [param_must_satisfy_validator] * 0xFACEFEED
         if bool(param_must_satisfy_validator) else
-        [np.array([i], np.dtype=np.float64) for i in range(0xFEEDFACE)]
+        [np.array([i], dtype=np.float64) for i in range(0xFEEDFACE)]
     )
 
 # ..................{             NUMPY                   }..................
