@@ -96,7 +96,16 @@ jobs:
         #   POSIX-compliant low-level similarities to Linux, but... what the
         #   heck. Why not? Since this is the lowest priority, we defer macOS
         #   testing until last.
-        platform: [ubuntu-latest, windows-latest, macos-latest]
+
+        #FIXME: Uncomment to restore testing on macOS *AFTER* GitHub Actions
+        #resolves pending issues with macOS Runners. As of 2027 Q4, macOS
+        #Runners typically fail with single-line GitHub Actions errors like:
+        #* "The job was not acquired by Runner of type hosted even after
+        #  multiple attempts".
+        #* "Due to capacity constraints, jobs targeting macOS arm64 runners may
+        #  experience longer queue times."
+        # platform: [ubuntu-latest, windows-latest, macos-latest]
+        platform: [ubuntu-latest, windows-latest]
 
         #!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
         # WARNING: Changes to this section *MUST* be manually synchronized with:
