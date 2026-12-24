@@ -21,8 +21,10 @@ from beartype._cave._cavefast import (
 )
 from beartype._data.typing.datatyping import (
     Codeobjable,
+    TupleStrAndStr,
     TypeException,
 )
+from collections.abc import Callable
 from typing import (
     Any,
     Optional,
@@ -77,6 +79,12 @@ def get_func_codeobject(
                                was defined (Python >= 3.11 only)
            co_stacksize        virtual machine stack space required
            co_varnames         tuple of names of arguments and local variables
+           co_lines()          returns an iterator that yields successive
+                               bytecode ranges
+           co_positions()      returns an iterator of source code positions for
+                               each bytecode instruction
+           replace()           returns a copy of the code object with a new
+                               values
 
     Parameters
     ----------
@@ -271,7 +279,52 @@ def get_func_codeobject_or_none(
     # Return this code object.
     return func_codeobj
 
-# ....................{ GETTERS ~ attribute                }....................
+# ....................{ GETTERS ~ attribute : tuple        }....................
+#FIXME: Unit test us up, yo. *sigh*
+def get_func_codeobject_filename_basename(func: Callable) -> TupleStrAndStr:
+    '''
+    2-tuple ``(module_filename, codeobject_basename)`` such that:
+
+    * ``module_filename`` is the absolute filename on the local filesystem of
+      the module defining the passed pure-Python callable according to the code
+      object underlying that object.
+    * ``codeobject_basename`` is the unqualified basename of the passed
+      pure-Python callable according to the code object underlying that object.
+
+    This getter is a high-level convenience simplifying access to this metadata
+    for callers requiring both. Why? Because only the 2-tuple of *both* the
+    absolute filename and unqualified basename of a callable suffices to
+    uniquely identify that callable. The unqualified basename alone does *not*
+    suffice, clearly. Clearly. Truly, the word "clearly" means nothing.
+
+    This getter is intentionally *not* memoized (e.g., by the
+    ``@callable_cached`` decorator). The caller is advised to do so as needed.
+
+    Parameters
+    ----------
+    func : Callable
+        Pure-Python callable to be inspected.
+
+    Returns
+    -------
+    tuple[str, str]
+        2-tuple ``(module_filename, codeobject_basename)`` as described above.
+    '''
+    assert callable(func), f'{repr(func)} uncallable.'
+
+    # Code object of this callable.
+    func_codeobject = get_func_codeobject(func)
+
+    # Absolute filename of the module defining this callable.
+    func_filename = get_codeobject_filename(func_codeobject)
+
+    # Unqualified basename of this callable.
+    func_basename = get_codeobject_basename(func_codeobject)
+
+    # Return these two uniquely identifying strings.
+    return (func_filename, func_basename)  # type: ignore[return-value]
+
+# ....................{ GETTERS ~ attribute : filename     }....................
 #FIXME: Unit test us up, please. *sigh*
 def get_codeobject_filename(codeobj: CallableCodeObjectType) -> Optional[str]:
     '''
@@ -311,7 +364,7 @@ def get_codeobject_filename(codeobj: CallableCodeObjectType) -> Optional[str]:
     # this metadata. Yes, this is awful. Yes, this is the Python ecosystem.
     return getattr(codeobj, 'co_filename', None)
 
-# ....................{ GETTERS ~ attribute                }....................
+# ....................{ GETTERS ~ attribute : basename     }....................
 #FIXME: Unit test us up, please. *sigh*
 def get_codeobject_basename(codeobj: CallableCodeObjectType) -> str:
     '''
@@ -321,8 +374,8 @@ def get_codeobject_basename(codeobj: CallableCodeObjectType) -> str:
     :data:`beartype._data.func.datafunccodeobj.CODEOBJECT_BASENAME_MODULE_OR_EVAL`
     if that code object is executed dynamically in-memory outside such a scope.
 
-    Specifically, this getter returns the value of the ``co_qualname`` attribute
-    defined on this code object.
+    This getter returns the value of the ``co_qualname`` attribute defined on
+    this code object.
 
     Parameters
     ----------
@@ -351,8 +404,8 @@ def get_codeobject_basename_last(codeobj: CallableCodeObjectType) -> str:
     :data:`beartype._data.func.datafunccodeobj.CODEOBJECT_BASENAME_MODULE_OR_EVAL`
     if that code object is executed dynamically in-memory outside such a scope.
 
-    This getter unconditionally returns the value of the ``co_name`` attribute
-    defined on this code object.
+    This getter returns the value of the ``co_name`` attribute defined on this
+    code object.
 
     Parameters
     ----------

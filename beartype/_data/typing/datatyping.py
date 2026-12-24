@@ -525,12 +525,19 @@ DictStrToAny = dict[str, Any]
 arbitrary objects.
 '''
 
+
+DictStrToStrToCallable = dict[str, dict[str, Callable]]
+'''
+:pep:`585`-compliant type hint matching a dictionary mapping from strings to
+nested dictionaries mapping from strings to arbitrary callables.
+'''
+
 # ....................{ SIGN                               }....................
 HintSignOrNoneOrSentinel = HintSign | None | Iota
 '''
-PEP-compliant type hint matching either a **sign** (i.e., :class:`.HintSign`
-object uniquely identifying type hint), the :data:`None` singleton, or the
-sentinel placeholder.
+:pep:`604`-compliant type hint matching either a **sign** (i.e.,
+:class:`.HintSign` object uniquely identifying type hint), the :data:`None`
+singleton, or the sentinel placeholder.
 '''
 
 # ....................{ SIGN ~ container                   }....................

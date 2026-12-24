@@ -23,14 +23,12 @@ from beartype._check.cls.call.calldatadecorfunc import (
 )
 from beartype._conf.confmain import BeartypeConf
 from beartype._conf.confenum import BeartypeStrategy
-from beartype._decor._nontype._api.decorstandard import (
-    beartype_func_contextlib_contextmanager,
-    beartype_func_functools_lru_cache,
-    beartype_func_warnings_deprecated,
-)
+from beartype._decor._nontype._api.standard.decorwarnings import (
+    beartype_func_warnings_deprecated)
 from beartype._decor._nontype._decornontypemap import (
     MODULE_TO_TYPE_NAME_TO_BEARTYPE_DECORATOR_get,
     MODULE_TO_SUPERTYPE_NAME_TO_BEARTYPE_DECORATOR_get,
+    get_closure_decorator_filename_to_basename_to_beartype_decorator,
 )
 from beartype._data.py.databuiltins import (
     BUILTINS_DICT,
@@ -43,15 +41,16 @@ from beartype._util.bear.utilbearfunc import (
     is_func_unbeartypeable,
     set_func_beartyped,
 )
-from beartype._util.api.standard.utilcontextlib import (
-    get_func_contextlib_contextmanager_or_none)
-from beartype._util.api.standard.utilfunctools import (
-    is_func_functools_lru_cache)
 from beartype._util.func.pep.utilfuncpep702 import (
     is_func_pep702_deprecated)
+from beartype._util.func.utilfunccodeobj import (
+    get_func_codeobject_filename_basename)
 from beartype._util.func.utilfuncmake import make_func
 from beartype._util.func.utilfuncscope import get_func_globals
-from beartype._util.func.utilfunctest import is_func_codeobjable
+from beartype._util.func.utilfunctest import (
+    is_func_closure,
+    is_func_codeobjable,
+)
 from beartype._util.func.utilfuncwrap import is_func_wrapper
 from beartype._util.module.utilmodget import get_object_module_name_or_none
 from beartype._util.text.utiltextrepr import represent_object
@@ -92,9 +91,9 @@ def beartype_nontype(obj: BeartypeableT, **kwargs) -> BeartypeableT:
     # print(f'{obj.__code__.co_names}')
     # print(f'{obj.__code__.co_qualname}')
 
-    # ....................{ PASS 1 ~ dispatch : O(1)       }....................
-    # First-pass logic efficiently dispatching a beartype decorator unique to
-    # the type of this object in O(1) constant-time dispatch -- including:
+    # ....................{ PHASE ~ dispatch : O(1)        }....................
+    # This phase efficiently dispatches a beartype decorator unique to the type
+    # of this object in O(1) constant-time dispatch -- including:
     # * Uncallable builtin method descriptors -- including property, class
     #   method, instance method, and static method objects. In this case,
     #   @beartype was listed above rather than below the builtin decorator
@@ -154,7 +153,7 @@ def beartype_nontype(obj: BeartypeableT, **kwargs) -> BeartypeableT:
         if obj_type_name_to_beartype_decorator:
             # Decorator decorating this object with dynamically generated
             # type-checking if any *OR* "None" (i.e., if this type is *NOT* a
-            # well-known type defined by this module).
+            # well-known type defined by that module).
             beartype_decorator = obj_type_name_to_beartype_decorator.get(
                 obj_type.__name__)
 
@@ -165,9 +164,9 @@ def beartype_nontype(obj: BeartypeableT, **kwargs) -> BeartypeableT:
         # Else, this type is *NOT* defined by a well-known dispatchable module.
     # Else, this type is defined in-memory outside a module.
 
-    # ....................{ PASS 2 ~ dispatch : O(n)       }....................
-    # Second-pass logic less efficiently dispatching a beartype decorator unique
-    # to the method-resolution order (MRO) of this object in O(n) constant-time
+    # ....................{ PHASE ~ dispatch : O(n)        }....................
+    # This phase less efficiently dispatching a beartype decorator unique to the
+    # method-resolution order (MRO) of this object in O(n) constant-time
     # dispatch -- including:
     # * Callable third-party objects requiring special handling -- including:
     #   * Click commands created by the @click.command() decorator.
@@ -183,6 +182,7 @@ def beartype_nontype(obj: BeartypeableT, **kwargs) -> BeartypeableT:
     # uselessly consumes more time than it saves. So it goes.
     obj_bases = obj_type.__mro__
 
+    #FIXME: [SPEED] Optimize into a "while" loop. *shrug*
     # For each superclass of this object...
     for obj_base in obj_bases:
         #!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
@@ -225,16 +225,13 @@ def beartype_nontype(obj: BeartypeableT, **kwargs) -> BeartypeableT:
             # dispatchable module.
         # Else, this superclass is defined in-memory outside a module.
 
-    # ....................{ PASS 3 ~ ad-hoc                }....................
-    # Third-pass logic inefficiently dispatching a beartype decorator unique to
-    # the type of this object with a series of ad-hoc heuristics, each of which
-    # does *NOT* reduce to a trivial check against the fully-qualified name of
-    # the type of this callable and thus *CANNOT* be integrated into the
-    # efficient mapping-based O(1) dispatch employed above.
-
-    # print(f'@beartype non-type PASS 3: {repr(obj)}')
-    # print(f'type(obj): {type(obj)}')
-    # print(f'dir(obj): {dir(obj)}')
+    # ....................{ PHASE ~ pseudo-callable        }....................
+    # This phase monkey-patches the passed pseudo-callable (i.e., arbitrary
+    # pure-Python *OR* C-based object whose class defines the __call__() dunder
+    # method enabling this object to be called like a standard callable) with
+    # dynamically generated type-checking. Since monkey-patching is generally
+    # undesirable, this phase is a fallback in the event that prior more
+    # desirable phases all fail to properly handle this object.
 
     # If this object is beartype-blacklisted (i.e., defined in a third-party
     # package or module that is hostile to runtime type-checking), silently
@@ -265,7 +262,20 @@ def beartype_nontype(obj: BeartypeableT, **kwargs) -> BeartypeableT:
         #decorated by @warnings.deprecated. Oh, well. No time. No cares. *BLEGH*
         return _beartype_pseudofunc(obj, **kwargs)  # type: ignore[return-value]
     # Else, this object is a pure-Python function.
-    #
+
+    # ....................{ PHASE ~ code object : O(1)     }....................
+    # This phase efficiently dispatches a beartype decorator unique to the code
+    # object of this object in O(1) constant-time dispatch. Although efficient,
+    # code object are considerably more low-level and thus fragile than types.
+    # Ergo, this phase is a fallback in the event that prior more desirable
+    # phases all fail to properly handle this object.
+    # print(f'@beartype non-type PASS 3: {repr(obj)}')
+    # print(f'type(obj): {type(obj)}')
+    # print(f'dir(obj): {dir(obj)}')
+
+    #FIXME: Refactor into a similar key-value pair of the
+    #get_closure_decorator_filename_to_basename_to_beartype_decorator()
+    #dictionary, please. *sigh*
     # If this object is an pure-Python isomorphic wrapper closure created and
     # returned by the PEP 702-compliant @warnings.deprecated decorator, this
     # object is a @warnings.deprecated-decorated callable. In this case,
@@ -320,64 +330,49 @@ def beartype_nontype(obj: BeartypeableT, **kwargs) -> BeartypeableT:
     # Note that @warnings.deprecated handling *MUST* be performed before the
     # comparable "contextlib" handling performed below, for uninteresting [read:
     # unintelligible] reasons we cannot possibly explain.
-    elif is_func_pep702_deprecated(obj):  # type: ignore[arg-type]
+    if is_func_pep702_deprecated(obj):  # type: ignore[arg-type]
         return beartype_func_warnings_deprecated(func=obj, **kwargs)
     # Else, this object is *NOT* an pure-Python isomorphic wrapper closure
     # created and returned by the PEP 702-compliant @warnings.deprecated
     # decorator.
 
-    # Either:
-    # * If this function is a "contextlib"-based isomorphic decorator closure
-    #   (i.e., closure both created and returned by either the standard
-    #   @contextlib.asynccontextmanager or @contextlib.contextmanager decorators
-    #   where that closure isomorphically preserves both the number and types of
-    #   all passed parameters and returns by accepting only a variadic positional
-    #   argument and variadic keyword argument), that decorator.
-    # * Else, "None".
-    func_contextmanager = get_func_contextlib_contextmanager_or_none(obj)
+    # Beartype closure decorator dispatch table, defined as a dictionary mapping
+    # from the absolute filenames of modules defining isomorphic decorator
+    # closures to the unqualified basenames of those closures to private
+    # beartype-specific decorators decorating those closures with type-checking.
+    CLOSURE_DECORATOR_FILENAME_TO_BASENAME_TO_BEARTYPE_DECORATOR = (
+        get_closure_decorator_filename_to_basename_to_beartype_decorator())
 
-    # If this function is a "contextlib"-based isomorphic decorator closure,
-    # @beartype was listed above rather than below the "contextlib" decorator
-    # creating and returning this closure in the chain of decorators decorating
-    # this decorated callable.
-    #
-    # This is non-ideal, as the types of *ALL* objects created and returned by
-    # "contextlib"-decorated context managers are private classes of the
-    # "contextlib" module rather than the types implied by the type hints
-    # originally annotating the returns of those context managers. If @beartype
-    # failed to actively detect and intervene in this edge case, then runtime
-    # type-checkers dynamically generated by @beartype for those managers would
-    # erroneously raise type-checking violations after calling those managers
-    # and detecting the apparent type violation: e.g.,
-    #     >>> from beartype.typing import Iterator
-    #     >>> from contextlib import contextmanager
-    #     >>> @contextmanager
-    #     ... def muh_context_manager() -> Iterator[None]: yield
-    #     >>> type(muh_context_manager())
-    #     <class 'contextlib._GeneratorContextManager'>  # <-- not an "Iterator"
-    #
-    # This conditional branch effectively reorders @beartype to be the first
-    # decorator decorating the callable underlying this context manager,
-    # preserving consistency between return types and return type hints: e.g.,
-    #     # This branch detects and reorders this edge case...
-    #     @beartype
-    #     @contextmanager
-    #     def muh_contextmanager(cls) -> Iterator[None]: yield
-    #
-    #     # ...to resemble this direct decoration instead.
-    #     @contextmanager
-    #     @beartype
-    #     def muh_contextmanager(cls) -> Iterator[None]: yield
-    #
-    # Note that detecting "contextlib"-based isomorphic decorator closures is
-    # extremely non-trivial. Notably, this detection requires Python >= 3.11 and
-    # silently fails under Python <= 3.10. It is what it is. Not our fault!
-    if func_contextmanager is not None:
-        return beartype_func_contextlib_contextmanager(  # type: ignore[return-value]
-            func=obj, func_contextmanager=func_contextmanager, **kwargs)
-    # Else, that function is *NOT* a "contextlib"-based isomorphic decorator
-    # closure. By elimination, that function *MUST* be a standard pure-Python
-    # function.
+    # If this object is a pure-Python closure...
+    if is_func_closure(obj):
+        # Absolute filename of the module defining this closure *AND* the
+        # unqualified basename of this closure.
+        obj_filename, obj_basename = get_func_codeobject_filename_basename(obj)
+
+        # Dictionary mapping from the unqualified basename of each well-known
+        # isomorphic decorator closure of a @beartype-decoratable object defined
+        # by the module defining the passed closure to a decorator decorating
+        # that object with dynamically generated type-checking if any *OR*
+        # "None" (i.e., if the passed closure is *NOT* defined by such a
+        # well-known dispatchable module).
+        obj_basename_to_beartype_decorator = (
+            CLOSURE_DECORATOR_FILENAME_TO_BASENAME_TO_BEARTYPE_DECORATOR.get(
+                obj_filename))
+
+        # If this closure is defined by a well-known dispatchable module...
+        if obj_basename_to_beartype_decorator:
+            # Decorator decorating this object with dynamically generated
+            # type-checking if any *OR* "None" (i.e., if this closure is *NOT* a
+            # well-known closure defined by that module).
+            beartype_decorator = obj_basename_to_beartype_decorator.get(
+                obj_basename)
+
+            # If this type is dispatchable, trivially do so.
+            if beartype_decorator:
+                return beartype_decorator(obj, **kwargs)  # type: ignore[return-value]
+            # Else, this type is *NOT* dispatchable.
+        # Else, this closure is *NOT* defined by such a module.
+    # Else, this object is *NOT* a pure-Python closure.
 
     # ....................{ PASS 4 ~ function              }....................
     # Decorate that pure-Python function with runtime type-checking.
@@ -665,8 +660,8 @@ def _beartype_pseudofunc(pseudofunc: BeartypeableT, **kwargs) -> BeartypeableT:
     # this type defines this method *OR* "None" otherwise.
     pseudofunc_call_type_method = getattr(pseudofunc.__class__, '__call__')
 
-    # If this object does *NOT* define this method, this object is *NOT* a
-    # pseudo-callable. In this case, raise an exception.
+    # If this object does *NOT* define the __call__() dunder method, this object
+    # is *NOT* a pseudo-callable. In this case, raise an exception.
     #
     # Note this edge case should *NEVER* occur. By definition, this object has
     # already been validated to be callable. But this object is *NOT* a
@@ -679,44 +674,17 @@ def _beartype_pseudofunc(pseudofunc: BeartypeableT, **kwargs) -> BeartypeableT:
             f'Callable {repr(pseudofunc)} not pseudo-callable object '
             f'(i.e., defines no bound __call__() dunder method).'
         )
-    # Else, this object is a pseudo-callable.
+    # Else, this object defines the __call__() dunder method.
     #
-    # If this object does *NOT* define this method, this object is *NOT* a
-    # pseudo-callable. In this case, raise an exception.
+    # If the type of this object does *NOT* define the __call__() dunder method,
+    # this object is *NOT* a pseudo-callable. In this case, raise an exception.
     elif pseudofunc_call_type_method is None:  # pragma: no cover
         raise BeartypeDecorWrappeeException(
             f'Callable {repr(pseudofunc)} type {repr(pseudofunc.__class__)} '
             f'not pseudo-callable object type '
             f'(i.e., defines no unbound __call__() dunder method).'
         )
-    # Else, this object type is a pseudo-callable type.
-    #
-    # If this is a C-based @functools.lru_cache-memoized callable (i.e.,
-    # low-level C-based callable object both created and returned by the
-    # standard @functools.lru_cache decorator), @beartype was listed above
-    # rather than below the @functools.lru_cache decorator creating and
-    # returning this callable in the chain of decorators decorating this
-    # decorated callable.
-    #
-    # This conditional branch effectively reorders @beartype to be the first
-    # decorator decorating the pure-Python callable underlying this C-based
-    # pseudo-callable: e.g.,
-    #     from functools import lru_cache
-    #
-    #     # This branch detects and reorders this edge case...
-    #     @beartype
-    #     @lru_cache
-    #     def muh_lru_cache() -> None: pass
-    #
-    #     # ...to resemble this direct decoration instead.
-    #     @lru_cache
-    #     @beartype
-    #     def muh_lru_cache() -> None: pass
-    elif is_func_functools_lru_cache(pseudofunc):
-        # Return a new callable decorating that callable with type-checking.
-        return beartype_func_functools_lru_cache(  # type: ignore
-            pseudofunc=pseudofunc, **kwargs)  # pyright: ignore
-    # Else, this is *NOT* a C-based @functools.lru_cache-memoized callable.
+    # Else, the type of this object defines the __call__() dunder method.
     #
     # If...
     elif (

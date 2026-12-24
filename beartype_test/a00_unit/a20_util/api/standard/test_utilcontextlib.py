@@ -17,52 +17,41 @@ This submodule unit tests the public API of the private
 #!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
 # ....................{ TESTS ~ getter                     }....................
-def test_get_func_contextlib_contextmanager_or_none() -> None:
+def test_get_contextlib_contextmanager_filename_basename() -> None:
     '''
-    Test the
-    :func:`beartype._util.api.standard.utilcontextlib.get_func_contextlib_contextmanager_or_none`
-    getter.
+    Test the pair of related sibling
+    :func:`beartype._util.api.standard.utilcontextlib.get_contextlib_contextmanager_filename_basename`
+    and
+    :func:`beartype._util.api.standard.utilcontextlib.get_contextlib_asynccontextmanager_filename_basename`
+    getters.
     '''
 
     # ....................{ IMPORTS                        }....................
     # Defer test-specific imports.
     from beartype._util.api.standard.utilcontextlib import (
-        get_func_contextlib_contextmanager_or_none)
-    from beartype_test.a00_unit.data.data_type import (
-        async_context_manager_factory,
-        context_manager_factory,
-        function,
-    )
-    from beartype_test.a00_unit.data.func.data_decor import (
-        decorator_isomorphic,
-        decorator_nonisomorphic,
-    )
-    from contextlib import (
-        asynccontextmanager,
-        contextmanager,
+        get_contextlib_contextmanager_filename_basename,
+        get_contextlib_asynccontextmanager_filename_basename,
     )
 
-    # ....................{ PASS                           }....................
-    # Assert this getter accepts isomorphic closures created and returned by
-    # @contextlib decorators.
-    assert get_func_contextlib_contextmanager_or_none(
-        async_context_manager_factory) is asynccontextmanager
-    assert get_func_contextlib_contextmanager_or_none(
-        context_manager_factory) is contextmanager
+    # ....................{ LOCALS                         }....................
+    # Values returned by these getters.
+    contextlib_contextmanager_filename_basename = (
+        get_contextlib_contextmanager_filename_basename())
+    contextlib_asynccontextmanager_filename_basename = (
+        get_contextlib_asynccontextmanager_filename_basename())
 
-    # ....................{ FAIL                           }....................
-    # Assert this getter rejects isomorphic closures *NOT* created and returned
-    # by the @contextlib.contextmanager decorator.
-    assert get_func_contextlib_contextmanager_or_none(
-        decorator_isomorphic(function)) is None
+    # Tuple of these values to be iterated below.
+    contextmanagers_filename_basename = (
+        contextlib_contextmanager_filename_basename,
+        contextlib_asynccontextmanager_filename_basename,
+    )
 
-    # Assert this getter rejects non-isomorphic closures.
-    assert get_func_contextlib_contextmanager_or_none(
-        decorator_nonisomorphic(function)) is None
-
-    # Assert this getter rejects non-closure callables.
-    assert get_func_contextlib_contextmanager_or_none(function) is None
-
-    # Assert this getter rejects non-callables.
-    assert get_func_contextlib_contextmanager_or_none(
-        'A lovely youth,—no mourning maiden decked') is None
+    # ....................{ ASSERTS                        }....................
+    # Assert these getters returns 2-tuples of non-empty strings as expected.
+    for contextmanager_filename_basename in contextmanagers_filename_basename:
+        assert isinstance(contextmanager_filename_basename, tuple)
+        assert len(contextmanager_filename_basename) == 2
+        assert isinstance(contextmanager_filename_basename[0], str)
+        assert isinstance(contextmanager_filename_basename[1], str)
+        assert contextmanager_filename_basename[0]
+        assert contextmanager_filename_basename[1]
