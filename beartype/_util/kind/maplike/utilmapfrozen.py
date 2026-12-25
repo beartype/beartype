@@ -17,10 +17,12 @@ from beartype._data.typing.datatyping import (
     S,
     T,
     FrozenSetStrs,
+    StrOrNone,
 )
 from beartype._util.py.utilpyversion import IS_PYTHON_AT_MOST_3_14
 from beartype._util.utilobjget import get_object_type_basename
 from collections.abc import (
+    Callable,
     Hashable,
     Mapping,
 )
@@ -336,4 +338,22 @@ FrozenDictStrToFrozenSetStrs = FrozenDict[str, FrozenSetStrs]
 '''
 :pep:`812`-compliant type hint matching *any* frozen dictionary mapping from
 strings to frozen sets of strings.
+'''
+
+# ....................{ HINTS ~ str : str                  }....................
+FrozenDictStrToFrozenDictStrToCallable = (
+    FrozenDict[str, FrozenDict[str, Callable]])
+'''
+:pep:`812`-compliant type hint matching *any* frozen dictionary mapping from
+strings to nested frozen dictionaries mapping from strings to arbitrary
+callables.
+'''
+
+
+FrozenDictStrOrNoneToFrozenDictStrToCallable = (
+    FrozenDict[StrOrNone, FrozenDict[str, Callable]])
+'''
+:pep:`812`-compliant type hint matching *any* frozen dictionary mapping from
+either strings or the :data:`None` singleton to nested frozen dictionaries
+mapping from strings to arbitrary callables.
 '''

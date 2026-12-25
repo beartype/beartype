@@ -13,11 +13,15 @@ This private submodule is *not* intended for importation by downstream callers.
 
 # ....................{ IMPORTS                            }....................
 from beartype.roar._roarexc import BeartypeDecorWrappeePep702Exception
-from beartype._data.typing.datatyping import TypeException
+from beartype._data.typing.datatyping import (
+    TupleStrOrNoneAndStr,
+    TypeException,
+)
 from beartype._util.cache.func.utilcachefunc import callable_cached
 from beartype._util.func.utilfunccodeobj import (
     get_codeobject_basename,
     get_func_codeobject_or_none,
+    get_func_codeobject_filename_basename,
 )
 from beartype._util.func.utilfuncscope import get_func_freevars
 from beartype._util.kind.maplike.utilmapset import remove_mapping_keys_except
@@ -154,29 +158,39 @@ def is_func_pep702_deprecated(func: Callable) -> bool:
     # more intricate logic. Only introspecting the C-based code object
     # underlying the passed callable suffices, sadly. We hardly sigh. *sigh*
 
-    # Code object underlying this callable if this callable is pure-Python *OR*
-    # "None" otherwise (e.g., if this callable is C-based).
+    # Absolute filename of the "warnings" module *AND* the unqualified basename
+    # of closures created and returned by the standard @warnings.deprecated
+    # decorator if importable under the active Python interpreter *OR* None.
+    deprecated_closure_filename_basename = (
+        get_pep702_deprecated_closure_filename_basename_or_none())
+
+    # Code object underlying the passed callable if that callable is pure-Python
+    # *OR* "None" otherwise (e.g., if that callable is C-based).
     func_codeobj = get_func_codeobject_or_none(func)
 
-    # If this callable is *NOT* pure-Python, this callable *CANNOT* be the
-    # pure-Python isomorphic wrapper closure created and returned by the
-    # @warnings.deprecated decorator. In this case, immediately return false.
-    if func_codeobj is None:
+    # If either...
+    if (
+        # The @warnings.deprecated decorator is unimportable *OR*...
+        deprecated_closure_filename_basename is None or
+        # The passed callable is *NOT* pure-Python
+        func_codeobj is None
+    ):
+        # Then that callable *CANNOT* be the pure-Python isomorphic wrapper
+        # closure created and returned by the @warnings.deprecated decorator. In
+        # this case, silently reduce to a noop by immediately return false.
         return False
-    # Else, this callable is pure-Python and thus *COULD* be the
-    # pure-Python isomorphic wrapper closure created and returned by the
-    # @warnings.deprecated decorator. Further testing is warranted.
+    # Else, that callable *COULD* be the pure-Python isomorphic wrapper closure
+    # created and returned by the @warnings.deprecated decorator. Further
+    # testing is warranted to decide.
 
-    # Unqualified basename of the physical lexical scope (i.e., module,
-    # class, callable) of this code object if that object is executed inside
-    # a scope that physically exists *OR* a string constant otherwise
-    # (e.g., if that code object is executed outside such a scope).
-    func_codeobj_basename = get_codeobject_basename(func_codeobj)
+    # Absolute filename of the module defining the passed callable *AND* the
+    # unqualified basename of that callable.
+    func_filename_basename = get_func_codeobject_filename_basename(func)
 
-    #FIXME: Shift this magic string into a "beartype._data.func" submodule, yo!
-    # Return true only if this basename is that of the wrapper() closure
-    # created and returned by the @warnings.deprecated decorator.
-    return func_codeobj_basename == 'deprecated.__call__.<locals>.wrapper'
+    # Return true *ONLY* if this absolute filename and unqualified basename is
+    # that of the closures created and returned by the standard
+    # @warnings.deprecated decorator.
+    return func_filename_basename == deprecated_closure_filename_basename
 
 # ....................{ GETTERS                            }....................
 #FIXME: Reduce to "from warnings import deprecated" after dropping 3.12! \o/
@@ -233,6 +247,53 @@ def get_pep702_deprecated_decorator_or_none() -> Optional[type]:
 
     # Return this decorator type.
     return deprecated
+
+
+@callable_cached
+def get_pep702_deprecated_closure_filename_basename_or_none() -> (
+    Optional[TupleStrOrNoneAndStr]):
+    '''
+    Either:
+
+    * If the :pep:`702`-compliant :class:`warnings.deprecated` decorator is
+      importable under the active Python interpreter, the 2-tuple
+      ``(module_filename, codeobject_basename)`` such that:
+
+      * ``module_filename`` is the absolute filename on the local filesystem of
+        the standard :mod:`warnings` module defining the :pep:`702`-compliant
+        **warnings deprecated isomorphic decorator closure** (i.e., closure
+        created and returned by the standard :class:`warnings.deprecated`
+        decorator such that that closure isomorphically preserves both the
+        number and types of all passed parameters and returns by accepting only
+        a variadic positional argument and variadic keyword argument).
+      * ``codeobject_basename`` is the unqualified basename of the **physical
+        lexical scope** (i.e., module, class, callable) of the code object of
+        that warnings deprecated isomorphic decorator closure.
+
+    This getter is memoized for efficiency.
+    '''
+
+    # @warnings.deprecated decorator if importable under the active Python
+    # interpreter *OR* "None" (i.e., if *NO* such decorator is importable).
+    deprecated_decorator = get_pep702_deprecated_decorator_or_none()
+
+    # If @warnings.deprecated is unimportable, silently reduce to a noop.
+    if deprecated_decorator is None:
+        return None
+    # Else, @warnings.deprecated is importable.
+
+    @deprecated_decorator(
+        'Arbitrary deprecation message merely satisfying the @decorator API.')
+    def deprecated_func() -> None:
+        '''
+        Arbitrary :class:`warnings.deprecated`-based callable defined solely to
+        inspect dunder attributes common to all such callables.
+        '''
+
+        pass
+
+    # Return the expected 2-tuple describing the closure wrapping this callable.
+    return get_func_codeobject_filename_basename(deprecated_func)
 
 # ....................{ FACTORIES                          }....................
 #FIXME: Unit test us up, please. *sigh*

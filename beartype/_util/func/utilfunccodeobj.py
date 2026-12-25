@@ -21,7 +21,7 @@ from beartype._cave._cavefast import (
 )
 from beartype._data.typing.datatyping import (
     Codeobjable,
-    TupleStrAndStr,
+    TupleStrOrNoneAndStr,
     TypeException,
 )
 from collections.abc import Callable
@@ -90,7 +90,7 @@ def get_func_codeobject(
     ----------
     func : Codeobjable
         Codeobjable to be inspected.
-    is_unwrap: bool, optional
+    is_unwrap: bool, default: False
         :data:`True` only if this getter implicitly calls the
         :func:`beartype._util.func.utilfuncwrap.unwrap_func_all` function to
         unwrap this possibly higher-level wrapper into a possibly lower-level
@@ -98,10 +98,10 @@ def get_func_codeobject(
         doing so incurs worst-case time complexity :math:`O(n)` for :math:`n`
         the number of lower-level wrappees wrapped by this wrapper. Defaults to
         :data:`False` for efficiency.
-    exception_cls : TypeException, optional
+    exception_cls : TypeException, default: _BeartypeUtilCallableException
         Type of exception to be raised in the event of a fatal error. Defaults
         to :class:`._BeartypeUtilCallableException`.
-    exception_prefix : str, optional
+    exception_prefix : str, default: ''
         Human-readable label prefixing the message of any exception raised in
         the event of a fatal error. Defaults to the empty string.
 
@@ -281,13 +281,19 @@ def get_func_codeobject_or_none(
 
 # ....................{ GETTERS ~ attribute : tuple        }....................
 #FIXME: Unit test us up, yo. *sigh*
-def get_func_codeobject_filename_basename(func: Callable) -> TupleStrAndStr:
+def get_func_codeobject_filename_basename(func: Callable) -> (
+    TupleStrOrNoneAndStr):
     '''
     2-tuple ``(module_filename, codeobject_basename)`` such that:
 
-    * ``module_filename`` is the absolute filename on the local filesystem of
-      the module defining the passed pure-Python callable according to the code
-      object underlying that object.
+    * ``module_filename`` is either:
+
+      * If the module defining the passed pure-Python callable was physically
+        defined in a file on the local filesystem, the absolute filename of that
+        file according to the code object underlying that object.
+      * Else (e.g., if the passed pure-Python callable was only dynamically
+        defined in-memory), :data:`None`.
+
     * ``codeobject_basename`` is the unqualified basename of the passed
       pure-Python callable according to the code object underlying that object.
 
@@ -307,8 +313,13 @@ def get_func_codeobject_filename_basename(func: Callable) -> TupleStrAndStr:
 
     Returns
     -------
-    tuple[str, str]
+    tuple[str | None, str]
         2-tuple ``(module_filename, codeobject_basename)`` as described above.
+
+    Raises
+    ------
+    _BeartypeUtilCallableException
+        If the passed callable is *not* pure-Python (e.g., is C-based).
     '''
     assert callable(func), f'{repr(func)} uncallable.'
 
@@ -322,7 +333,7 @@ def get_func_codeobject_filename_basename(func: Callable) -> TupleStrAndStr:
     func_basename = get_codeobject_basename(func_codeobject)
 
     # Return these two uniquely identifying strings.
-    return (func_filename, func_basename)  # type: ignore[return-value]
+    return (func_filename, func_basename)
 
 # ....................{ GETTERS ~ attribute : filename     }....................
 #FIXME: Unit test us up, please. *sigh*

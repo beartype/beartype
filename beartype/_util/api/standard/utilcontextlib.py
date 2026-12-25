@@ -11,7 +11,7 @@ This private submodule is *not* intended for importation by downstream callers.
 '''
 
 # ....................{ IMPORTS                            }....................
-from beartype._data.typing.datatyping import TupleStrAndStr
+from beartype._data.typing.datatyping import TupleStrOrNoneAndStr
 from beartype._util.cache.func.utilcachefunc import callable_cached
 from beartype._util.func.utilfunccodeobj import (
     get_func_codeobject_filename_basename)
@@ -26,7 +26,7 @@ from contextlib import (
 
 # ....................{ GETTERS                            }....................
 @callable_cached
-def get_contextlib_contextmanager_filename_basename() -> TupleStrAndStr:
+def get_contextlib_contextmanager_filename_basename() -> TupleStrOrNoneAndStr:
     '''
     2-tuple ``(module_filename, codeobject_basename)`` such that:
 
@@ -91,7 +91,8 @@ def get_contextlib_contextmanager_filename_basename() -> TupleStrAndStr:
 
 
 @callable_cached
-def get_contextlib_asynccontextmanager_filename_basename() -> TupleStrAndStr:
+def get_contextlib_asynccontextmanager_filename_basename() -> (
+    TupleStrOrNoneAndStr):
     '''
     2-tuple ``(module_filename, codeobject_basename)`` such that:
 

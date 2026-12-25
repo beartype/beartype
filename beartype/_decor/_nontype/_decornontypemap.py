@@ -16,7 +16,6 @@ from beartype._cave._cavefast import (
     CallableFunctoolsLruCacheType,
     # CallableFunctoolsPartialType,
 )
-from beartype._data.typing.datatyping import DictStrToStrToCallable
 from beartype._decor._nontype._api.external.decorclick import (
     beartype_click_command)
 from beartype._decor._nontype._api.standard.decorfunctools import (
@@ -25,20 +24,26 @@ from beartype._decor._nontype._builtin.decorbuiltindescriptor import (
     beartype_descriptor_decorator_builtin_class_or_static_method,
     beartype_descriptor_decorator_builtin_property,
 )
+from beartype._util.kind.maplike.utilmapfrozen import (
+    FrozenDict,
+    FrozenDictStrToFrozenDictStrToCallable,
+    FrozenDictStrOrNoneToFrozenDictStrToCallable,
+)
 from beartype._util.cache.func.utilcachefunc import callable_cached
 
 # ....................{ MAPPINGS                           }....................
-MODULE_TO_TYPE_NAME_TO_BEARTYPE_DECORATOR: DictStrToStrToCallable = {
+MODULE_TO_TYPE_NAME_TO_BEARTYPE_DECORATOR: (
+    FrozenDictStrToFrozenDictStrToCallable) = FrozenDict({
     # ....................{ BUILTINS                       }....................
     # Standard builtins globally accessible *WITHOUT* requiring importation.
-    'builtins': {
+    'builtins': FrozenDict({
         'classmethod': (
             beartype_descriptor_decorator_builtin_class_or_static_method),
         'staticmethod': (
             beartype_descriptor_decorator_builtin_class_or_static_method),
         'property': (
             beartype_descriptor_decorator_builtin_property),
-    },
+    }),
 
     # ....................{ STANDARD                       }....................
     # Non-builtins requiring importation from modules in the standard library.
@@ -47,7 +52,7 @@ MODULE_TO_TYPE_NAME_TO_BEARTYPE_DECORATOR: DictStrToStrToCallable = {
     # thus fragile (e.g., "_lru_cache_wrapper"). For robustness, we
     # intentionally dynamically introspect these basenames from their types
     # rather than hardcode these basenames here.
-    'functools': {
+    'functools': FrozenDict({
         # If this is a C-based @functools.lru_cache-memoized callable (i.e.,
         # low-level C-based callable object both created and returned by the
         # standard @functools.lru_cache decorator), @beartype was listed above
@@ -71,8 +76,8 @@ MODULE_TO_TYPE_NAME_TO_BEARTYPE_DECORATOR: DictStrToStrToCallable = {
             beartype_func_functools_lru_cache),
         # CallableFunctoolsPartialType.__name__: (
         #     beartype_func_functools_lru_cache)
-    }
-}
+    }),
+})
 '''
 **Beartype callable decorator exact class dispatch table** (i.e., dictionary
 mapping the fully-qualified name of each package or module to the unqualified
@@ -101,16 +106,17 @@ See Also
 '''
 
 
-MODULE_TO_SUPERTYPE_NAME_TO_BEARTYPE_DECORATOR: DictStrToStrToCallable = {
+MODULE_TO_SUPERTYPE_NAME_TO_BEARTYPE_DECORATOR: (
+    FrozenDictStrToFrozenDictStrToCallable) = FrozenDict({
     # ....................{ THIRD-PARTY                    }....................
     # Non-standard types declared by external third-party packages.
 
     # Click, a popular pure-Python framework for CLI- and TUI-based apps.
-    'click.core': {
+    'click.core': FrozenDict({
         # Type created and returned by the @click.command() decorator.
         'Command': beartype_click_command,
-    }
-}
+    }),
+})
 '''
 **Beartype callable decorator superclass dispatch table** (i.e., dictionary
 mapping the fully-qualified name of each package or module to the unqualified
@@ -148,7 +154,7 @@ globalized as an attribute to reduce lookup costs elsewhere.
 # ....................{ GETTERS                            }....................
 @callable_cached
 def get_closure_decorator_filename_to_basename_to_beartype_decorator() -> (
-    DictStrToStrToCallable):
+    FrozenDictStrOrNoneToFrozenDictStrToCallable):
     '''
     **Beartype closure decorator dispatch table.**
 
@@ -179,38 +185,55 @@ def get_closure_decorator_filename_to_basename_to_beartype_decorator() -> (
         beartype_func_contextlib_contextmanager,
         beartype_func_contextlib_asynccontextmanager,
     )
+    from beartype._decor._nontype._api.standard.decorwarnings import (
+        beartype_func_warnings_deprecated)
     from beartype._util.api.standard.utilcontextlib import (
         get_contextlib_contextmanager_filename_basename,
         get_contextlib_asynccontextmanager_filename_basename,
     )
+    from beartype._util.func.pep.utilfuncpep702 import (
+        get_pep702_deprecated_closure_filename_basename_or_none)
 
     # ....................{ LOCALS                         }....................
     # Absolute filename of the "contextlib" module *AND* the unqualified
-    # basename of the standard @contextlib.contextmanager decorator.
-    contextlib_filename, contextmanager_basename = (
+    # basename of closures created and returned by the standard
+    # @contextlib.contextmanager decorator.
+    contextlib_module_filename, contextmanager_closure_basename = (
         get_contextlib_contextmanager_filename_basename())
 
     # Absolute filename of the "contextlib" module *AND* the unqualified
-    # basename of the standard @contextlib.asynccontextmanager decorator.
+    # basename of closures created and returned by the standard
+    # @contextlib.asynccontextmanager decorator.
     #
     # Note that this filename is guaranteed to be the same as that of the
     # filename retrieved above. Ergo, silently ignore this duplicate filename.
-    _, asynccontextmanager_basename = (
+    _, asynccontextmanager_closure_basename = (
         get_contextlib_asynccontextmanager_filename_basename())
 
+    # Absolute filename of the "warnings" module *AND* the unqualified basename
+    # of closures created and returned by the standard PEP 702-compliant
+    # @warnings.deprecated decorator if importable under the active Python
+    # interpreter *OR* None.
+    deprecated_closure_filename_basename = (
+        get_pep702_deprecated_closure_filename_basename_or_none())
+
     # ....................{ MAPPINGS                       }....................
-    # Beartype closure decorator dispatch table to be returned.
-    CLOSURE_DECORATOR_FILENAME_TO_BASENAME_TO_BEARTYPE_DECORATOR = {
+    # Beartype closure decorator dispatch table to be returned, defined:
+    # * Initially as a mutable dictionary to allow its temporary mutation below.
+    # * Subsequently coerced into an immutable dictionary before being returned.
+    CLOSURE_DECORATOR_FILENAME_TO_BASENAME_TO_BEARTYPE_DECORATOR: (
+        FrozenDictStrOrNoneToFrozenDictStrToCallable) = {  # type: ignore[assignment]
         # ....................{ STANDARD                   }....................
         # Isomorphic decorator closures created and returned by decorators
         # defined by official modules in the Python standard library.
 
         # Standard "contextlib" module.
-        contextlib_filename: {
-            # If this function is a "contextlib"-based isomorphic decorator
-            # closure, @beartype was listed above rather than below the
-            # "contextlib" decorator creating and returning this closure in the
-            # chain of decorators decorating this decorated callable.
+        contextlib_module_filename: FrozenDict({
+            # If the currently decorated object is a "contextlib"-based
+            # isomorphic decorator closure, @beartype was listed above rather
+            # than below the "contextlib" decorator creating and returning this
+            # closure in the chain of decorators decorating this decorated
+            # callable.
             #
             # This is non-ideal, as the types of *ALL* objects created and
             # returned by "contextlib"-decorated context managers are private
@@ -240,12 +263,87 @@ def get_closure_decorator_filename_to_basename_to_beartype_decorator() -> (
             #     @contextmanager
             #     @beartype
             #     def muh_contextmanager(cls) -> Iterator[None]: yield
-            contextmanager_basename: beartype_func_contextlib_contextmanager,
-            asynccontextmanager_basename: (
+            contextmanager_closure_basename: (
+                beartype_func_contextlib_contextmanager),
+            asynccontextmanager_closure_basename: (
                 beartype_func_contextlib_asynccontextmanager),
-        }
+        }),
     }
 
+    # If @warnings.deprecated is importable...
+    if deprecated_closure_filename_basename is not None:
+        # Unpack this 2-tuple into the absolute filename and unqualified
+        # basename it contains for readability below.
+        warnings_module_filename, deprecated_closure_basename = (
+            deprecated_closure_filename_basename)
+
+        # Standard "warnings" module.
+        CLOSURE_DECORATOR_FILENAME_TO_BASENAME_TO_BEARTYPE_DECORATOR[
+            warnings_module_filename] = FrozenDict({
+                # If the currently decorated object is a pure-Python isomorphic
+                # wrapper closure created and returned by the PEP 702-compliant
+                # @warnings.deprecated decorator, this object is a
+                # @warnings.deprecated-decorated callable. In this case,
+                # @beartype was listed above rather than below the
+                # @warnings.deprecated decorator creating and returning this
+                # closure in the chain of decorators decorating this decorated
+                # callable.
+                #
+                # This is non-ideal, as that callable directly decorated by
+                # @warnings.deprecated could itself be the indirect result of
+                # yet another decorator requiring redecoration by @beartype, in
+                # which case the type hints originally annotating the original
+                # callable may not necessarily apply to this indirect result. If
+                # @beartype failed to actively detect and intervene in this edge
+                # case, then runtime type-checkers dynamically generated by
+                # @beartype for this indirect result would erroneously raise
+                # type-checking violations after calling this indirect result
+                # and detecting the apparent type violation: e.g.,
+                #     >>> from beartype import beartype
+                #     >>> from collections.abc import Generator
+                #     >>> from contextlib import contextmanager
+                #     >>> from warnings import deprecated
+                #
+                #     >>> @beartype
+                #     ... @deprecated("So deprecated. So what!?")
+                #     ... @contextmanager
+                #     ... def muh_deprecated_context_manager() -> Generator:
+                #     ...     yield
+                #
+                #     # Without this logic, this call should succeed but instead
+                #     # fails with:
+                #     >>> muh_deprecated_context_manager()
+                #     beartype.roar.BeartypeCallHintReturnViolation: Function
+                #     __main__.muh_deprecated_context_manager() return
+                #     <contextlib._GeneratorContextManager object at
+                #     0x7f747209fe00> violates type hint <class
+                #     'collections.abc.Generator'>, as <protocol ABC
+                #     "contextlib._GeneratorContextManager">
+                #     <contextlib._GeneratorContextManager object at
+                #     0x7f747209fe00> not instance of <protocol ABC
+                #     "collections.abc.Generator">.
+                #
+                # This conditional branch effectively reorders @beartype to be
+                # the first decorator decorating the callable underlying this
+                # @warnings.deprecated decoration, preserving consistency
+                # between types and type hints: e.g.,
+                #     # This branch detects and reorders this edge case...
+                #     @beartype
+                #     @deprecated("So deprecated. So what!?")
+                #     @contextmanager
+                #     def muh_deprecated_context_manager() -> Generator: yield
+                #
+                #     # ...to resemble this direct decoration instead.
+                #     @deprecated("So deprecated. So what!?")
+                #     @beartype
+                #     @contextmanager
+                #     def muh_deprecated_context_manager() -> Generator: yield
+                deprecated_closure_basename: (
+                    beartype_func_warnings_deprecated),
+            })
+    # Else, @warnings.deprecated is unimportable.
+
     # ....................{ RETURN                         }....................
-    # Return this dispatch table.
-    return CLOSURE_DECORATOR_FILENAME_TO_BASENAME_TO_BEARTYPE_DECORATOR
+    # Return this dispatch table, coerced into an immutable dictionary.
+    return FrozenDict(
+        CLOSURE_DECORATOR_FILENAME_TO_BASENAME_TO_BEARTYPE_DECORATOR)
