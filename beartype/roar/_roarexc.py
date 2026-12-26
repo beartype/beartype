@@ -1875,16 +1875,39 @@ class _BeartypeUtilExceptionException(_BeartypeUtilException):
 
     pass
 
+# ....................{ PRIVATE ~ util : text                }..................
+class _BeartypeUtilApiException(_BeartypeUtilException):
+    '''
+    Abstract base class of all **beartype API utility exceptions.**
+
+    Instances of subclasses of this exception are raised by various functions of
+    the private :mod:`beartype._util.api` subpackage. These exceptions denote
+    critical internal issues and should thus *never* be raised -- let alone
+    allowed to percolate up the call stack to end users.
+    '''
+
+    pass
+
+
+class _BeartypeUtilApiFunctoolsException(_BeartypeUtilApiException):
+    '''
+    **Beartype standard** :mod:`functools` **module exception.**
+
+    This exception is raised by various functions of the private
+    :mod:`beartype._util.ast.standard.utilfunctools` submodule. This exception
+    denotes a critical internal issue and should thus *never* be raised -- let
+    alone allowed to percolate up the call stack to end users.
+    '''
+
 # ....................{ PRIVATE ~ util : ast                 }..................
 class _BeartypeUtilAstException(_BeartypeUtilException):
     '''
     **Beartype abstract syntax tree (AST) utility exception.**
 
     This exception is raised by various functions of the private
-    :mod:`beartype._util.ast` subpackage.
-
-    This exception denotes a critical internal issue and should thus *never* be
-    raised -- let alone allowed to percolate up the call stack to end users.
+    :mod:`beartype._util.ast` subpackage. This exception denotes a critical
+    internal issue and should thus *never* be raised -- let alone allowed to
+    percolate up the call stack to end users.
     '''
 
     pass

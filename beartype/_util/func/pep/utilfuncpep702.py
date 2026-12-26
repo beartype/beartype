@@ -19,7 +19,6 @@ from beartype._data.typing.datatyping import (
 )
 from beartype._util.cache.func.utilcachefunc import callable_cached
 from beartype._util.func.utilfunccodeobj import (
-    get_codeobject_basename,
     get_func_codeobject_or_none,
     get_func_codeobject_filename_basename,
 )
@@ -297,7 +296,7 @@ def get_pep702_deprecated_closure_filename_basename_or_none() -> (
 
 # ....................{ FACTORIES                          }....................
 #FIXME: Unit test us up, please. *sigh*
-def make_func_pep702_deprecated(
+def make_pep702_deprecated_decorator_from_closure(
     # Mandatory parameters.
     func: Callable,
 
@@ -321,7 +320,7 @@ def make_func_pep702_deprecated(
     Parameters
     ----------
     func : Callable
-        :func:`warnings.deprecated`-based isomorphic decorator to be inspected.
+        :func:`warnings.deprecated`-based closure to be inspected.
     exception_cls : type[Exception], default: BeartypeDecorWrappeePep702Exception
         Type of exception to be raised in the event of a fatal error. Defaults
         to :exc:`.BeartypeDecorWrappeePep702Exception`.
@@ -346,8 +345,7 @@ def make_func_pep702_deprecated(
         exception_cls=exception_cls,
         exception_prefix=exception_prefix,
     )
-    # Else, that callable is a closure created and returned by the
-    # @warnings.deprecated decorator.
+    # Else, that callable is such a closure.
 
     # ....................{ LOCALS                         }....................
     # PEP 702-compliant @warnings.deprecated decorator importable under the

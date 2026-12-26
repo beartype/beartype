@@ -336,6 +336,7 @@ def get_func_args_flexible_len(
          If that callable is *not* pure-Python.
     '''
 
+    # ....................{ IMPORTS                        }....................
     # Avoid circular import dependencies.
     from beartype._util.api.standard.utilfunctools import (
         get_func_functools_partial_args_flexible_len,
@@ -343,6 +344,7 @@ def get_func_args_flexible_len(
     )
     from beartype._util.func.utilfunctest import is_func_codeobjable
 
+    # ....................{ PYTHON                         }....................
     # If the passed callable is pure-Python...
     if is_func_codeobjable(func):
         # Number of various kinds of parameters accepted by that callable.
@@ -357,7 +359,8 @@ def get_func_args_flexible_len(
         # mandatory positional-only, positional, and keyword parameters)
         # accepted by that callable.
         return func_args_lens[ARGS_LENS_INDEX_POSONLY_OR_FLEX]
-    # Else, that callable has *NO* code object.
+    # ....................{ NON-PYTHON ~ functools.partial }....................
+    # Else, that callable is *NO* pure-Python.
     #
     # If that callable is *NOT* actually callable, raise an exception.
     elif not callable(func):
@@ -378,10 +381,12 @@ def get_func_args_flexible_len(
         )
     # Else, that callable is *NOT* a partial.
     #
-    # By process of elimination, that callable *MUST* be an otherwise uncallable
-    # object whose class has intentionally made that object callable by defining
-    # the __call__() dunder method. Fallback to introspecting that method.
+    # By process of elimination, that callable *MUST* be a pseudo-callable
+    # (i.e., otherwise uncallable object whose class has intentionally made that
+    # object callable by defining the __call__() dunder method). Fallback to
+    # introspecting that method.
 
+    # ....................{ NON-PYTHON ~ pseudocallable    }....................
     # "__call__" attribute of that callable if any *OR* "None" otherwise (i.e.,
     # if that callable is actually uncallable).
     func_call_attr = getattr(func, '__call__', None)
@@ -400,8 +405,8 @@ def get_func_args_flexible_len(
 
     # Return the total number of flexible parameters accepted by the pure-Python
     # wrappee callable wrapped by this bound method descriptor minus one to
-    # account for the first "self" parameter implicitly
-    # passed by this descriptor to that callable.
+    # account for the first "self" parameter implicitly passed by this
+    # descriptor to that callable.
     return _get_func_boundmethod_args_flexible_len(
         func=func_call_attr,
         is_unwrap=is_unwrap,

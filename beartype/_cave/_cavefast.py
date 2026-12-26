@@ -367,6 +367,25 @@ else:
 
     This type enables functionality elsewhere to reliably detect when a callable
     has been decorated by that decorator.
+
+    Note that the standard :mod:`functools` module defines this type in an
+    extremely odd manner. Technically, this type is typically but *not*
+    necessarily C-based. Conditionally depending on platform (and possibly other
+    unknown conditions), :mod:`functools` defines this type to be a pure-Python
+    callable. Specifically, :mod:`functools` first unconditionally defines this
+    type to be a pure-Python callable and then conditionally replaces that
+    callable with the expected C-based type if available (which it *always*
+    should be but might not under unknown edge cases):
+
+    .. code-block:: python
+
+       def _lru_cache_wrapper(user_function, maxsize, typed, _CacheInfo):
+           ...
+
+       try:
+           from _functools import _lru_cache_wrapper
+       except ImportError:
+           pass
     '''
 # print(f'LRU_CACHE_TYPE: {LRU_CACHE_TYPE}')
 

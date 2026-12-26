@@ -28,12 +28,9 @@ def test_decor_functools_lru_cache() -> None:
     # ....................{ IMPORTS                        }....................
     # Defer test-specific imports.
     from beartype import beartype
-    from beartype.roar import (
-        BeartypeCallHintParamViolation,
-        # BeartypeDecorWrappeeException,
-    )
+    from beartype.roar import BeartypeCallHintParamViolation
+    from beartype_test._util.error.pyterrraise import raises_uncached
     from functools import lru_cache
-    from pytest import raises
 
     # ....................{ IDEAL                          }....................
     @lru_cache(maxsize=3)
@@ -53,7 +50,7 @@ def test_decor_functools_lru_cache() -> None:
 
     # Assert that the ideal memoized callable when passed an invalid parameter
     # raises the expected exception.
-    with raises(BeartypeCallHintParamViolation):
+    with raises_uncached(BeartypeCallHintParamViolation):
         increment_int_goodly('The lone couch of his everlasting sleep:—')
 
     # ....................{ NON-IDEAL                      }....................
@@ -73,7 +70,7 @@ def test_decor_functools_lru_cache() -> None:
 
     # Assert that the non-ideal memoized callable when passed an invalid
     # parameter raises the expected exception.
-    with raises(BeartypeCallHintParamViolation):
+    with raises_uncached(BeartypeCallHintParamViolation):
         increment_int_badly('Gentle, and brave, and generous,—no lorn bard')
 
     # ....................{ CLASSES                        }....................
@@ -93,7 +90,7 @@ def test_decor_functools_lru_cache() -> None:
             implicitly decorated by :func:`beartype.beartype` in a non-ideal
             order.
 
-            This static method exercises an edge cases, as:
+            This static method exercises subtle edge cases, including:
 
             #. The :func:`.lru_cache` decorator creates and returns a
                **pseudo-callable object** (i.e., object callable only due to the
@@ -120,6 +117,6 @@ def test_decor_functools_lru_cache() -> None:
 
     # Assert that the non-ideal memoized callable when passed an invalid
     # parameter raises the expected exception.
-    with raises(BeartypeCallHintParamViolation):
+    with raises_uncached(BeartypeCallHintParamViolation):
         IntIncrementer.increment_int_badly_statically(
             'As if the ebbing air had but one wave;')

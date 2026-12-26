@@ -16,9 +16,7 @@ This private submodule is *not* intended for importation by downstream callers.
 from beartype.roar import BeartypeDecorWrappeeException
 from beartype._data.typing.datatyping import BeartypeableT
 from beartype._util.func.pep.utilfuncpep702 import (
-    die_unless_func_pep702_deprecated,
-    make_func_pep702_deprecated,
-)
+    make_pep702_deprecated_decorator_from_closure)
 from beartype._util.func.utilfuncwrap import unwrap_func_once
 
 # ....................{ DECORATORS ~ warnings              }....................
@@ -53,22 +51,16 @@ def beartype_func_warnings_deprecated(
     # Avoid circular and third-party import dependencies.
     from beartype._decor._nontype.decornontype import beartype_nontype
 
-    # If that callable is *NOT* a closure created and returned by the
-    # @warnings.deprecated decorator, raise an exception.
-    die_unless_func_pep702_deprecated(func)  # type: ignore[arg-type]
-    # Else, that callable is a closure created and returned by the
-    # @warnings.deprecated decorator.
+    # New @warnings.deprecated decorator initialized with all parameters
+    # originally passed to the passed @warnings.deprecated-based closure.
+    deprecated_configured = make_pep702_deprecated_decorator_from_closure(
+        func=func, exception_cls=BeartypeDecorWrappeeException)  # type: ignore[arg-type]
 
     # Original pure-Python callable decorated by @warnings.deprecated.
     func_wrapped = unwrap_func_once(func)  # type: ignore[arg-type]
 
     # Decorate that callable with type-checking.
     func_wrapped_checked = beartype_nontype(obj=func_wrapped, **kwargs)
-
-    # @warnings.deprecated decorator initialized with all parameters originally
-    # passed to the passed @warnings.deprecated-based closure.
-    deprecated_configured = make_func_pep702_deprecated(
-        func=func, exception_cls=BeartypeDecorWrappeeException)  # type: ignore[arg-type]
 
     # Re-decorate that callable by @warnings.deprecated with the same parameters
     # originally passed by the caller to that decorator.

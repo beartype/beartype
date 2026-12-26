@@ -14,12 +14,14 @@ This private submodule is *not* intended for importation by downstream callers.
 # ....................{ IMPORTS                            }....................
 from beartype._cave._cavefast import (
     CallableFunctoolsLruCacheType,
-    # CallableFunctoolsPartialType,
+    CallableFunctoolsPartialType,
 )
 from beartype._decor._nontype._api.external.decorclick import (
     beartype_click_command)
 from beartype._decor._nontype._api.standard.decorfunctools import (
-    beartype_func_functools_lru_cache)
+    beartype_func_functools_lru_cache,
+    beartype_func_functools_partial,
+)
 from beartype._decor._nontype._builtin.decorbuiltindescriptor import (
     beartype_descriptor_decorator_builtin_class_or_static_method,
     beartype_descriptor_decorator_builtin_property,
@@ -53,12 +55,12 @@ MODULE_TO_TYPE_NAME_TO_BEARTYPE_DECORATOR: (
     # intentionally dynamically introspect these basenames from their types
     # rather than hardcode these basenames here.
     'functools': FrozenDict({
-        # If this is a C-based @functools.lru_cache-memoized callable (i.e.,
-        # low-level C-based callable object both created and returned by the
-        # standard @functools.lru_cache decorator), @beartype was listed above
-        # rather than below the @functools.lru_cache decorator creating and
-        # returning this callable in the chain of decorators decorating this
-        # decorated callable. This mapping resolves this by effectively
+        # If this is a C-based @functools.lru_cache-memoized least-recently used
+        # (LRU) cache (i.e., low-level C-based callable object both created and
+        # returned by the standard @functools.lru_cache decorator), @beartype
+        # was listed above rather than below the @functools.lru_cache decorator
+        # creating and returning this cache in the chain of decorators
+        # decorating the decorated callable. This mapping resolves this by
         # reordering @beartype to be the first decorator decorating the
         # pure-Python callable underlying this C-based pseudo-callable: e.g.,
         #     from functools import lru_cache
@@ -74,8 +76,30 @@ MODULE_TO_TYPE_NAME_TO_BEARTYPE_DECORATOR: (
         #     def muh_lru_cache() -> None: pass
         CallableFunctoolsLruCacheType.__name__: (
             beartype_func_functools_lru_cache),
-        # CallableFunctoolsPartialType.__name__: (
-        #     beartype_func_functools_lru_cache)
+
+        # If this is a C-based @functools.partial-memoized callable partial
+        # (i.e., low-level pure-Python callable object both created and returned
+        # by the standard @functools.partial decorator), @beartype was listed
+        # above rather than below the @functools.partial decorator creating and
+        # returning this partial in the chain of decorators decorating the
+        # decorated callable. This mapping resolves this by reordering @beartype
+        # to be the first decorator decorating the pure-Python callable
+        # underlying this pseudo-callable: e.g.,
+        #     from functools import partial
+        #
+        #     # This mapping detects and reorders this edge case...
+        #     @beartype
+        #     @partial(jax.jit, static_argnames=["length"])
+        #     def fn(a, length=2):
+        #         return a + jnp.ones(length)
+        #
+        #     # ...to resemble this direct decoration instead.
+        #     @partial(jax.jit, static_argnames=["length"])
+        #     @beartype
+        #     def fn(a, length=2):
+        #         return a + jnp.ones(length)
+        CallableFunctoolsPartialType.__name__: (
+            beartype_func_functools_partial)
     }),
 })
 '''

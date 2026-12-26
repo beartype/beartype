@@ -67,16 +67,16 @@ def test_is_func_functools_partial() -> None:
         'For well he knew that mighty Shadow loves') is False
 
 # ....................{ TESTS ~ getter                     }....................
-def test_get_func_functools_partial_args() -> None:
+def test_get_func_functools_partial_args_kwargs() -> None:
     '''
     Test the
-    :func:`beartype._util.api.standard.utilfunctools.get_func_functools_partial_args`
+    :func:`beartype._util.api.standard.utilfunctools.get_func_functools_partial_args_kwargs`
     getter.
     '''
 
     # Defer test-specific imports.
     from beartype._util.api.standard.utilfunctools import (
-        get_func_functools_partial_args)
+        get_func_functools_partial_args_kwargs)
     from beartype_test.a00_unit.data.data_type import (
         FUNCTION_PARTIALIZED_ARG_VALUE,
         FUNCTION_PARTIALIZED_KWARG_NAME,
@@ -88,12 +88,12 @@ def test_get_func_functools_partial_args() -> None:
     # Assert this unwrapper returns the expected 2-tuple providing the
     # positional and keyword parameters passed to the C-based callable wrapped
     # by the "functools.partial" class.
-    assert get_func_functools_partial_args(builtin_partial) == ((2,), {})
+    assert get_func_functools_partial_args_kwargs(builtin_partial) == ((2,), {})
 
     # Assert this unwrapper returns the expected 2-tuple providing the
     # positional and keyword parameters passed to the pure-Python callable
     # wrapped by the "functools.partial" class.
-    assert get_func_functools_partial_args(function_partial) == (
+    assert get_func_functools_partial_args_kwargs(function_partial) == (
         (FUNCTION_PARTIALIZED_ARG_VALUE,),
         {FUNCTION_PARTIALIZED_KWARG_NAME: FUNCTION_PARTIALIZED_KWARG_VALUE},
     )
