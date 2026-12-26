@@ -285,7 +285,7 @@ class CallableTypeHint(SubscriptedTypeHint):
         elif not branch.is_params_ignorable and (
             (
                 self.is_params_ignorable or
-                len(self.param_hints) != len(branch.param_hints) or
+                len(self._args) != len(branch._args) or
                 any(
                     self_arg > branch_arg
                     for self_arg, branch_arg in zip(
