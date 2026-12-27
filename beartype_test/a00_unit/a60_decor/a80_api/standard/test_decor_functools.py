@@ -20,9 +20,10 @@ the standard :mod:`functools` module.
 def test_decor_functools_lru_cache() -> None:
     '''
     Test the :func:`beartype.beartype` decorator on
-    :func:`functools.lru_cache`-based **memoized callables** (i.e., pure-Python
-    callables decorated by that standard decorator, which then creates and
-    returns low-level C-based callable objects memoizing those callables).
+    :func:`functools.lru_cache`-decorated **memoized callables** (i.e.,
+    pure-Python callables decorated by that standard decorator, which then
+    creates and returns low-level C-based callable objects memoizing those
+    callables).
     '''
 
     # ....................{ IMPORTS                        }....................
@@ -32,7 +33,7 @@ def test_decor_functools_lru_cache() -> None:
     from beartype_test._util.error.pyterrraise import raises_uncached
     from functools import lru_cache
 
-    # ....................{ IDEAL                          }....................
+    # ....................{ CALLABLES                      }....................
     @lru_cache(maxsize=3)
     @beartype
     def increment_int_goodly(n: int) -> int:
@@ -44,16 +45,6 @@ def test_decor_functools_lru_cache() -> None:
         return n + 1
 
 
-    # Assert that the ideal memoized callable when passed a valid parameter
-    # returns the expected return.
-    assert increment_int_goodly(42) == 43
-
-    # Assert that the ideal memoized callable when passed an invalid parameter
-    # raises the expected exception.
-    with raises_uncached(BeartypeCallHintParamViolation):
-        increment_int_goodly('The lone couch of his everlasting sleep:—')
-
-    # ....................{ NON-IDEAL                      }....................
     @beartype
     @lru_cache(maxsize=3)
     def increment_int_badly(n: int) -> int:
@@ -63,15 +54,6 @@ def test_decor_functools_lru_cache() -> None:
         '''
 
         return n + 1
-
-    # Assert that the non-ideal memoized callable when passed a valid parameter
-    # returns the expected value.
-    assert increment_int_badly(24) == 25
-
-    # Assert that the non-ideal memoized callable when passed an invalid
-    # parameter raises the expected exception.
-    with raises_uncached(BeartypeCallHintParamViolation):
-        increment_int_badly('Gentle, and brave, and generous,—no lorn bard')
 
     # ....................{ CLASSES                        }....................
     @beartype
@@ -111,12 +93,96 @@ def test_decor_functools_lru_cache() -> None:
 
             return n + 1
 
-    # Assert that the non-ideal memoized callable when passed a valid parameter
-    # returns the expected value.
-    assert IntIncrementer.increment_int_badly_statically(42) == 43
+    # ....................{ LOCALS                         }....................
+    # Tuple of *ALL* memoized callables defined above.
+    INCREMENT_INT_CALLABLES = (
+        increment_int_goodly,
+        increment_int_badly,
+        IntIncrementer.increment_int_badly_statically,
+    )
 
-    # Assert that the non-ideal memoized callable when passed an invalid
-    # parameter raises the expected exception.
-    with raises_uncached(BeartypeCallHintParamViolation):
-        IntIncrementer.increment_int_badly_statically(
-            'As if the ebbing air had but one wave;')
+    # ....................{ ASSERTS                        }....................
+    # For each memoized callable defined above...
+    for increment_int_callable in INCREMENT_INT_CALLABLES:
+        # Assert that this memoized callable when passed a valid parameter
+        # returns the expected return.
+        assert increment_int_callable(42) == 43
+
+        # Assert that this memoized callable when passed an invalid parameter
+        # raises the expected exception.
+        with raises_uncached(BeartypeCallHintParamViolation):
+            increment_int_callable('The lone couch of his everlasting sleep:—')
+
+
+def test_decor_functools_partial() -> None:
+    '''
+    Test the :func:`beartype.beartype` decorator on
+    :func:`functools.partial`-decorated **partial callables** (i.e.,
+    pure-Python callables decorated by that standard decorator, which then
+    creates and returns low-level callable objects partializing those
+    callables).
+    '''
+
+    # ....................{ IMPORTS                        }....................
+    # Defer test-specific imports.
+    from beartype import beartype
+    from beartype.roar import BeartypeCallHintParamViolation
+    from beartype_test._util.error.pyterrraise import raises_uncached
+    from functools import partial
+
+    # ....................{ CALLABLES                      }....................
+    # Note that this *EXTREMELY* aberrant calling convention of passing the
+    # partial() function as the first parameter to the @partial decorator is a
+    # peculiar oddity unique to usage of that function as a decorator, which was
+    # *NEVER* intended to be used as a decorator and thus requires massaging.
+    # Yes, users actually do this. No, it's unclear why users actually do this.
+    # They just do. That's all that matters. Users want chaos? Users get chaos!
+    @partial(partial, b=1)
+    @beartype
+    def add_ints_goodly(a: int, b: int) -> int:
+        '''
+        Arbitrary :func:`functools.partial`-partialized callable decorated by
+        :func:`beartype.beartype` in a non-ideal order.
+        '''
+
+        return a + b
+
+
+    @beartype
+    @partial(partial, b=1)
+    def add_ints_badly(a: int, b: int) -> int:
+        '''
+        Arbitrary :func:`functools.partial`-partialized callable decorated by
+        :func:`beartype.beartype` in a non-ideal order.
+        '''
+
+        return a + b
+
+    # ....................{ LOCALS                         }....................
+    # Tuple of *ALL* partialized callables defined above.
+    ADD_INTS_CALLABLES = (add_ints_goodly, add_ints_badly)
+
+    # ....................{ ASSERTS                        }....................
+    # For each partialized callable defined above...
+    for add_ints_callable in ADD_INTS_CALLABLES:
+        # ....................{ PASS                       }....................
+        # Assert that this partialized callable when passed a valid positional
+        # parameter returns the expected return.
+        assert add_ints_callable(42) == 43
+
+        # Assert that this partialized callable when passed both a valid
+        # positional parameter *AND* non-default keyword parameter returns the
+        # expected return.
+        assert add_ints_callable(42, b=2) == 44
+
+        # ....................{ FAIL                       }....................
+        # Assert that this partialized callable when passed an invalid
+        # positional parameter raises the expected exception.
+        with raises_uncached(BeartypeCallHintParamViolation):
+            add_ints_callable('Upon the sides of Latmos was outspread')
+
+        # Assert that this partialized callable when passed both a valid
+        # positional parameter *AND* non-default keyword parameter raises the
+        # expected exception.
+        with raises_uncached(BeartypeCallHintParamViolation):
+            add_ints_callable(42, b='A mighty forest; for the moist earth fed')

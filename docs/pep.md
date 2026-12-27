@@ -160,6 +160,7 @@ Let's chart exactly *what* beartype complies with and *when* beartype first did 
 | [langchain][LangChain]     | *most*                                                                  | **0.20.0**—*current* | *none*                 |
 | [langchain_core.runnables] | [@chain][langchain_core.runnables.chain]                                | –                    | **0.22.0**—*current*   |
 | [functools]                | [`lru_cache`][functools.lru_cache]                                      | —                    | **0.15.0**—*current*   |
+|                            | [`partial`][functools.partial]                                          | —                    | **0.24.0**—*current*   |
 | [nuitka][Nuitka]           | *all*                                                                   | —                    | **0.12.0**—*current*   |
 | [numba]                    | [@njit][numba.njit]                                                     | —                    | **0.19.0**—*current*   |
 | [nptyping]                 | *all*                                                                   | —                    | **0.17.0**—*current*   |

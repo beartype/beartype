@@ -474,6 +474,7 @@ Markdown documents in this project via the "auto_append" option of the
 <!-- -------------( LINKS ~ py : stdlib : functools          )-------------- -->
 [functools]: https://docs.python.org/3/library/functools.html
 [functools.lru_cache]: https://docs.python.org/3/library/functools.html#functools.lru_cache
+[functools.partial]: https://docs.python.org/3/library/functools.html#functools.partial
 
 <!-- -------------( LINKS ~ py : stdlib : inspect            )-------------- -->
 [inspect]: https://docs.python.org/3/library/inspect.html
