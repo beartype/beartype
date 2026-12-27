@@ -193,6 +193,7 @@ def reduce_hint_subbed(
         the bounds or constraints of one of the type parameters originally
         parametrizing the unsubscripted hint underlying this subscripted hint.
     '''
+    # print(f'[reduce_hint_subbed] Reducing subscripted {repr(hint)}...')
 
     # ....................{ LOCALS                         }....................
     # Unsubscripted type alias originating this subscripted hint.
@@ -294,7 +295,7 @@ def reduce_hint_subbed(
             hint_typeargs=hint_typeargs,
             hint_childs=hint_childs,
         )
-        # print(f'Mapped hint {hint} to type parameter lookup table {typearg_to_hint_subbing}!')
+        # print(f'Reduced subscripted {hint} to type parameter lookup table {typearg_to_hint_subbing}!')
     # If doing so raises *ANY* exception, reraise this exception with each
     # placeholder substring (i.e., "EXCEPTION_PLACEHOLDER" instance) replaced by
     # an explanatory prefix.

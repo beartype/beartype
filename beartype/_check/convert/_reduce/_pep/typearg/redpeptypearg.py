@@ -198,7 +198,7 @@ def reduce_hint_typearg(
     # metadata (i.e., a "HintSane" object) containing the result of the decision
     # problem decided by that phase.
 
-    # ....................{ PHASE ~ 1 : recurse            }....................
+    # ....................{ PHASE ~ recurse                }....................
     # If this type parameter is recursive (i.e., previously transitively mapped
     # to itself by a prior call to this reducer), ignore this type parameter to
     # avoid infinite recursion.
@@ -211,7 +211,7 @@ def reduce_hint_typearg(
         return HINT_SANE_RECURSIVE
     # Else, this type parameter is *NOT* recursive.
 
-    # ....................{ PHASE ~ 2 : default            }....................
+    # ....................{ PHASE ~ default                }....................
     # If this hint is still an unpacked type parameter...
     if is_hint_typearg_unpacked(hint_reduced):
         # Packed type parameter underlying this unpacked type parameter.
@@ -235,7 +235,7 @@ def reduce_hint_typearg(
         # this type parameter as is (for the moment).
     # Else, this hint is no longer a type parameter.
 
-    # ....................{ PHASE ~ 3 : bounds             }....................
+    # ....................{ PHASE ~ bounds                 }....................
     # Sign uniquely identifying this type parameter.
     hint_reduced_sign = get_hint_pep_sign_or_none(hint_reduced)  # pyright: ignore
 
@@ -294,7 +294,7 @@ def reduce_hint_typearg(
     # In this case, this hint is *NOT* an unconstrained type parameter and thus
     # *NOT* trivially ignorable. Preserve this reduced hint as is.
 
-    # ....................{ PHASE ~ 4 : guard              }....................
+    # ....................{ PHASE ~ guard                  }....................
     # Decide the recursion guard protecting this possibly recursive type
     # parameter against infinite recursion.
     #

@@ -22,7 +22,6 @@ from beartype._check.convert._reduce._redrecurse import (
 from beartype._check.cls.call.calldataabc import BeartypeCallDataABC
 from beartype._check.cls.hint.hintsane import (
     HINT_SANE_RECURSIVE,
-    HintOrSane,
     HintSane,
 )
 from beartype._data.typing.datatypingport import Hint
@@ -128,7 +127,7 @@ def reduce_hint_pep695_subbed(
     # * The type variable lookup table mapping all type variables parametrizing
     #   this unsubscripted alias to all non-type variable hints subscripting
     #   this subscripted alias.
-    # print(f'[reduce_hint_pep484585_generic_subbed] Reducing subscripted generic {repr(hint)}...')
+    # print(f'[reduce_hint_subbed] Reducing subscripted generic {repr(hint)}...')
     hint_or_sane = reduce_hint_subbed(
         call_curr=call_curr,
         hint=hint,
@@ -185,11 +184,12 @@ def reduce_hint_pep695_subbed(
 
 
 def reduce_hint_pep695_unsubbed(
+    call_curr: BeartypeCallDataABC,
     hint: Hint,
     hint_parent_sane: Optional[HintSane],
     exception_prefix: str,
     **kwargs,
-) -> HintOrSane:
+) -> Hint:
     '''
     Reduce the passed :pep:`695`-compliant **unsubscripted type alias** (i.e.,
     object created by a statement of the form ``type {alias_name} =
@@ -201,6 +201,10 @@ def reduce_hint_pep695_unsubbed(
 
     Parameters
     ----------
+    call_curr : BeartypeCallDataABC
+        **Beartype call metadata** (i.e., dataclass aggregating *all* common
+        metadata encapsulating the user-defined callable, type, or statement
+        currently being type-checked by the end user).
     hint : HintPep695TypeAliasTypes
         Unsubscripted type alias to be reduced.
     hint_parent_sane : Optional[HintSane]
@@ -221,9 +225,8 @@ def reduce_hint_pep695_unsubbed(
 
     Returns
     -------
-    HintSane
-        **Sanified type hint metadata** (i.e., :class:`.HintSane` object)
-        describing this reduction.
+    Hint
+        Underlying type hint referred to by this alias.
 
     Raises
     ------
@@ -236,61 +239,29 @@ def reduce_hint_pep695_unsubbed(
     assert isinstance(hint, HintPep695TypeAliasTypes), (
         f'{repr(hint)} not PEP 695-compliant unsubscripted type alias.')
 
-    # ....................{ RECURSE                        }....................
-    #FIXME: *NON-IDEAL.* Ideally, @beartype would actually generate code
-    #recursively type-checking recursive hints. However, doing so is *EXTREMELY*
-    #non-trivial. Why?
-    #
-    #Non-triviality is one obvious concern. For each recursive hint, @beartype
-    #must now:
-    #* Dynamically generate one low-level recursive type-checking function
-    #  unique to that recursive hint.
-    #* Call each such function in higher-level wrapper functions to type-check
-    #  each pith against the corresponding recursive hint.
-    #
-    #Safety is another obvious concern. Generated code *MUST* explicitly guard
-    #against infinitely recursive containers:
-    #    >>> infinite_list = []
-    #    >>> infinite_list.append(infinite_list)  # <-- gg fam
-    #
-    #But guarding against infinitely recursive containers requires maintaining a
-    #(...waitforit) frozen set of the IDs of all previously type-checked
-    #objects, which must then be passed to each dynamically generated recursive
-    #type-checking function that type-checks a specific recursive hint.
-    #Maintaining these frozen sets then incurs a probably significant space and
-    #time complexity hit.
-    #
-    #In short, it's pretty brutal stuff. For now, simply ignoring recursion
-    #strikes us the sanest and certainly simplest approach. *sigh*
-
-    # If this hint is recursive, ignore this hint to avoid infinite recursion.
-    #
-    # Certainly, various approaches to generating code type-checking recursive
-    # hints exists. @beartype currently embraces the easiest, fastest, and
-    # laziest approach: just ignore all recursion! Ignorance works wonders.
-    if is_hint_recursive(
-        hint_recursable=hint,  # pyright: ignore
-        hint_parent_sane=hint_parent_sane,
-        hint_recursable_depth_max=_HINT_PEP695_RECURSABLE_DEPTH_MAX,
-    ):
-        # print(f'Ignoring recursive PEP 695 unsubscripted type alias {hint} with parent {hint_parent_sane}...')
-        return HINT_SANE_RECURSIVE
-    # Else, this hint is *NOT* recursive.
-
     # ....................{ REDUCE                         }....................
     # Underlying type hint to be returned.
     hint_aliased: Hint = None  # pyright: ignore
 
+    #FIXME: After dropping Python 3.13 support, reduce this entire "try:" logic
+    #to simply:
+    #    hint_aliased = get_hint_pep695_unsubbed_alias(hint, exception_prefix)
+    #
+    #That is, the "except NameError as exception:" is no longer required under
+    #Python >= 3.14 where that branch *NEVER* triggers anymore. Phew! \o/
+
     # Attempt to...
     try:
-        # Reduce this alias to the type hint it lazily refers to. If this alias
-        # contains *NO* forward references to undeclared attributes, this
-        # reduction *SHOULD* succeed. Let's pretend we mean that.
-        #
-        # Note that this getter is memoized and thus intentionally called with
-        # positional arguments.
+        #FIXME: Unit test that type aliases may contain unquoted forward
+        #references *UNDER PYTHON >= 3.14 ONLY*, yo! <mega_sigh/>
+        # Reduce this alias to the underlying type hint it lazily refers to,
+        # implicitly resolving *ALL* PEP 749-compliant unquoted forward
+        # references to "annotationlib.ForwardRef" proxies.
         hint_aliased = get_hint_pep695_unsubbed_alias(
-            hint, exception_prefix)
+            hint=hint,
+            hintable=call_curr.decoratee,
+            exception_prefix=exception_prefix,
+        )
     # If doing so raises a builtin "NameError" exception, this alias contains
     # one or more forward references to undeclared attributes. In this case...
     except NameError as exception:
@@ -329,17 +300,8 @@ def reduce_hint_pep695_unsubbed(
     # forward references to undeclared attributes.
 
     # ....................{ RETURN                         }....................
-    # Sanified metadata to be returned, guarded against infinite recursion.
-    hint_sane = make_hint_sane_recursable(
-        #FIXME: Document this. Kinda intense, yo. Copy-paste similar comments
-        #inside _reduce_hint_overrides() to here, please. *sigh*
-        hint_recursable=hint,  # pyright: ignore
-        hint_nonrecursable=hint_aliased,
-        hint_parent_sane=hint_parent_sane,
-    )
-
-    # Return this metadata.
-    return hint_sane
+    # Return the type hint this type alias refers to.
+    return hint_aliased
 
 # ....................{ PRIVATE ~ constants                }....................
 _HINT_PEP695_RECURSABLE_DEPTH_MAX = 1

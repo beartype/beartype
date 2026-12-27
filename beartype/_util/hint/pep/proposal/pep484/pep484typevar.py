@@ -178,7 +178,7 @@ def get_hint_pep484_typevar_bounded_constraints_or_none(
     #. Else, this getter returns the :data:`None` singleton.
 
     This getter is intentionally *not* memoized (e.g., by the
-    ``callable_cached`` decorator). Why? Because the ``hintable`` parameter is
+    ``@callable_cached`` decorator). Why? Because the ``hintable`` parameter is
     typically a module, type, or callable contextually depending on lexical
     scope and thus effectively prohibiting memoization.
 
@@ -262,7 +262,17 @@ def get_hint_pep484_typevar_bounded_constraints_or_none(
     # Bounded constraints parametrizing this type variable to be returned.
     hint_bounded_constraints: Hint = None
 
-    # Tuple of the zero or more child hints constraining this type variable.
+    #FIXME: *UHM*. Pretty sure this should be calling
+    #get_hint_pep749_evaluator_optional() instead. At least, that's what the
+    #get_hint_pep749_evaluator_optional() docstring claims. *shrug*
+    #FIXME: Oh. We see. The get_hint_pep749_evaluator_optional() docstring is
+    #wrong. Type variable constraints are, indeed, mandatory. See commentary
+    #below. Then revise the get_hint_pep749_evaluator_optional() docstring to
+    #better reflect reality, please. *sigh*
+
+    # Tuple of the zero or more child hints constraining this type variable,
+    # implicitly resolving *ALL* PEP 749-compliant unquoted forward references
+    # to "annotationlib.ForwardRef" proxies.
     hint_constraints = get_hint_pep749_evaluator_mandatory(
         hintable=hintable,
         hint=hint,  # pyright: ignore
@@ -291,8 +301,8 @@ def get_hint_pep484_typevar_bounded_constraints_or_none(
         # * Bounds are effectively optional (i.e., possibly unspecified), due to
         #   the low-level C implementation of the "TypeVar" type defaulting
         #   unspecified bounds to the "None" singleton. Since "None" is *NOT* a
-        #   type, there exist no subclasses and thus subhints that match "None".
-        #   Ergo, a type variable bound to "None" would prevent that type
+        #   type, there exist *NO* subclasses and thus subhints that match
+        #   "None". A type variable bound to "None" would prevent that type
         #   variable from matching any hints other than "None". That type
         #   variable would thus be equivalent to "None", which is useless,
         #   because "None" could (and should) just be used instead. PEP 484 thus

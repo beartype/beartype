@@ -10,6 +10,31 @@ Beartype **sanified type hint metadata dataclass** (i.e., class aggregating
 This private submodule is *not* intended for importation by downstream callers.
 '''
 
+# ....................{ TODO                               }....................
+#FIXME: Ideally, @beartype would actually generate code recursively
+#type-checking most forms of recursive type hints. However, doing so is
+#*EXTREMELY* non-trivial. Why? Non-triviality is one obvious concern. For each
+#recursive hint, @beartype would need to:
+#* Dynamically generate one low-level recursive type-checking function
+#  unique to that recursive hint.
+#* Call each such function in higher-level wrapper functions to type-check
+#  each pith against the corresponding recursive hint.
+#
+#Safety is another obvious concern. Generated code *MUST* explicitly guard
+#against infinitely recursive containers:
+#    >>> infinite_list = []
+#    >>> infinite_list.append(infinite_list)  # <-- gg fam
+#
+#But guarding against infinitely recursive containers requires maintaining a
+#(...waitforit) frozen set of the IDs of all previously type-checked
+#objects, which must then be passed to each dynamically generated recursive
+#type-checking function that type-checks a specific recursive hint.
+#Maintaining these frozen sets then incurs a probably significant space and
+#time complexity hit.
+#
+#In short, it's pretty brutal stuff. For now, simply ignoring recursion
+#strikes us the sanest and certainly simplest approach. *sigh*
+
 # ....................{ IMPORTS                            }....................
 from beartype._cave._cavemap import NoneTypeOr
 from beartype._check.cls.hint.hintsane import HintSane
@@ -121,7 +146,7 @@ def is_hint_recursive(
             hint_recursable_depth_max
         )
     )
-    # print(f'Hint {hint} with parent {hint_parent_sane} recursive? {is_hint_recursive_state}')
+    # print(f'Hint {hint_recursable} with parent {hint_parent_sane} recursive? {is_hint_recursive_state}')
 
     # Return this boolean.
     return is_hint_recursive_state

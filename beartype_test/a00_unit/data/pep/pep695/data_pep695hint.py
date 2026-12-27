@@ -33,21 +33,21 @@ Python 3.12.0.** If this is *not* the case, importing this submodule raises an
 '''
 
 # ..................{ IMPORTS                                }..................
-from beartype.typing import (
-    Annotated,
-    Union,
-)
 from beartype.vale import Is
 from beartype_test.a00_unit.data.pep.generic.data_pep585generic import (
     Pep585IterableTContainerT,
     Pep585IterableTupleSTContainerTupleST,
+)
+from typing import (
+    Annotated,
+    Union,
 )
 
 # ..................{ SIMPLE                                 }..................
 type AliasSimple = int | list[str]
 '''
 Simple type alias aliasing a standard type hint containing *no* syntax or
-semantics unique to PEP 695-compliant type aliases (e.g., *no* forward
+semantics unique to :pep:`695`-compliant type aliases (e.g., *no* forward
 references, recursion, or type variables).
 '''
 
@@ -133,10 +133,17 @@ this alias.
 '''
 
 # ..................{ PEP 585                                }..................
+type AliasPep585ListT[T] = list[T]
+'''
+Type alias aliasing a :pep:`585`-compliant list type hint subscripted by the
+same type variables as those parametrizing this alias.
+'''
+
+
 type AliasPep585DictST[S, T] = dict[S, T]
 '''
-Type alias aliasing a :pep:`585`-compliant dictionary subscripted by the same
-type variables as those parametrizing this alias.
+Type alias aliasing a :pep:`585`-compliant dictionary type hint subscripted by
+the same type variables as those parametrizing this alias.
 '''
 
 
@@ -196,6 +203,29 @@ Although technically valid, this alias is semantically meaningless and thus
 reducible to the ignorable singleton.
 '''
 
+# ..................{ RECURSIVE ~ pep 585 : indirect         }..................
+# Chains of two or more type aliases aliasing PEP 585-compliant type hints
+# indirectly containing one of those same aliases recursively.
+
+type AliasPep585RecursiveTopT[T] = list[AliasPep585RecursiveBottomU[T]]
+'''
+Type alias aliasing a :pep:`585`-compliant type hint subscripted by a another
+type alias itself aliasing a :pep:`604`-compliant recursive new union of this
+same alias, inducing recursion via an indirect chain of aliases.
+'''
+
+
+type AliasPep585RecursiveBottomU[U] = AliasPep585RecursiveTopT[U] | set[U]
+'''
+Type alias aliasing a :pep:`604`-compliant recursive new union of two or more
+generic type hints recursively subscripted by:
+
+* Another type alias itself aliasing a :pep:`604`-compliant recursive new union
+  of this same alias, inducing recursion via an indirect chain of aliases.
+* An arbitrary :pep:`585`-compliant type hint subscripted by the same type
+  parameter parametrizing this alias.
+'''
+
 # ..................{ RECURSIVE ~ pep (484|604) : direct     }..................
 # Type aliases aliasing unions directly containing the same aliases recursively.
 
@@ -250,7 +280,6 @@ generic type hints recursively subscripted by:
   of this same alias, inducing recursion via an indirect chain of aliases.
 * This same alias.
 '''
-
 
 # ....................{ ALIASES ~ circular                 }....................
 type AliasCircularSelf = AliasCircularSelf

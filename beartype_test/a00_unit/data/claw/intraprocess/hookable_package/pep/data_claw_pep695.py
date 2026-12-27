@@ -34,14 +34,15 @@ See Also
 # Defer test-specific imports.
 from beartype.roar import (
     BeartypeCallHintParamViolation,
-    BeartypeClawDecorWarning,
+    # BeartypeClawDecorWarning,
     BeartypeDecorHintPep695Exception,
 )
-from beartype.typing import Union
+from beartype._util.py.utilpyversion import IS_PYTHON_AT_LEAST_3_14
 from pytest import (
     raises,
-    warns,
+    # warns,
 )
+from typing import Union
 
 # ....................{ ALIASES                            }....................
 # Global forward referenced type alias containing:
@@ -142,11 +143,30 @@ def _sweeping_from_some_strange_harp() -> None:
     #Clearly, this is madness. At the point at which the print() statement is
     #run, the "wut" class has yet to be redefined as a class. This constitutes a
     #profound CPython bug. Please submit us up the F-F-F-bomb.
+    #FIXME: Although the above is still true, we're unconvinced anyone cares
+    #anymore -- including us. Once we drop support for Python 3.13, the above
+    #comment becomes a moot point. At that point, just excise these comments
+    #entirely. It is what it is. *shrug*
 
     # ....................{ ALIASES                        }....................
-    # Local forward referenced type alias containing an unquoted relative
-    # forward reference to a user-defined class that has yet to be defined.
-    type LocalRefAlias = StrangeSymphony
+    # If the active Python interpreter targets Python >= 3.14...
+    if IS_PYTHON_AT_LEAST_3_14:
+        # Local forward referenced type alias containing an unquoted relative
+        # forward reference to a user-defined class that has yet to be defined.
+        type LocalRefAlias = StrangeSymphony
+    # Else, the active Python interpreter targets Python <= 3.13. In this
+    # case...
+    else:
+        # Assert that @beartype raises the expected exception when attempting to
+        # define a local forward referenced type alias containing an unquoted
+        # relative forward reference to a user-defined class that has yet to be
+        # defined. Sadly, CPython's current implementation of PEP 695 is
+        # fundamentally broken -- especially in local scopes. See above.
+        with raises(BeartypeDecorHintPep695Exception):
+            type LocalRefAlias = StrangeSymphony
+
+        # Don't bother testing anything else. Older Pythons be done busted. Ugh!
+        return
 
     # ....................{ CALLABLES                      }....................
     def in_their_branching_veins(
@@ -160,36 +180,43 @@ def _sweeping_from_some_strange_harp() -> None:
         return StrangeSymphony(the_eloquent_blood.told_an_ineffable_tale)
 
     # ....................{ CLASSES                        }....................
+    TOLD_AN_INEFFABLE_TALE_DEFAULT = 'Her beamy bending eyes, her parted lips'
+
     class StrangeSymphony(object):
         '''
         Arbitrary class referred to by the above type alias.
         '''
 
-        told_an_ineffable_tale: str = 'Her beamy bending eyes, her parted lips'
+        def __init__(
+            self, told_an_ineffable_tale: str = (
+                TOLD_AN_INEFFABLE_TALE_DEFAULT)) -> None:
+            '''
+            Initialize this object with the passed string.
+            '''
+
+            self.told_an_ineffable_tale = told_an_ineffable_tale
 
 
     # Instance of the above class.
     her_beamy_bending_eyes = StrangeSymphony()
 
-    # # ....................{ PASS                           }....................
-    # # Assert that a @beartype-decorated function annotated by a global forward
-    # # referenced type alias returns the expected object.
-    # her_parted_lips = in_their_branching_veins(her_beamy_bending_eyes)
-    # assert her_parted_lips.told_an_ineffable_tale == (
-    #     'Her beamy bending eyes, her parted lips')
-    #
-    # # Assert that @beartype raises the expected violation when calling a
-    # # @beartype-decorated function erroneously violating a local forward
-    # # referenced type alias.
-    # with raises(BeartypeCallHintParamViolation):
-    #     in_their_branching_veins(
-    #         'Outstretched, and pale, and quivering eagerly.')
+    # ....................{ ASSERTS                        }....................
+    # If the active Python interpreter targets Python >= 3.14...
+    if IS_PYTHON_AT_LEAST_3_14:
+        # Assert that a @beartype-decorated function annotated by a global
+        # forward referenced type alias returns the expected object.
+        her_parted_lips = in_their_branching_veins(her_beamy_bending_eyes)
+        assert her_parted_lips.told_an_ineffable_tale == (
+            TOLD_AN_INEFFABLE_TALE_DEFAULT)
 
-# ....................{ FAIL                               }....................
-# Assert that @beartype raises the expected exception when attempting to define
-# a local forward referenced type alias containing an unquoted relative forward
-# reference to a user-defined class that has yet to be defined. Sadly, CPython's
-# current implementation of PEP 695 is fundamentally broken -- especially in
-# local scopes. See above.
-with raises(BeartypeDecorHintPep695Exception):
-    _sweeping_from_some_strange_harp()
+        # Assert that @beartype raises the expected violation when calling a
+        # @beartype-decorated function erroneously violating a local forward
+        # referenced type alias.
+        with raises(BeartypeCallHintParamViolation):
+            in_their_branching_veins(
+                'Outstretched, and pale, and quivering eagerly.')
+    # Else, the active Python interpreter targets Python <= 3.13.
+
+
+# Call the callable defined above.
+_sweeping_from_some_strange_harp()

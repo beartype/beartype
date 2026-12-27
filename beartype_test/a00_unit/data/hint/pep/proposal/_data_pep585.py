@@ -728,6 +728,33 @@ def hints_pep585_meta() -> (
         ),
 
         # Generic subclassing a single parametrized builtin container type,
+        # subscripted by itself subscripted by a different arbitrary type and
+        # thus *NOT* indirectly inducing recursion.
+        HintPepMetadata(
+            hint=Pep585ListT[Pep585ListT[str]],
+            pep_sign=HintSignPep484585GenericSubbed,
+            generic_type=Pep585ListT,
+            is_pep585_generic=True,
+            typeargs_packed_subbed=(),
+            typeargs_packed_unsubbed=(T,),
+            piths_meta=(
+                # Subclass-specific non-recursive generic list containing an
+                # instance of itself containing instances of the expected type.
+                PithSatisfiedMetadata(Pep585ListT((Pep585ListT((
+                    'As if the ebbing air', 'had but one wave;',)),))),
+                # Subclass-specific non-recursive generic list containing an
+                # instance of itself containing instances of an unexpected type.
+                PithUnsatisfiedMetadata(Pep585ListT((Pep585ListT((
+                    b'So plenteously', b'all weed-hidden roots',)),))),
+                # Subclass-specific recursive generic list.
+                PithUnsatisfiedMetadata(Pep585ListT_recursive),
+                # String constant.
+                PithUnsatisfiedMetadata(
+                    'Gentle, and brave, and generous,—no lorn bard'),
+            ),
+        ),
+
+        # Generic subclassing a single parametrized builtin container type,
         # subscripted by a type variable bound to this same container type and
         # thus indirectly inducing recursion.
         HintPepMetadata(

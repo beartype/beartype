@@ -59,6 +59,8 @@ def hints_pep695_meta() -> 'list[HintPepMetadata]':
         AliasPep585DictST,
         AliasPep585IterableTContainerT,
         AliasPep585IterableTupleSTContainerTupleST,
+        AliasPep585ListT,
+        AliasPep585RecursiveTopT,
         AliasPep585TupleFixedST,
         AliasPep585TypeT,
         AliasPep593,
@@ -455,8 +457,29 @@ def hints_pep695_meta() -> 'list[HintPepMetadata]':
             ),
         ),
 
+        # ................{ PEP 585 ~ list                     }................
+        # Subscripted type alias aliasing this same type alias subscripted three
+        # layers deep terminating in a subscription of this same type alias by
+        # a different arbitrary child type hint.
+        HintPepMetadata(
+            hint=AliasPep585ListT[AliasPep585ListT[AliasPep585ListT[str]]],
+            pep_sign=HintSignPep695TypeAliasSubscripted,
+            is_pep585_builtin_subbed=True,
+            piths_meta=(
+                # List of list of list of strings.
+                PithSatisfiedMetadata([[[
+                    'A lamb strayed far a-down', 'those inmost glens,']]]),
+                # List of list of list of integers.
+                PithUnsatisfiedMetadata([[[77,]]]),
+                # String constant.
+                PithUnsatisfiedMetadata(
+                    "Where no man went; and if from shepherd’s keep"),
+            ),
+        ),
+
         # ................{ PEP 585 ~ mapping                  }................
-        # Unsubscripted type alias aliasing a PEP 585-compliant dictionary.
+        # Unsubscripted type alias aliasing a PEP 585-compliant dictionary
+        # parametrized by the same type parameters parametrizing this alias.
         HintPepMetadata(
             hint=AliasPep585DictST,
             pep_sign=HintSignPep695TypeAliasUnsubscripted,
@@ -844,6 +867,33 @@ def hints_pep695_meta() -> 'list[HintPepMetadata]':
             is_ignorable=True,
         ),
 
+        # ................{ RECURSIVE ~ pep 585                }................
+        #FIXME: Uncomment once worky. *sigh*
+        # # Subscripted type alias aliasing a PEP 585-compliant type hint
+        # # subscripted by another type alias itself aliasing a PEP 604-compliant
+        # # union over this same alias, inducing recursion by an indirect chain of
+        # # aliases.
+        # HintPepMetadata(
+        #     hint=AliasPep585RecursiveTopT[str],
+        #     pep_sign=HintSignPep695TypeAliasSubscripted,
+        #     is_pep585_builtin_subbed=True,
+        #     piths_meta=(
+        #         # List of list of list of set of string constants.
+        #         #
+        #         # Note that this tests an edge case that previously failed. See
+        #         # also this resolved issue comment:
+        #         #     https://github.com/beartype/beartype/issues/784#issuecomment-7799228105
+        #         #FIXME: Uncomment once worky. *sigh*
+        #         # PithSatisfiedMetadata([[{
+        #         #     "Into o'er-hanging boughs,", 'and precious fruits.',}]]),
+        #         # List of list of list of set of byte string constants.
+        #         #
+        #         # Note that this tests a similar edge case as above.
+        #         PithUnsatisfiedMetadata([[[{
+        #             b'And it had gloomy shades,', b'sequestered deep,',}]]]),
+        #     ),
+        # ),
+
         # ................{ RECURSIVE ~ pep (484|604) : 1      }................
         # Unsubscripted type alias aliasing a PEP 604-compliant union over a
         # type variable and itself recursively.
@@ -976,9 +1026,9 @@ def hints_pep695_meta() -> 'list[HintPepMetadata]':
             ),
         ),
 
-        # Unsubscripted type alias aliasing a PEP 604-compliant union over one
-        # or more arbitrary types *AND* another type alias itself aliasing a
-        # PEP 604-compliant union over this same alias, inducing recursion by an
+        # Subscripted type alias aliasing a PEP 604-compliant union over one or
+        # more arbitrary types *AND* another type alias itself aliasing a PEP
+        # 604-compliant union over this same alias, inducing recursion by an
         # indirect chain of aliases.
         HintPepMetadata(
             hint=AliasPep484604RecursiveTopT[str],
@@ -1003,8 +1053,7 @@ def hints_pep695_meta() -> 'list[HintPepMetadata]':
                 # Complex constant.
                 PithUnsatisfiedMetadata(72+90j),
                 # Set of complex constants.
-                PithUnsatisfiedMetadata(
-                    {58+41j,}),
+                PithUnsatisfiedMetadata({58+41j,}),
                 # Dictionary mapping complex constants to sets of booleans.
                 PithUnsatisfiedMetadata({66+27j: {False,},}),
                 # List of set of complex constants.

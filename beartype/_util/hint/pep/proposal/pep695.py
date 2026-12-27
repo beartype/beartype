@@ -156,6 +156,7 @@ from beartype._conf.confmain import BeartypeConf
 from beartype._data.typing.datatyping import (
     LexicalScopeMutable,
     Pep695Parameterizable,
+    Pep649749Hintable,
     TuplePep484612646TypeArgsPacked,
     TypeException,
     TypeStack,
@@ -302,6 +303,7 @@ def get_hint_pep695_unsubbed_alias(
     hint: HintPep695TypeAliasTypes,
 
     # Optional parameters.
+    hintable: Optional[Pep649749Hintable] = None,
     exception_prefix: str = '',
 ) -> Hint:
     '''
@@ -311,17 +313,24 @@ def get_hint_pep695_unsubbed_alias(
     statement of the form ``type {alias_name} = {alias_value}``).
 
     This getter is intentionally *not* memoized (e.g., by the
-    ``callable_cached`` decorator), for subtle reasons pertaining to unquoted
-    forward references. Notably, memoizing this getter would prevent the
-    external caller of the higher-level
-    :func:`.iter_hint_pep695_unsubbed_forwardrefs` iterator calling this
-    lower-level getter from externally modifying this type alias by forcefully
-    injecting forward reference proxies into this alias.
+    ``@callable_cached`` decorator). Why? Because the ``hintable`` parameter is
+    typically a module, type, or callable contextually depending on lexical
+    scope and thus effectively prohibiting memoization.
 
     Parameters
     ----------
     hint : HintPep695TypeAliasTypes
         Unsubscripted type alias to be inspected.
+    hintable : Optional[Pep649749Hintable], default: None
+        **Hintable** (i.e., pure-Python module, type, or callable annotated by
+        this hint) to be passed as the optional ``owner`` parameter to the
+        low-level :func:`annotationlib.call_evaluate_function` function
+        underlying this high-level getter if any *or* :data:`None` otherwise
+        (e.g., if this hint was passed directly to either the
+        :func:`beartype.door.is_bearable` or
+        :func:`beartype.door.die_if_unbearable` functions and thus originates
+        from no hintable). A non-:data:`None` hintable is required to resolve
+        unquoted forward references transitively subscripting this hint.
     exception_prefix : str, default: ''
         Human-readable substring prefixing raised exception messages. Defaults
         to the empty string.
@@ -335,10 +344,12 @@ def get_hint_pep695_unsubbed_alias(
     ------
     BeartypeDecorHintPep695Exception
         If this type hint is *not* an unsubscripted type alias.
-    NameError
-        If this unsubscripted type alias contains one or more **unquoted forward
-        references** to undefined types.
     '''
+
+    # ....................{ IMPORTS                        }....................
+    # Avoid circular import dependencies.
+    from beartype._util.hint.pep.proposal.pep749.pep749evaluate import (
+        get_hint_pep749_evaluator_mandatory)
 
     # ....................{ VALIDATE                       }....................
     # If this hint is *NOT* a PEP 695-compliant unsubscripted type alias, raise
@@ -351,6 +362,7 @@ def get_hint_pep695_unsubbed_alias(
     # Else, this hint is a PEP 695-compliant unsubscripted type alias.
 
     # ....................{ LOCALS                         }....................
+    #FIXME: [SPEED] Optimize with acquire_instance() and release_instance(), yo!
     # Set of the object identifiers of all nested type aliases already unwrapped
     # below, guarding circular chains of type aliases (e.g., "type A = B" paired
     # with "type B = A") against infinite iteration.
@@ -377,14 +389,23 @@ def get_hint_pep695_unsubbed_alias(
     hint_ids_seen = {id(hint),}
 
     # ....................{ UNWRAP                         }....................
-    # While the Universe continues infinitely expanding...
+    # While the Universe continues infinitely expanding... *gulp*
     while True:
-        # Reduce this type alias to the type hint aliased by this alias, which
-        # itself is possibly a nested type alias. Oh, it happens.
+        # Reduce this type alias to the underlying type hint aliased by this
+        # alias, implicitly resolving *ALL* PEP 749-compliant unquoted forward
+        # references to "annotationlib.ForwardRef" proxies.
         #
-        # Note that doing so implicitly raises a "NameError" if this alias
-        # contains one or more unquoted forward references to undefined types.
-        hint = hint.__value__  # type: ignore[attr-defined]
+        # Note that this type hint may itself be a nested type alias requiring
+        # iterative de-aliasing. Oh, it happens. In fact, it just happened. This
+        # infinite loop exists for a reason.
+        hint = get_hint_pep749_evaluator_mandatory(  # pyright: ignore
+            hintable=hintable,
+            hint=hint,  # pyright: ignore
+            evaluator_name_dynamic='evaluate_value',
+            evaluator_name_static='__value__',
+            exception_cls=BeartypeDecorHintPep695Exception,
+            exception_prefix=exception_prefix,
+        )
 
         # If this type hint is *NOT* a nested type alias, break this iteration.
         if not isinstance(hint, HintPep695TypeAliasTypes):
@@ -741,9 +762,10 @@ def resolve_func_scope_pep695(
 #PEP 749-compliant unquoted forward references. Indeed, as an incremental step
 #towards that notable goal...
 #FIXME: Stop calling this horrible hack under Python >= 3.14. Note that doing so
-#could prove slightly non-trivial. Why? Because beartype might or might not
-#currently resolve PEP 749-compliant unquoted forward references in PEP
-#695-compliant type aliases. Unsure, honestly. "beartype.claw" should obviously
+#could prove slightly non-trivial. Why? Because beartype *ALREADY* currently
+#resolves PEP 749-compliant unquoted forward references in PEP 695-compliant
+#type aliases under Python >= 3.14. See the above
+#get_hint_pep695_unsubbed_alias() getter. "beartype.claw" should obviously
 #no longer be required to do that. Under Python >= 3.14, type aliases come
 #"backed in" with forward reference resolution machinery via __evaluate__().
 def iter_hint_pep695_unsubbed_forwardrefs(

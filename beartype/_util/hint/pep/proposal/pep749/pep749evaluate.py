@@ -11,6 +11,43 @@ under Python >= 3.14).
 This private submodule is *not* intended for importation by downstream callers.
 '''
 
+# ....................{ TODO                               }....................
+#FIXME: The "hintable" parameter accepted everywhere below is *SUPER NON-IDEAL*.
+#This parameter prevents resolution of unquoted forward references in relevant
+#type hints (e.g., PEP 484-compliant type variable bounds or constraints, PEP
+#695-compliant type aliases) when those type hints are passed to either
+#is_bearable() or die_if_unbearable(). That's super-trash, yo.
+#
+#Instead, note that these "hintable" parameters are *ONLY* used as the value of
+#the "owner" parameter passed to the low-level
+#annotationlib.call_evaluate_function() function called below. Ergo:
+#* Define a new "Pep649749HintableGetter" type hint in "datatyping" resembling:
+#      Pep649749HintableGetter = Callable[[], Pep649749Hintable]
+#* Define a new *ABSTRACT* BeartypeCallDataABC.get_hintable() method typed as:
+#      @abstractmethod
+#      def get_hintable(self) -> Pep649749HintableGetter: ...
+#* Trivially define BeartypeCallDecorDataABC.get_hintable() as:
+#      def get_hintable(self) -> Pep649749HintableGetter:
+#          return self.decoratee  # <-- lol such win
+#* Non-trivially define BeartypeCallExternalData.get_hintable() as:
+#      def get_hintable(self) -> Pep649749HintableGetter:
+#          #FIXME: No idea, honestly. Alright, very well. I have a #*DIM* idea.
+#          Call find_frame_caller_external() to kick #things off. Call
+#          get_frame_parent_object_or_none() to #get the parent object of that
+#          frame, which should be the #desired hintable. Maybe? Seems
+#          reasonable. *shrug*
+#* Rename this "hintable" parameter to "get_hintable" typed as:
+#      # Note this is intentionally mandatory. Everybody supplies this now!
+#      get_hintable: Pep649749HintableGetter
+#* Refactor the body of _get_hint_pep749_evaluator_optional_dynamic() like so:
+#           hintable = get_hintable()
+#
+#           # Subhint formatted by this evaluator function in this format.
+#           evaluator_value = call_evaluate_function(
+#               evaluate=evaluator_value, format=hint_format, owner=hintable)
+#* Pass "get_hintable=call_curr.get_hintable" here *AND EVERYWHERE ELSE*. Such
+#  win! Such QA! \o/
+
 # ....................{ IMPORTS                            }....................
 from beartype.roar import BeartypeDecorHintPep749Exception
 from beartype._cave._cavefast import (  # type: ignore[attr-defined]
@@ -85,8 +122,8 @@ def get_hint_pep749_evaluator_mandatory(
         the passed format and returning this evaluator in this format).
     evaluator_name_static : str
         Unqualified basename of the attribute defined on this parent type hint
-        yielding this hint's **static evaluator** (i.e., dunder instance variable
-        whose value directly provides this evaluator).
+        yielding this hint's **static evaluator** (i.e., dunder instance
+        variable whose value directly provides this evaluator).
     hint_format : HintPep749RefFormat, default: HintPep749RefFormat.FORWARDREF
         HintPep749RefFormat of annotated hints to be returned. Defaults to
         :attr:`HintPep749RefFormat.FORWARDREF`, in which case this getter safely
@@ -235,12 +272,17 @@ def _get_hint_pep749_evaluator_optional_static(  # pyright: ignore
             exception_prefix=exception_prefix,
         ))
 
-    # If this hint defines *NO* static evaluator with this name, raise a more
-    # readable higher-level exception than the builtin "AttributeError"
-    # exception raised by the above getter.
+    # If this hint defines *NO* static evaluator with this name...
     #
     # Note that this should *NEVER* be the case. Thus, we facepalm. *facepalm*
     if evaluator_value is SENTINEL:  # pragma: no cover
+        assert isinstance(exception_cls, type), (
+            f'{repr(exception_cls)} not exception type.')
+        assert isinstance(exception_prefix, str), (
+            f'{repr(exception_prefix)} not string.')
+
+        # Raise a more readable higher-level exception than the builtin
+        # "AttributeError" exception raised by the above getter.
         raise exception_cls(
             f'{exception_prefix}type hint {repr(hint)} '
             f'static evaluator attribute "{evaluator_name_static}" undefined.'
