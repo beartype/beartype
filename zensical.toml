@@ -186,14 +186,6 @@ toc = {permalink = true}
 #canonical_version = "latest"
 #deploy_prefix = "public"
 
-#FIXME: Re-enable the "mkdocstrings" plugin *AFTER* documenting the API with
-#":::" directives. No page uses this plugin now. The configuration formerly
-#defined here is in the "zensical.toml" file of commit 063252fa. Then also
-#consider "black" for the "doc-rtd" extra. If "black" is installed,
-#"mkdocstrings-python" uses it to format long signatures. See also:
-#     https://zensical.org/docs/setup/extensions/mkdocstrings/
-#     https://mkdocstrings.github.io/python/usage/configuration/signatures/#line_length
-
 # ....................{ THEME                               }...................
 # Third-party Zensical UI theme currently employed by this project.
 [project.theme]
@@ -326,29 +318,8 @@ docstring_style = "numpy"
 # Defaults to "table". Unsurprisingly, everyone prefers "spacy".
 docstring_section_style = "spacy"
 
-#!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-# CAUTION: Synchronize this list with the corresponding "doc-ghp:" extra in
-# our top-level "pyproject.toml" configuration.
-#!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-# List of one or more third-party "mkdocstrings-python" extensions to enable.
-extensions = [
-  # Expand the default "mkdocstrings-python" support for absolute
-  # cross-references with additional support for relative cross-references.
-  #
-  # Note that "mkdocstrings-python" technically already provides out-of-the-box
-  # support for relative cross-references -- but *ONLY* for paid subscribers.
-  # We get it. Really, we do. Like, *REALLY* really. We're dead-broke, too.
-  # But a well-maintained free-as-in-beer open-source alternative already
-  # exists! It's hard to compete with free. Which is why @beartype doesn't go
-  # there. Paid-only functionality only incentivizes competition.
-  #
-  # See also:
-  # * Upstream documentation:
-  #     https://analog-garage.github.io/mkdocstrings-python-xref
-  # * Comparable paid "mkdocstrings-python" functionality:
-  #     https://mkdocstrings.github.io/python/usage/configuration/docstrings/#relative_crossrefs
-  "mkdocstrings-python-xref",
-]
+# The python-xref package provides a separate handler, not a Griffe
+# extension. The Python handler does not need it for this reference.
 
 # ....................{ PLUGINS ~ mkdocstrings ~ heading    }...................
 # See also:
