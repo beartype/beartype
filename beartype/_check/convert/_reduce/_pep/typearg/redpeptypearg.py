@@ -414,15 +414,15 @@ def _get_hint_typearg_subbing(
         hint_parent_sane is not None and
         # That parent hint of this type parameter maps one or more type
         # parameters...
-        hint_parent_sane.typearg_to_hint_subbing
+        hint_parent_sane.typearg_to_hint_sub
     ):
         # Type parameter lookup table of this parent hint, localized for
         # usability and negligible efficiency. "Bah! Bah!", we say.
-        typearg_to_hint_subbing = hint_parent_sane.typearg_to_hint_subbing
+        typearg_to_hint_sub = hint_parent_sane.typearg_to_hint_sub
 
         # If a parent hint of this type parameter maps exactly one type
         # parameter, prefer a dramatically faster and simpler approach.
-        if len(typearg_to_hint_subbing) == 1:
+        if len(typearg_to_hint_sub) == 1:
             # Hint mapped to by this type parameter if one or more parent hints
             # previously mapped this type parameter to a hint *OR* this type
             # parameter as is otherwise (i.e., if this type parameter is
@@ -430,7 +430,7 @@ def _get_hint_typearg_subbing(
             #
             # Note that this one-liner looks ridiculous, but actually works.
             # More importantly, this is the fastest way to accomplish this.
-            hint_subbing = typearg_to_hint_subbing.get(hint, hint)  # type: ignore[call-overload]
+            hint_subbing = typearg_to_hint_sub.get(hint, hint)  # type: ignore[call-overload]
         # Else, a parent hint of this type parameter mapped two or more type
         # parameters. In this case, fallback to a slower and more complicated
         # approach that avoids worst-case edge cases. This includes recursion in
@@ -456,7 +456,7 @@ def _get_hint_typearg_subbing(
             # immutable frozen dictionary into a mutable standard dictionary.
             # This enables type parameters reduced by the iteration below to be
             # popped off this copy as a simple (but effective) recursion guard.
-            typearg_to_hint_stack = dict(typearg_to_hint_subbing)
+            typearg_to_hint_stack = dict(typearg_to_hint_sub)
 
             #FIXME: [SPEED] *INEFFICIENT.* This has to be done either way, but
             #rather than reperform this O(n) algorithm on every single instance

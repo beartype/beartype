@@ -482,7 +482,7 @@ HINT_SIGN_TO_REDUCE_HINT_UNCACHED: _HintSignToReduceHintUncached = {
     # those hints, usually due to higher-level hints initially parametrized by
     # those type variables then being subscripted by those concrete hints.
     #
-    # tl;dr: the "typearg_to_hint_subbing" dictionary, which is uncached.
+    # tl;dr: the "typearg_to_hint_sub" dictionary, which is uncached.
     HintSignTypeVar: reduce_hint_typearg,
 
     # ..................{ PEP (484|585)                      }..................
@@ -563,7 +563,7 @@ HINT_SIGN_TO_REDUCE_HINT_UNCACHED: _HintSignToReduceHintUncached = {
     # usually due to higher-level hints initially parametrized by those type
     # variable tuples then being subscripted by those concrete hints.
     #
-    # tl;dr: the "typearg_to_hint_subbing" dictionary, which is uncached.
+    # tl;dr: the "typearg_to_hint_sub" dictionary, which is uncached.
     HintSignPep646TypeVarTupleUnpacked: reduce_hint_typearg,
 
     # ..................{ PEP 692                            }..................

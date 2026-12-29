@@ -15,7 +15,7 @@ This private submodule is *not* intended for importation by downstream callers.
 from beartype.roar import BeartypeDecorHintPep696Exception
 from beartype._data.kind.datakindiota import SENTINEL
 from beartype._data.typing.datatyping import (
-    Pep484612646TypeArgPacked,
+    TypeArgPacked,
     Pep649749Hintable,
     TypeException,
 )
@@ -31,7 +31,7 @@ from typing import Optional
 def get_hint_typearg_packed_default_or_sentinel(
     # Mandatory parameters.
     hintable: Optional[Pep649749Hintable],
-    hint: Pep484612646TypeArgPacked,
+    hint: TypeArgPacked,
 
     # Optional parameters.
     exception_cls: TypeException = BeartypeDecorHintPep696Exception,
@@ -70,7 +70,7 @@ def get_hint_typearg_packed_default_or_sentinel(
         :func:`beartype.door.die_if_unbearable` functions and thus originates
         from no hintable). A non-:data:`None` hintable is required to resolve
         unquoted forward references transitively subscripting this hint.
-    hint : Pep484612646TypeArgPacked
+    hint : TypeArgPacked
         Type parameter to be inspected.
     exception_cls : TypeException, default: BeartypeDecorHintPep696Exception
         Type of exception to be raised in the event of a fatal error. Defaults

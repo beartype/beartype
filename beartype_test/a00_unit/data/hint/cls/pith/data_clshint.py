@@ -278,9 +278,9 @@ class HintPepMetadata(HintNonpepMetadata):
         isinstanceable_type: Optional[type] = None,
         generic_type: Optional[type] = None,
         typeargs_packed_subbed: Optional[
-            'beartype._data.typing.datatyping.TuplePep484612646TypeArgsPacked'] = None,
+            'beartype._data.typing.datatyping.TupleTypeArgsPacked'] = None,
         typeargs_packed_unsubbed: (
-            'beartype._data.typing.datatyping.TuplePep484612646TypeArgsPacked') = (),
+            'beartype._data.typing.datatyping.TupleTypeArgsPacked') = (),
         typehint_cls: Optional[type['beartype.door.TypeHint']] = None,
         **kwargs
     ) -> None:

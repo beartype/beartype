@@ -865,7 +865,7 @@ TupleTypeVars = tuple[TypeVar, ...]
 # Type hints required to fully comply with PEPs 484, 612, and 646 -- the
 # standards collectively covering type parameters.
 
-Pep484612646TypeArgPacked = (
+TypeArgPacked = (
     TypeVar | HintPep612ParamSpecType | HintPep646TypeVarTuplePackedType)
 '''
 PEP-compliant type hint matching a :pep:`484`-, pep:`612`-, or
@@ -875,7 +875,7 @@ type variable tuple).
 '''
 
 
-Pep484612646TypeArgUnpacked = TypeVar | HintPep646692UnpackedType
+TypeArgUnpacked = TypeVar | HintPep646692UnpackedType
 '''
 :pep:`484`-compliant union matching a :pep:`484`-, pep:`612`-, or
 :pep:`646`-compliant **type parameter** (i.e., :pep:`484`-compliant type
@@ -896,7 +896,7 @@ this hint is still preferable to even more ambiguous alternatives like
 '''
 
 
-TuplePep484612646TypeArgsPacked = tuple[Pep484612646TypeArgPacked, ...]
+TupleTypeArgsPacked = tuple[TypeArgPacked, ...]
 '''
 :pep:`585`-compliant type hint matching a tuple of zero or more **packed type
 parameters** (i.e., :pep:`484`-compliant type variables, pep:`612`-compliant
@@ -904,7 +904,7 @@ parameter specifications, or :pep:`646`-compliant type variable tuples).
 '''
 
 
-TuplePep484612646TypeArgsUnpacked = tuple[Pep484612646TypeArgUnpacked, ...]
+TupleTypeArgsUnpacked = tuple[TypeArgUnpacked, ...]
 '''
 :pep:`585`-compliant type hint matching a tuple of zero or more :pep:`484`-,
 pep:`612`-, or :pep:`646`-compliant **unpacked type parameters** (i.e.,

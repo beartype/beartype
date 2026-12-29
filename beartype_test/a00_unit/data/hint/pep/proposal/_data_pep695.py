@@ -868,31 +868,45 @@ def hints_pep695_meta() -> 'list[HintPepMetadata]':
         ),
 
         # ................{ RECURSIVE ~ pep 585                }................
-        #FIXME: Uncomment once worky. *sigh*
-        # # Subscripted type alias aliasing a PEP 585-compliant type hint
-        # # subscripted by another type alias itself aliasing a PEP 604-compliant
-        # # union over this same alias, inducing recursion by an indirect chain of
-        # # aliases.
-        # HintPepMetadata(
-        #     hint=AliasPep585RecursiveTopT[str],
-        #     pep_sign=HintSignPep695TypeAliasSubscripted,
-        #     is_pep585_builtin_subbed=True,
-        #     piths_meta=(
-        #         # List of list of list of set of string constants.
-        #         #
-        #         # Note that this tests an edge case that previously failed. See
-        #         # also this resolved issue comment:
-        #         #     https://github.com/beartype/beartype/issues/784#issuecomment-7799228105
-        #         #FIXME: Uncomment once worky. *sigh*
-        #         # PithSatisfiedMetadata([[{
-        #         #     "Into o'er-hanging boughs,", 'and precious fruits.',}]]),
-        #         # List of list of list of set of byte string constants.
-        #         #
-        #         # Note that this tests a similar edge case as above.
-        #         PithUnsatisfiedMetadata([[[{
-        #             b'And it had gloomy shades,', b'sequestered deep,',}]]]),
-        #     ),
-        # ),
+        # Subscripted type alias aliasing a PEP 585-compliant type hint
+        # subscripted by another type alias itself aliasing a PEP 604-compliant
+        # union over this same alias, inducing recursion by an indirect chain of
+        # aliases.
+        HintPepMetadata(
+            hint=AliasPep585RecursiveTopT[str],
+            pep_sign=HintSignPep695TypeAliasSubscripted,
+            is_pep585_builtin_subbed=True,
+            piths_meta=(
+                # List of set of string constants.
+                PithSatisfiedMetadata([{
+                    '#Over the hills', 'at every nightfall went',}]),
+                # List of set of byte string constants.
+                PithUnsatisfiedMetadata([{
+                    b'Among the shepherds,' b"'twas believed ever,",}]),
+                # List of list of set of string constants.
+                PithSatisfiedMetadata([[{
+                    'Never again saw', 'he the happy pens',}]]),
+                # List of list of set of byte string constants.
+                PithUnsatisfiedMetadata([[{
+                    b'Whither his brethren,', b'bleating with content.',}]]),
+                # List of list of list of set of string constants.
+                PithSatisfiedMetadata([[[{
+                    "Into o'er-hanging boughs,", 'and precious fruits.',}]]]),
+                # List of list of list of set of byte string constants.
+                #
+                # Technically, this data structure violates this hint and
+                # should thus be rejected rather than accepted. Pragmatically,
+                # the type-checking code dynamically generated for recursive
+                # type hints (which this is) bottoms out to deeply type-checking
+                # *ONLY* a finite depth of nested containers: in this case, two.
+                # Nested containers at deeper depths are quietly ignored. Doing
+                # so induces false negatives like this (which is non-ideal) but
+                # generates performant type-checking code (which is ideal).
+                # Currently, performance supersedes false negatives. *shrugs*
+                PithSatisfiedMetadata([[[{
+                    b'And it had gloomy shades,', b'sequestered deep,',}]]]),
+            ),
+        ),
 
         # ................{ RECURSIVE ~ pep (484|604) : 1      }................
         # Unsubscripted type alias aliasing a PEP 604-compliant union over a

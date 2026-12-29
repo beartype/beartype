@@ -122,7 +122,7 @@ type _AliasPep484604Depth2T[T] = Union[str, _AliasPep484604Depth3T[T]]
 '''
 Type alias aliasing a :pep:`484`-compliant old union of a PEP-noncompliant type
 and another type alias subscripted by the same type variable parametrizing this
-alias aliasing another PEP-noncompliant type .
+alias aliasing another that type parameter.
 '''
 
 

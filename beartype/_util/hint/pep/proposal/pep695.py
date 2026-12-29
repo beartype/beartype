@@ -157,7 +157,7 @@ from beartype._data.typing.datatyping import (
     LexicalScopeMutable,
     Pep695Parameterizable,
     Pep649749Hintable,
-    TuplePep484612646TypeArgsPacked,
+    TupleTypeArgsPacked,
     TypeException,
     TypeStack,
 )
@@ -578,7 +578,7 @@ def _get_hint_pep695_parameterizable_typeparams(
     # Optional parameters.
     exception_cls: TypeException = BeartypeDecorHintPep695Exception,
     exception_prefix: str = '',
-) -> TuplePep484612646TypeArgsPacked:
+) -> TupleTypeArgsPacked:
     '''
     Tuple of the zero or more **type parameters** (i.e., :pep:`484`-compliant
     type variables, pep:`612`-compliant parameter specifications, and
@@ -600,7 +600,7 @@ def _get_hint_pep695_parameterizable_typeparams(
 
     Returns
     -------
-    TuplePep484612646TypeArgsPacked
+    TupleTypeArgsPacked
         Tuple of all type parameters parametrizing this parameterizable.
 
     Raises

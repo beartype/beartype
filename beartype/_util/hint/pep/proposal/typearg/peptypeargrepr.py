@@ -19,7 +19,7 @@ from beartype.roar import (
 )
 # from beartype._data.kind.datakindmap import FROZENDICT_EMPTY
 from beartype._data.typing.datatyping import (
-    Pep484612646TypeArgUnpacked,
+    TypeArgUnpacked,
     TypeException,
 )
 from beartype._util.cache.func.utilcachefunc import callable_cached
@@ -36,7 +36,7 @@ from beartype._util.utilobjget import get_object_type_basename
 @callable_cached
 def make_hint_typearg_unpacked_repr(
     # Mandatory parameters.
-    hint: Pep484612646TypeArgUnpacked,
+    hint: TypeArgUnpacked,
 
     # Optional parameters.
     exception_cls: TypeException = BeartypeDecorHintPep484612646Exception,
@@ -73,7 +73,7 @@ def make_hint_typearg_unpacked_repr(
 
     Parameters
     ----------
-    hint : Pep484612646TypeArgPacked
+    hint : TypeArgPacked
         Unpacked type parameter to be inspected.
     exception_cls : Type[Exception], default: BeartypeDecorHintPep484612646Exception
         Type of exception to be raised in the event of a fatal error. Defaults

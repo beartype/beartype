@@ -373,7 +373,7 @@ def unit_test_reduce_hint_subbed_for_pep695() -> None:
     )
     assert hint_sane == HintSane(
         hint=irresistible_career,
-        typearg_to_hint_subbing=FrozenDict({irresistible_career_typevars[0]: int,}),
+        typearg_to_hint_sub=FrozenDict({irresistible_career_typevars[0]: int,}),
     )
 
     hint_sane = reduce_hint_subbed(
@@ -382,7 +382,7 @@ def unit_test_reduce_hint_subbed_for_pep695() -> None:
     )
     assert hint_sane == HintSane(
         hint=in_thy,
-        typearg_to_hint_subbing=FrozenDict({
+        typearg_to_hint_sub=FrozenDict({
             in_thy_typevars[0]: bool,
             in_thy_typevars[1]: complex,
         }),

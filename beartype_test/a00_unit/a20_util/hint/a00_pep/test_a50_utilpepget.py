@@ -171,9 +171,9 @@ def test_get_hint_pep_typeargs_packed(
 
 def _assert_hint_typeargs_packed(
     hint_typeargs_packed_actual: (
-        'beartype._data.typing.datatyping.TuplePep484612646TypeArgsPacked'),
+        'beartype._data.typing.datatyping.TupleTypeArgsPacked'),
     hint_typeargs_packed_expect: (
-        'beartype._data.typing.datatyping.TuplePep484612646TypeArgsPacked'),
+        'beartype._data.typing.datatyping.TupleTypeArgsPacked'),
 ) -> None:
     '''
     Assert that the passed actual tuple of the one or more packed type
@@ -186,10 +186,10 @@ def _assert_hint_typeargs_packed(
 
     Parameters
     ----------
-    hint_typeargs_packed_actual: TuplePep484612646TypeArgsPacked
+    hint_typeargs_packed_actual: TupleTypeArgsPacked
         Actual tuple of these type parameters returned by that getter when
         passed this hint.
-    hint_typeargs_packed_expect: TuplePep484612646TypeArgsPacked
+    hint_typeargs_packed_expect: TupleTypeArgsPacked
         Expected tuple of these type parameters returned by that getter when
         passed this hint.
     '''

@@ -15,14 +15,14 @@ This private submodule is *not* intended for importation by downstream callers.
 from beartype.roar import BeartypeDecorHintPep484612646Exception
 from beartype._cave._cavefast import (
     HintPep484612TypeArgUnpackedTypes,
-    HintPep484612646TypeArgPackedTypes,
+    HintTypeArgPackedTypes,
     HintPep646692UnpackedType,
 )
 from beartype._data.hint.sign.datahintsigns import (
     HintSignPep646TypeVarTupleUnpacked)
 from beartype._data.typing.datatyping import (
-    Pep484612646TypeArgPacked,
-    Pep484612646TypeArgUnpacked,
+    TypeArgPacked,
+    TypeArgUnpacked,
     TypeException,
 )
 from beartype._data.typing.datatypingport import (
@@ -30,13 +30,12 @@ from beartype._data.typing.datatypingport import (
     TypeIs,
 )
 from beartype._util.hint.pep.utilpepget import get_hint_pep_childs
-from typing import TypeVar
 
 # ....................{ RAISERS                            }....................
 #FIXME: Unit test us up, please.
 def die_unless_hint_typearg_unpacked(
     # Mandatory parameters.
-    hint: Pep484612646TypeArgUnpacked,
+    hint: TypeArgUnpacked,
 
     # Optional parameters.
     exception_cls: TypeException = BeartypeDecorHintPep484612646Exception,
@@ -50,7 +49,7 @@ def die_unless_hint_typearg_unpacked(
 
     Parameters
     ----------
-    hint : Pep484612646TypeArgUnpacked
+    hint : TypeArgUnpacked
         Type parameter to be validated.
     exception_cls : Type[Exception], default: BeartypeDecorHintPep484612646Exception
         Type of exception to be raised in the event of a fatal error. Defaults
@@ -85,7 +84,7 @@ def die_unless_hint_typearg_unpacked(
 #FIXME: Unit test us up, please.
 def die_unless_hint_typearg_packed(
     # Mandatory parameters.
-    hint: Pep484612646TypeArgPacked,
+    hint: TypeArgPacked,
 
     # Optional parameters.
     exception_cls: TypeException = BeartypeDecorHintPep484612646Exception,
@@ -98,7 +97,7 @@ def die_unless_hint_typearg_packed(
 
     Parameters
     ----------
-    hint : Pep484612646TypeArgPacked
+    hint : TypeArgPacked
         Type hint to be validated.
     exception_cls : Type[Exception], default: BeartypeDecorHintPep484612646Exception
         Type of exception to be raised in the event of a fatal error. Defaults
@@ -131,7 +130,7 @@ def die_unless_hint_typearg_packed(
     # Else, this hint is an unpacked type parameter.
 
 # ....................{ TESTERS                            }....................
-def is_hint_typearg_unpacked(hint: Hint) -> TypeIs[Pep484612646TypeArgUnpacked]:  # pyright: ignore
+def is_hint_typearg_unpacked(hint: Hint) -> TypeIs[TypeArgUnpacked]:  # pyright: ignore
     '''
     :data:`True` only if the passed type hint is an **unpacked type parameter**
     (i.e., :pep:`484`-compliant type variable, :pep:`612`-compliant unpacked
@@ -186,7 +185,7 @@ def is_hint_typearg_unpacked(hint: Hint) -> TypeIs[Pep484612646TypeArgUnpacked]:
     return hint_sign is HintSignPep646TypeVarTupleUnpacked
 
 
-def is_hint_typearg_packed(hint: Hint) -> TypeIs[Pep484612646TypeArgPacked]:  # pyright: ignore
+def is_hint_typearg_packed(hint: Hint) -> TypeIs[TypeArgPacked]:  # pyright: ignore
     '''
     :data:`True` only if the passed type hint is a **packed type parameter**
     (i.e., :pep:`484`-compliant type variable, pep:`612`-compliant parameter
@@ -213,12 +212,12 @@ def is_hint_typearg_packed(hint: Hint) -> TypeIs[Pep484612646TypeArgPacked]:  # 
     '''
 
     # Return true only if this hint is a packed type parameter.
-    return isinstance(hint, HintPep484612646TypeArgPackedTypes)
+    return isinstance(hint, HintTypeArgPackedTypes)
 
 # ....................{ GETTERS                            }....................
 def get_hint_typearg_packed_name(
     # Mandatory parameters.
-    hint: Pep484612646TypeArgPacked,
+    hint: TypeArgPacked,
 
     # Optional parameters.
     exception_cls: TypeException = BeartypeDecorHintPep484612646Exception,
@@ -231,7 +230,7 @@ def get_hint_typearg_packed_name(
 
     Parameters
     ----------
-    hint : Pep484612646TypeArgPacked
+    hint : TypeArgPacked
         Packed type parameter to be inspected.
     exception_cls : Type[Exception], default: BeartypeDecorHintPep484612646Exception
         Type of exception to be raised in the event of a fatal error. Defaults
@@ -266,12 +265,12 @@ def get_hint_typearg_packed_name(
 # ....................{ PACKERS                            }....................
 def pack_hint_typearg_unpacked(
     # Mandatory parameters.
-    hint: Pep484612646TypeArgUnpacked,
+    hint: TypeArgUnpacked,
 
     # Optional parameters.
     exception_cls: TypeException = BeartypeDecorHintPep484612646Exception,
     exception_prefix: str = '',
-) -> Pep484612646TypeArgPacked:
+) -> TypeArgPacked:
     '''
     **Packed type parameter** (i.e., :pep:`484`-compliant type variable,
     pep:`612`-compliant parameter specification, or :pep:`646`-compliant type
@@ -291,7 +290,7 @@ def pack_hint_typearg_unpacked(
 
     Parameters
     ----------
-    hint : Pep484612646TypeArgPacked
+    hint : TypeArgPacked
         Unpacked type parameter to be inspected.
     exception_cls : Type[Exception], default: BeartypeDecorHintPep484612646Exception
         Type of exception to be raised in the event of a fatal error. Defaults
@@ -302,7 +301,7 @@ def pack_hint_typearg_unpacked(
 
     Returns
     -------
-    Pep484612646TypeArgPacked
+    TypeArgPacked
         Packed type parameter underlying this unpacked type parameter.
 
     Raises

@@ -112,14 +112,14 @@ def reduce_hint_pep695_subbed(
 
     # ....................{ PHASE                          }....................
     # This reducer is divided into two phases:
-    # 1. The first phase decides the type variable lookup table for this alias.
+    # 1. The first phase decides the type parameter lookup table for this alias.
     # 2. The second phase decides the recursion guard for this alias.
     #
     # Both phases are non-trivial. The output of each phase is sanified hint
     # metadata (i.e., a "HintSane" object) containing the result of the decision
     # problem decided by that phase.
 
-    # ....................{ PHASE ~ 1                      }....................
+    # ....................{ PHASE ~ type parameter         }....................
     # Decide the type variable lookup table for this alias. Specifically, reduce
     # this PEP 695-compliant subscripted type alias to:
     # * The semantically useful unsubscripted alias originating this
@@ -127,15 +127,16 @@ def reduce_hint_pep695_subbed(
     # * The type variable lookup table mapping all type variables parametrizing
     #   this unsubscripted alias to all non-type variable hints subscripting
     #   this subscripted alias.
-    # print(f'[reduce_hint_subbed] Reducing subscripted generic {repr(hint)}...')
+    # print(f'Reducing subscripted PEP 695 type alias {repr(hint)}...')
     hint_or_sane = reduce_hint_subbed(
         call_curr=call_curr,
         hint=hint,
         hint_parent_sane=hint_parent_sane,
         exception_prefix=exception_prefix,
     )
+    # print(f'Reduced subscripted PEP 695 type alias {repr(hint)} to {repr(hint_or_sane)}!')
 
-    # ....................{ PHASE ~ 2                      }....................
+    # ....................{ PHASE ~ recursion guard        }....................
     # If the prior phase generated metadata...
     if isinstance(hint_or_sane, HintSane):
         # Non-recursable form of this type alias, defined as the *UNSUBSCRIPTED*
@@ -249,6 +250,9 @@ def reduce_hint_pep695_unsubbed(
     #
     #That is, the "except NameError as exception:" is no longer required under
     #Python >= 3.14 where that branch *NEVER* triggers anymore. Phew! \o/
+    #FIXME: Likewise, ensure that we also remove:
+    #* The obsolete iter_hint_pep695_unsubbed_forwardrefs() iterator.
+    #* Associated obsolete "beartype.claw._ast" logic. *shudder*
 
     # Attempt to...
     try:

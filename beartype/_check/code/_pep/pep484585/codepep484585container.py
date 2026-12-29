@@ -76,7 +76,7 @@ def make_hint_pep484585_container_check_expr(hint_tree: HintTreeCode) -> None:
             hint=hint, exception_prefix=hint_tree.exception_prefix)
     )
     # print(f'Sanifying container hint {repr(hint_curr)} child hint {repr(hint_child)}...')
-    # print(f'...with type variable lookup table {repr(hint_curr.typearg_to_hint_subbing)}.')
+    # print(f'...with type variable lookup table {repr(hint_curr.typearg_to_hint_sub)}.')
 
     # Metadata encapsulating the sanification of this child hint.
     hint_child_sane = hint_tree.sanify_hint_child(hint_child)
@@ -106,3 +106,5 @@ def make_hint_pep484585_container_check_expr(hint_tree: HintTreeCode) -> None:
             hint_tree=hint_tree, hint_child_sane=hint_child_sane)
     # Else, this child hint is ignorable. In this case, fallback to trivial code
     # shallowly type-checking this pith as an instance of this origin type.
+    # else:
+    #     print(f'Ignoring 1-argument container type hint {repr(hint)} child hint!')

@@ -41,7 +41,7 @@ from collections.abc import (
 
 # Note that, although this higher-level submodule can safely import from the
 # lower-level "datatyping" submodule, the reverse is *NOT* the case.
-from beartype._data.typing.datatyping import Pep484612646TypeArgUnpacked
+from beartype._data.typing.datatyping import TypeArgUnpacked
 
 # ....................{ FACTORIES                          }....................
 #FIXME: This approach is *PHENOMENAL.* No. Seriously, We could implement a
@@ -282,8 +282,8 @@ HintOrSentinel = Union[Hint, Iota]
 '''
 
 # ....................{ PEP ~ (484|646)                    }....................
-Pep484612646TypeArgUnpackedToHintImmutable = (
-    Mapping[Pep484612646TypeArgUnpacked, Hint])
+TypeArgUnpackedToHintImmutable = (
+    Mapping[TypeArgUnpacked, Hint])
 '''
 :pep:`585`-compliant type hint matching a :pep:`484`-, :pep:`612`-, and
 :pep:`646`-compliant **immutable unpacked type parameter lookup table** (i.e., 
@@ -312,8 +312,8 @@ by a :pep:`646`-compliant packed type variable tuple.
 '''
 
 
-Pep484612646TypeArgUnpackedToHintMutable = (
-    MutableMapping[Pep484612646TypeArgUnpacked, Hint])
+TypeArgUnpackedToHintMutable = (
+    MutableMapping[TypeArgUnpacked, Hint])
 '''
 :pep:`585`-compliant type hint matching a :pep:`484`-, :pep:`612`-, and
 :pep:`646`-compliant **mutable unpacked type parameter lookup table** (i.e.,
@@ -324,6 +324,6 @@ arbitrary type hints those type parameters map to).
 
 See Also
 --------
-Pep484612646TypeArgUnpackedToHintImmutable
+TypeArgUnpackedToHintImmutable
     Further details.
 '''

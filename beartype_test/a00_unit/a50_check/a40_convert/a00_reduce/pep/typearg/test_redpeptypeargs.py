@@ -53,13 +53,14 @@ def test_make_hint_typearg_to_hint() -> None:
 
     # ....................{ LOCALS                         }....................
     # List of all valid type parameter mapping cases to be tested, each defined
-    # as a 3-tuple "(hint_typeargs, hint_childs, typearg_to_hint_subbing)" where:
+    # as a 3-tuple "(hint_typeargs, hint_childs, typearg_to_hint_sub)"
+    # where:
     # * "hint_typeargs" is the input tuple of one or more type parameters to be
     #   mapped to child hints.
     # * "hint_childs" is the input tuple of zero or more child hints to map
     #   these type parameters to.
-    # * "typearg_to_hint_subbing" is the output dictionary expected to be returned from
-    #   the _make_hint_typearg_to_hint() factory when passed these
+    # * "typearg_to_hint_sub" is the output dictionary expected to be
+    #   returned from the _make_hint_typearg_to_hint() factory when passed these
     #   input tuples.
     typearg_mappings_valid = [
         # ....................{ PEP 484                    }....................
@@ -77,7 +78,11 @@ def test_make_hint_typearg_to_hint() -> None:
         # A single PEP 484-compliant type variable constrained to two or more
         # types maps to a single child hint satisfying at least one of those
         # types.
-        ((T_constraint_str_or_bytes,), (bytes,), {T_constraint_str_or_bytes: bytes}),
+        (
+            (T_constraint_str_or_bytes,),
+            (bytes,),
+            {T_constraint_str_or_bytes: bytes},
+        ),
 
         # Multiple PEP 484-compliant type variables map to multiple child hints.
         ((T, S,), (float, complex,), {S: complex, T: float}),
@@ -158,8 +163,8 @@ def test_make_hint_typearg_to_hint() -> None:
     # * "hint_childs" is the input tuple of zero or more child hints to map
     #   these type parameters to.
     # * "exception_type" is the type of output exception expected to be raised
-    #   by the _make_hint_typearg_to_hint() factory when passed
-    #   these input tuples.
+    #   by the _make_hint_typearg_to_hint() factory when passed these input
+    #   tuples.
     typearg_mappings_invalid = [
         # ....................{ CORE                       }....................
         # Assert that this factory raises the expected exception when passed
@@ -223,7 +228,7 @@ def test_make_hint_typearg_to_hint() -> None:
     for hint_typeargs, hint_childs, typearg_to_hint_expected in (
         typearg_mappings_valid):
         # Dictionary mapping these type parameters to child hints.
-        typearg_to_hint_subbing = _make_hint_typearg_to_hint(
+        typearg_to_hint_sub = _make_hint_typearg_to_hint(
             # Pretend these type parameters parametrized a valid type hint.
             # Since this factory only uses this hint to construct readable
             # exception messages, the value of this hint is irrelevant for
@@ -235,7 +240,7 @@ def test_make_hint_typearg_to_hint() -> None:
         )
 
         # Assert that this factory produced the expected output dictionary.
-        assert typearg_to_hint_subbing == typearg_to_hint_expected
+        assert typearg_to_hint_sub == typearg_to_hint_expected
 
     # ....................{ FAIL                           }....................
     # For each invalid type parameter mapping case...
@@ -256,6 +261,11 @@ def test_reduce_hint_subbed() -> None:
     Test the private
     :func:`beartype._check.convert._reduce._pep.typearg.redpeptypeargs.reduce_hint_subbed`
     reducer.
+
+    Note that this higher-level reducer is intentionally tested *after* the
+    lower-level
+    :func:`beartype._check.convert._reduce._pep.typearg.redpeptypeargs._make_hint_typearg_to_hint`
+    factory function it internally depends upon.
     '''
 
     # ....................{ IMPORTS                        }....................
@@ -266,18 +276,63 @@ def test_reduce_hint_subbed() -> None:
     from beartype._check.convert._reduce._pep.typearg.redpeptypeargs import (
         reduce_hint_subbed)
     from beartype._util.py.utilpyversion import IS_PYTHON_AT_LEAST_3_12
+    from beartype_test.a00_unit.data.pep.generic.data_pep484generic import (
+        Pep484GenericT)
     from beartype_test.a00_unit.data.pep.pep484.data_pep484 import (
         S,
         T,
     )
+    from beartype._util.kind.maplike.utilmapfrozen import FrozenDict
     from pytest import raises
     from typing import Generic
 
     # ....................{ PEP 484                        }....................
     # Assert that this reducer reduces the PEP 484-compliant "typing.Generic"
-    # superclass subscripted by only type variables to simply that superclass.
+    # superclass subscripted by *ONLY* PEP 484-compliant type variables to
+    # simply that superclass.
     assert reduce_hint_subbed(
         call_curr=BEARTYPE_CALL_EXTERNAL_META, hint=Generic[S, T]) is Generic
+
+    # Assert that this reducer reduces a PEP 484-compliant generic originally
+    # parametrized by one PEP 484-compliant type variable and then subsequently
+    # subscripted by one PEP-compliant type hint that is *NOT* a type parameter
+    # (and thus *NOT* a PEP 484-compliant type variable) to sanified hint
+    # metadata encapsulating the reduction of both:
+    # * That generic "Pep484GenericT[int]" to its underlying type
+    #   "Pep484GenericT".
+    # * That type variable "T" to that non-type variable "int".
+    hint_sane = reduce_hint_subbed(
+        call_curr=BEARTYPE_CALL_EXTERNAL_META, hint=Pep484GenericT[int])
+    assert hint_sane.hint is Pep484GenericT
+    assert hint_sane.typearg_to_hint_sub == FrozenDict({T: int})
+
+    # Assert that this reducer reduces a PEP 484-compliant generic originally
+    # parametrized by one PEP 484-compliant type variable and then subsequently
+    # subscripted by a *DIFFERENT* PEP 484-compliant type variable such that the
+    # parent hint of that generic is the same underlying type subscripted by a
+    # PEP-compliant type hint that is *NOT* a type parameter (and thus *NOT* a
+    # PEP 484-compliant type variable) to sanified hint metadata encapsulating
+    # the reduction of both:
+    # * That generic "Pep484GenericT[S]" to its underlying type
+    #   "Pep484GenericT".
+    # * That type variable "T" to that non-type variable "int".
+    #
+    # Note that this reduction does *NOT* reduce "T" to "S", as would be
+    # suggested by a casual reading of this hint. After all, the passed hint
+    # "Pep484GenericT[S]" *DOES* superficially map "T" to "S". However, the
+    # passed parent hint "Pep484GenericT[int]" already maps "T" to "int", a
+    # significantly more concrete fine-grained mapping than the abstract
+    # coarse-grained mapping from "T" to "S". Ergo, this edge case is an
+    # essential test of this reducer's preference for preserving concrete type
+    # parameter mappings (e.g., "T" to "int") over and above any abstract type
+    # parameter mappings (e.g., "T" to "S").
+    hint_sane = reduce_hint_subbed(
+        call_curr=BEARTYPE_CALL_EXTERNAL_META,
+        hint=Pep484GenericT[S],
+        hint_parent_sane=hint_sane,
+    )
+    assert hint_sane.hint is Pep484GenericT
+    assert hint_sane.typearg_to_hint_sub == FrozenDict({T: int})
 
     # ....................{ PEP 695                        }....................
     # If the active Python interpreter targets Python >= 3.12 and thus supports

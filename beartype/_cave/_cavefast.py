@@ -1391,7 +1391,7 @@ tuples *and* :pep:`692`-compliant unpacked typed dictionaries.
 '''
 
 
-HintPep484612646TypeArgPackedTypes = HintPep484612TypeArgUnpackedTypes + (
+HintTypeArgPackedTypes = HintPep484612TypeArgUnpackedTypes + (
     HintPep646TypeVarTuplePackedType,)
 '''
 Tuple of all **packed type parameters types** (i.e., types of

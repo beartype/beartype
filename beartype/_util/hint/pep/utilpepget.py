@@ -29,9 +29,9 @@ from beartype._data.typing.datatypingport import (
     # TupleHints,
 )
 from beartype._data.typing.datatyping import (
-    Pep484612646TypeArgUnpacked,
-    TuplePep484612646TypeArgsPacked,
-    TuplePep484612646TypeArgsUnpacked,
+    TypeArgUnpacked,
+    TupleTypeArgsPacked,
+    TupleTypeArgsUnpacked,
     TypeException,
 )
 from beartype._data.hint.sign.datahintsignset import (
@@ -334,7 +334,7 @@ def get_hint_pep_typeargs_unpacked(
 
     # Optional parameters.
     is_unsub: bool = False,
-) -> TuplePep484612646TypeArgsUnpacked:
+) -> TupleTypeArgsUnpacked:
     '''
     Tuple of the one or more **unique transitive unpacked type parameters**
     (i.e., :pep:`484`-compliant type variables, :pep:`612`-compliant unpacked
@@ -378,7 +378,7 @@ def get_hint_pep_typeargs_unpacked(
 
     Returns
     -------
-    TuplePep484612646TypeArgsUnpacked
+    TupleTypeArgsUnpacked
         Either:
 
         * If this hint defines a ``__parameters__`` dunder attribute, the
@@ -415,7 +415,7 @@ def get_hint_pep_typeargs_unpacked(
     #then subsequently calling "release_instance(list)" below *AFTER*
     #coercing this list into a tuple. *sigh*
     # List of all unpacked type parameters to be returned.
-    hint_typeargs_unpacked_list: list[Pep484612646TypeArgUnpacked] = []
+    hint_typeargs_unpacked_list: list[TypeArgUnpacked] = []
 
     # 0-based index of the current type parameter visited below.
     hint_typearg_index_curr = 0
@@ -462,7 +462,7 @@ def get_hint_pep_typeargs_packed(
 
     # Optional parameters.
     is_unsub: bool = False,
-) -> TuplePep484612646TypeArgsPacked:
+) -> TupleTypeArgsPacked:
     '''
     Tuple of the one or more **unique transitive packed type parameters** (i.e.,
     :pep:`484`-compliant type variables, :pep:`612`-compliant parameter
@@ -604,7 +604,7 @@ def get_hint_pep_typeargs_packed(
 
     Returns
     -------
-    TuplePep484612646TypeArgsPacked
+    TupleTypeArgsPacked
         Either:
 
         * If this hint defines a ``__parameters__`` dunder attribute, the value
