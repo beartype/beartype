@@ -33,6 +33,7 @@ def test_make_hint_typearg_to_hint() -> None:
     )
     from beartype._check.convert._reduce._pep.typearg.redpeptypeargs import (
         _make_hint_typearg_to_hint)
+    from beartype._data.kind.datakindmap import FROZENDICT_EMPTY
     from beartype._util.hint.pep.proposal.pep646.pep646692unpack import (
         make_hint_pep646_tuple_unpacked_prefix)
     from beartype_test.a00_unit.data.pep.data_pep646 import (
@@ -233,6 +234,7 @@ def test_make_hint_typearg_to_hint() -> None:
             # Since this factory only uses this hint to construct readable
             # exception messages, the value of this hint is irrelevant for
             # testing purposes.
+            typearg_to_hint_sub_parent=FROZENDICT_EMPTY,
             hintable=None,
             hint=None,
             hint_typeargs=hint_typeargs,
@@ -249,6 +251,7 @@ def test_make_hint_typearg_to_hint() -> None:
         # passed these input tuples.
         with raises(exception_type):
             _make_hint_typearg_to_hint(
+                typearg_to_hint_sub_parent=FROZENDICT_EMPTY,
                 hintable=None,
                 hint=None,
                 hint_typeargs=hint_typeargs,
@@ -293,6 +296,9 @@ def test_reduce_hint_subbed() -> None:
     assert reduce_hint_subbed(
         call_curr=BEARTYPE_CALL_EXTERNAL_META, hint=Generic[S, T]) is Generic
 
+    #FIXME: Refactor both this and the similar following block into simple tuple
+    #test cases of the test_make_hint_typearg_to_hint() test defined above. This
+    #manual approach here is clumsy, complicated, and fragile. *shrug*
     # Assert that this reducer reduces a PEP 484-compliant generic originally
     # parametrized by one PEP 484-compliant type variable and then subsequently
     # subscripted by one PEP-compliant type hint that is *NOT* a type parameter

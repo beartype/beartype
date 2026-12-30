@@ -33,6 +33,7 @@ from beartype._check.cls.hint.hintsane import (
     # FrozenDictHintToInt,
     HintOrSane,
     HintSane,
+    make_hint_sane,
 )
 from beartype._check.pep.pep484.checkpep484typevar import (
     die_if_hint_pep484_typevar_bound_unbearable)
@@ -44,6 +45,7 @@ from beartype._data.hint.sign.datahintsigns import (
     HintSignPep646TypeVarTupleUnpacked,
 )
 from beartype._data.kind.datakindiota import SENTINEL
+from beartype._data.kind.datakindmap import FROZENDICT_EMPTY
 from beartype._data.typing.datatyping import (
     TypeArgUnpacked,
     Pep649749Hintable,
@@ -69,6 +71,7 @@ from beartype._util.hint.pep.utilpepget import (
 )
 from beartype._util.hint.pep.utilpepsign import get_hint_pep_sign_or_none
 from beartype._util.kind.maplike.utilmapfrozen import FrozenDict
+from collections.abc import Mapping
 from typing import Optional
 
 # ....................{ REDUCERS                           }....................
@@ -288,10 +291,17 @@ def reduce_hint_subbed(
     # these type parameters to child hints subscripting this subscripted hint.
 
     # ....................{ REDUCE ~ map                   }....................
+    #FIXME: Comment us up, yo! *starting to sigh*
+    typearg_to_hint_sub_parent = (
+        hint_parent_sane is not None and
+        hint_parent_sane.typearg_to_hint_sub
+    ) or FROZENDICT_EMPTY
+
     # Attempt to decide the type parameter lookup table mapping from each of
     # these type parameters to each of the corresponding child hints.
     try:
         typearg_to_hint_sub = _make_hint_typearg_to_hint(
+            typearg_to_hint_sub_parent=typearg_to_hint_sub_parent,
             hintable=call_curr.decoratee,
             hint=hint,
             hint_typeargs=hint_typeargs,
@@ -311,94 +321,253 @@ def reduce_hint_subbed(
         reraise_exception_placeholder(
             exception=exception, target_str=exception_prefix)
 
-    # ....................{ REDUCE ~ composite             }....................
-    # Sanified metadata to be returned.
-    hint_sane: HintSane = None  # type: ignore[assignment]
+    # Metadata encapsulating this hint and type parameter lookup table such
+    # that any other metadata associated with this parent hint (e.g.,
+    # recursable hint IDs) is "cascaded" down onto this child hint as well.
+    hint_sane = make_hint_sane(
+        hint_parent_sane=hint_parent_sane,
+        hint=hint_unsubbed,
+        typearg_to_hint_sub=typearg_to_hint_sub,
+    )
 
-    # If this hint has *NO* parent, this is a root hint. In this case, return
-    # only metadata encapsulating this hint and type parameter lookup table.
-    if hint_parent_sane is None:
-        hint_sane = HintSane(
-            hint=hint_unsubbed, typearg_to_hint_sub=typearg_to_hint_sub)
-    # Else, this hint has a parent. In this case...
-    else:
-        #FIXME: Comment us up, yo! *sigh*
-        parent_typearg_to_hint_sub = hint_parent_sane.typearg_to_hint_sub
-
-        # If this parent hint is also associated with a type parameter lookup
-        # table...
-        if parent_typearg_to_hint_sub:
-            # print(f'Merging subscripted {hint} parent table {hint_parent_sane.typearg_to_hint_sub}...')
-            # print(f'...with child table {typearg_to_hint_sub}...')
-
-            #FIXME: Revise commentary, yo! *sigh*
-            # Dictionary mapping from each type parameter subscripted by a
-            # (possibly non-type parameter) child hint by this hint, merging the
-            # type parameter lookup table decided above for this hint with the
-            # type parameter lookup table previously decided by a prior call to
-            # this reducer for this parent hint.
-            typearg_to_hint_sub_merged: TypeArgUnpackedToHintMutable = dict(
-                parent_typearg_to_hint_sub)
-
-            #FIXME: Revise commentary, yo! *sigh*
-            # For each type parameter and the corresponding (possibly non-type
-            # parameter) child hint subscripting a transitive parent hint of
-            # this hint...
-            #
-            # This iteration safely merges the type parameter lookup table
-            # decided above for this hint with the table previously decided by a
-            # prior call to this reducer for this parent hint.
-            for typearg, hint_sub_child in typearg_to_hint_sub.items():
-                #FIXME: Comment us up, yo! *sigh*
-                hint_sub_parent = parent_typearg_to_hint_sub.get(
-                    typearg, SENTINEL)
-
-                if (
-                    hint_sub_parent is SENTINEL or
-                    is_hint_typearg_unpacked(hint_sub_parent) or  # pyright: ignore
-                    not is_hint_typearg_unpacked(hint_sub_child)
-                ):
-                # Doing so ensures that child hints subscripting this hint take
-                # precedence over child hints subscripting transitive parent
-                # hints of this hint.
-                    typearg_to_hint_sub_merged[typearg] = hint_sub_child
-                # Else, both this hint *AND* a transitive parent hint of this
-                # hint subscript this type parameter by a child hint,
-                # constituting a merge conflict requiring manual resolution.
-                # Else, this child hint subscripting this type parameter in a
-                # transitive parent hint of this hint is *NOT* itself a type
-                # parameter.
-                #
-                # If this child hint subscripting this type parameter in a
-                # transitive parent hint of this hint is also a type parameter
-                # else:
-                #     typearg_to_hint_sub_merged[typearg] = hint_sub_child
-
-            typearg_to_hint_sub = FrozenDict(typearg_to_hint_sub_merged)
-            # print(f'Merging produced new child table {typearg_to_hint_sub}! [new]')
-
-            # #FIXME: Non-ideal. Replace by the above once worky, yo. *sigh*
-            # # Full type parameter lookup table safely merging...
-            # typearg_to_hint_sub = (
-            #     # Parent type parameter lookup table describing all transitive
-            #     # parent hints of this hint *AND*...
-            #     parent_typearg_to_hint_sub |  # type: ignore[operator]
-            #     # Child type parameter lookup table decided above for this hint.
-            #     #
-            #     # Note that this table is intentionally the second rather than
-            #     # first operand of this "|" operation, efficiently ensuring that
-            #     # type parameters mapped by this hint take precedence over type
-            #     # parameters mapped by transitive parent hints of this hint.
-            #     typearg_to_hint_sub
-            # )
-            # print(f'Merging produced new child table {typearg_to_hint_sub}! [old]')
-        # Else, the parent hint is associated with *NO* such table.
-
-        # Metadata encapsulating this hint and type parameter lookup table such
-        # that any other metadata associated with this parent hint (e.g.,
-        # recursable hint IDs) is "cascaded" down onto this child hint as well.
-        hint_sane = hint_parent_sane.permute_sane(
-            hint=hint_unsubbed, typearg_to_hint_sub=typearg_to_hint_sub)
+    #FIXME: Excise us up *AFTER* copying all relevant commentary into the
+    #_make_hint_typearg_to_hint() factory, please. *sighing sigh*
+    # # ....................{ REDUCE ~ composite             }....................
+    # # Sanified metadata to be returned.
+    # hint_sane: HintSane = None  # type: ignore[assignment]
+    #
+    # # If this hint has *NO* parent, this is a root hint. In this case, return
+    # # only metadata encapsulating this hint and type parameter lookup table.
+    # if hint_parent_sane is None:
+    #     hint_sane = HintSane(
+    #         hint=hint_unsubbed, typearg_to_hint_sub=typearg_to_hint_sub)
+    # # Else, this hint has a parent. In this case...
+    # else:
+    #     # # This parent hint's type parameter lookup table previously decided by a
+    #     # # prior call to this reducer.
+    #     # parent_typearg_to_hint_sub = hint_parent_sane.typearg_to_hint_sub
+    #     #
+    #     # # If this parent hint is also associated with a type parameter lookup
+    #     # # table...
+    #     # if parent_typearg_to_hint_sub:
+    #     #     # print(f'Merging subscripted {hint} parent table {hint_parent_sane.typearg_to_hint_sub}...')
+    #     #     # print(f'...with child table {typearg_to_hint_sub}...')
+    #     #
+    #     #     # Dictionary mapping from each type parameter subscripted by a
+    #     #     # (possibly non-type parameter) child hint by this hint, merging the
+    #     #     # type parameter lookup table decided above for this hint with the
+    #     #     # type parameter lookup table previously decided by a prior call to
+    #     #     # this reducer for this parent hint. For simplicity and efficiency:
+    #     #     # * This dictionary is initialized here to a shallow copy of this
+    #     #     #   parent hint's lookup table.
+    #     #     # * The Iteration below selectively merges in *MOST* entries of this
+    #     #     #   hint's lookup table into this dictionary.
+    #     #     typearg_to_hint_sub_merged: TypeArgUnpackedToHintMutable = dict(
+    #     #         parent_typearg_to_hint_sub)
+    #     #
+    #     #     #FIXME: Looks like this *MIGHT* be overkill. We *MIGHT* be able to
+    #     #     #accomplish the same exact thing *WITHOUT* any of this inefficient
+    #     #     #(and frankly hacky) iteration by instead refactoring the
+    #     #     #_make_hint_typearg_to_hint() factory to:
+    #     #     #* Rename the local "typearg_to_hint_sub" dictionary that factory
+    #     #     #  returns to "typearg_to_hint_sub_merged" for disambiguity.
+    #     #     #* Additionally accept a new "typearg_to_hint_sub_parent:
+    #     #     #  TypeArgUnpackedToHintImmutable" mandatory parameter.
+    #     #     #* Whenever that factory internally binds a type parameter to a
+    #     #     #  child hint in that "typearg_to_hint_sub_merged" dictionary, that
+    #     #     #  factory should additionally:
+    #     #     #  * Test whether that child hint is also a type parameter.
+    #     #     #  * If so, test whether that child hint is a key of the passed
+    #     #     #    "typearg_to_hint_sub_parent" dictionary.
+    #     #     #  * If so, automatically resolve the initial source type parameter
+    #     #     #    to the corresponding value of the passed
+    #     #     #    "typearg_to_hint_sub_parent" dictionary (rather than that child
+    #     #     #    hint).
+    #     #     #
+    #     #     #This approach should allow us to resolve the following use case:
+    #     #     #    >>> type A[T] = list[B[T]]
+    #     #     #    >>> type B[U] = set[U] | A[U]  # <-- OHNOES
+    #     #     #    >>> is_bearable([[{'42',}]], A[int])
+    #     #     #    False
+    #     #     #
+    #     #     #The type hint "A[int]" first binds the type parameter "T"
+    #     #     #parametrizing "A[T]" to the concrete child hint "int" subscripting
+    #     #     #"A[T]". That's fine. Here's where issues arise. The parent type
+    #     #     #alias "A[T]" should then propagate that binding by binding the type
+    #     #     #parameter "U" parametrizing "B[U]" to the concrete child hint "int"
+    #     #     #(rather than the abstract type parameter "T", which is what
+    #     #     #currently happens, which then necessitates the "fixup" iteration
+    #     #     #performed below).
+    #     #     #
+    #     #     #Worth a shot anyway. The "fixup" iteration performed below *DOES*
+    #     #     #work, of course. It's also kludgy and inefficient. Be nice if we
+    #     #     #could do without this. Right? Right! \o/
+    #     #
+    #     #     # For each type parameter and (possibly non-type parameter) child
+    #     #     # hint subscripting this hint...
+    #     #     for typearg, hint_sub_child in typearg_to_hint_sub.items():
+    #     #         # (Possibly non-type parameter) child hint subscripting this
+    #     #         # same type parameter of a transitive parent of this hint if
+    #     #         # any *OR* the sentinel placeholder otherwise (i.e., if no child
+    #     #         # hint subscripts this type parameter of a transitive parent of
+    #     #         # this hint).
+    #     #         hint_sub_parent = parent_typearg_to_hint_sub.get(
+    #     #             typearg, SENTINEL)
+    #     #
+    #     #         # If either...
+    #     #         if (
+    #     #             # No child hint subscripts this type parameter of a
+    #     #             # transitive parent of this hint *OR*...
+    #     #             #
+    #     #             # In this case, *NO* conflict exists. Mapping this type
+    #     #             # parameter to the child hint subscripting this hint is thus
+    #     #             # intrinsically safe.
+    #     #             hint_sub_parent is SENTINEL or
+    #     #             # Else, some child hint subscripts this type parameter of a
+    #     #             # transitive parent of this hint. Ergo, both this hint *AND*
+    #     #             # a transitive parent hint of this hint subscript this type
+    #     #             # parameter by a child hint. Unless these two child hints
+    #     #             # are exactly the same (which is unlikely), a merge conflict
+    #     #             # now arises. In Python, a variable can only be bound to one
+    #     #             # value at any given time. Likewise, in Pytho's typing
+    #     #             # theory, a type parameter can only be bound to one child
+    #     #             # hint at any given time. A type parameter *CANNOT* be
+    #     #             # concurrently bound to multiple child hints. There exists
+    #     #             # only a one-to-one mapping between any type parameter and
+    #     #             # the child hint subscripting that type parameter. Which of
+    #     #             # these child hints do we map this type parameter to, then?
+    #     #             # The answer to that question is both easy to implement and
+    #     #             # synopsize, but somewhat less easy to accept in full:
+    #     #             # * We prefer to map this type parameter to the child hint
+    #     #             #   subscripting this hint (rather than a transitive parent
+    #     #             #   of this hint) in *ALMOST* all cases. The exception is:
+    #     #             #   * We selectively map this type parameter to the child
+    #     #             #     hint subscripting a transitive parent of this hint
+    #     #             #     (rather than this hint) *ONLY* when:
+    #     #             #     * The child hint subscripting this hint is also a type
+    #     #             #       parameter (which is non-ideal) *AND*...
+    #     #             #     * The child hint subscripting that transitive parent
+    #     #             #       of this hint is *NOT* also a type parameter (which
+    #     #             #       is ideal). Mapping to non-type parameters thus takes
+    #     #             #       precedence over mapping to type parameters.
+    #     #             #
+    #     #             #     This edge case is rare, occurring *ONLY* for mutually
+    #     #             #     recursive PEP 695-compliant type aliases in which two
+    #     #             #     or more type aliases participate in a cyclic chain of
+    #     #             #     recursion. Consider the following example:
+    #     #             #         >>> type A[T] = list[B[T]]
+    #     #             #         >>> type B[U] = set[U] | A[U]  # <-- OHNOES
+    #     #             #         >>> is_bearable([[{'42',}]], A[int])
+    #     #             #         False
+    #     #             #
+    #     #             #     The type hint "A[int]" first binds the type parameter
+    #     #             #     "T" parametrizing "A[T]" to the concrete child hint
+    #     #             #     "int" subscripting "A[T]". The parent type alias
+    #     #             #     "A[T]" then binds the type parameter "U"
+    #     #             #     parametrizing "A[T]" to the concrete child hint
+    #     #             #     "int" subscripting "A[T]"..
+    #     #             #     alias "B[U]" : e.g.,
+    #     #             #
+    #     #             # The child hint subscripting this type parameter of a
+    #     #             # transitive parent of this hint is itself a type parameter
+    #     #             # *OR*...
+    #     #             #
+    #     #             # Two cases then arise. Either:
+    #     #             # * The child hint subscripting this type parameter of this
+    #     #             #   hint is *NOT* a type parameter and is thus concrete.
+    #     #             #   Concrete type hints impose strict semantic constraints
+    #     #             #   and are thus *MUCH* more meaningful than abstract type
+    #     #             #   parameters, which impose only loose semantic constraints
+    #     #             #   (e.g., upper type bounds). In this case, this child hint
+    #     #             #   clearly takes precedence over the target type parameter
+    #     #             #   subscripting this source type parameter of a transitive
+    #     #             #   parent of this hint. Remapping the prior mapping of
+    #     #             #   this source type parameter from that target type
+    #     #             #   parameter to this concrete child hint is thus ideal.
+    #     #             # * The child hint subscripting this type parameter of this
+    #     #             #   hint is also a type parameter and thus also abstract.
+    #     #             #   This target type parameter *STILL* takes precedence over
+    #     #             #   that target type parameter subscripting this source type
+    #     #             #   parameter of a transitive parent of this hint. Why?
+    #     #             #   Because, all else being equal, the child hint
+    #     #             #   specifically subscripting this hint is more semantically
+    #     #             #   applicable to this hint than the equivalent child hint
+    #     #             #   inherited from a transitive parent of this hint.
+    #     #             #   Remapping the prior mapping of this source type
+    #     #             #   parameter from that target type parameter to this
+    #     #             #   concrete child hint is thus *STILL* ideal.
+    #     #             is_hint_typearg_unpacked(hint_sub_parent) or  # pyright: ignore
+    #     #             # Else, the child hint subscripting this type parameter of a
+    #     #             # transitive parent of this hint is *NOT* also a type
+    #     #             # parameter. Ergo, that child hint is concrete.
+    #     #             #
+    #     #             # The child hint subscripting this type parameter of this
+    #     #             # hint is *NOT* also a type parameter. Ergo, both of these
+    #     #             # child hints are concrete. Similar logic as above applies.
+    #     #             # This child hint *STILL* takes precedence over that child
+    #     #             # parameter subscripting this source type parameter of a
+    #     #             # transitive parent of this hint. Why? Because, all else
+    #     #             # being equal, the child hint specifically subscripting this
+    #     #             # hint is more semantically applicable to this hint than the
+    #     #             # equivalent child hint inherited from a transitive parent
+    #     #             # of this hint. Remapping the prior mapping of this source
+    #     #             # type parameter from that child hint to this child hint is
+    #     #             # thus *STILL* ideal.
+    #     #             not is_hint_typearg_unpacked(hint_sub_child)
+    #     #             # Else, the child hint subscripting this type parameter of
+    #     #             # this hint is also a type parameter and thus abstract.
+    #     #             # However, as established above, the child hint subscripting
+    #     #             # this type parameter of a transitive parent of this hint is
+    #     #             # concrete! Concrete child hints *ALWAYS* take precedence
+    #     #             # over abstract child hints. This is thus the *ONE AND ONLY*
+    #     #             # edge case in which remapping the prior mapping of this
+    #     #             # source type parameter from that concrete child hint to
+    #     #             # this target type parameter would be non-ideal, due to
+    #     #             # erroneously relaxing the strict semantic constraints
+    #     #             # imposed by a concrete child hint to the loose semantic
+    #     #             # constraints imposed by an abstract type parameter. The
+    #     #             # correct decision is to instead preserve the existing
+    #     #             # mapping of this source type parameter to the concrete
+    #     #             # child hint subscripting a transitive parent of this hint.
+    #     #         ):
+    #     #             typearg_to_hint_sub_merged[typearg] = hint_sub_child
+    #     #         # Doing so ensures that child hints subscripting this hint take
+    #     #         # precedence over child hints subscripting transitive parent
+    #     #         # hints of this hint.
+    #     #         # Else, this child hint subscripting this type parameter in a
+    #     #         # transitive parent hint of this hint is *NOT* itself a type
+    #     #         # parameter.
+    #     #         #
+    #     #         # If this child hint subscripting this type parameter in a
+    #     #         # transitive parent hint of this hint is also a type parameter
+    #     #         # else:
+    #     #         #     typearg_to_hint_sub_merged[typearg] = hint_sub_child
+    #     #
+    #     #     typearg_to_hint_sub = FrozenDict(typearg_to_hint_sub_merged)
+    #     #     # print(f'Merging produced new child table {typearg_to_hint_sub}! [new]')
+    #     #
+    #     #     # #FIXME: Non-ideal. Replace by the above once worky, yo. *sigh*
+    #     #     # # Full type parameter lookup table safely merging...
+    #     #     # typearg_to_hint_sub = (
+    #     #     #     # Parent type parameter lookup table describing all transitive
+    #     #     #     # parent hints of this hint *AND*...
+    #     #     #     parent_typearg_to_hint_sub |  # type: ignore[operator]
+    #     #     #     # Child type parameter lookup table decided above for this hint.
+    #     #     #     #
+    #     #     #     # Note that this table is intentionally the second rather than
+    #     #     #     # first operand of this "|" operation, efficiently ensuring that
+    #     #     #     # type parameters mapped by this hint take precedence over type
+    #     #     #     # parameters mapped by transitive parent hints of this hint.
+    #     #     #     typearg_to_hint_sub
+    #     #     # )
+    #     #     # print(f'Merging produced new child table {typearg_to_hint_sub}! [old]')
+    #     # # Else, the parent hint is associated with *NO* such table.
+    #
+    #     # Metadata encapsulating this hint and type parameter lookup table such
+    #     # that any other metadata associated with this parent hint (e.g.,
+    #     # recursable hint IDs) is "cascaded" down onto this child hint as well.
+    #     hint_sane = hint_parent_sane.permute_sane(
+    #         hint=hint_unsubbed, typearg_to_hint_sub=typearg_to_hint_sub)
 
     # ....................{ RETURN                         }....................
     # print(f'Reduced subscripted hint {repr(hint)} to unsubscripted hint metadata {repr(hint_sane)}!')
@@ -485,10 +654,13 @@ def _die_unless_hint_pep484_typevar_bound_bearable(
 #FIXME: Unit test that this reducer reduces PEP 646-compliant unpacked type
 #variable tuples, please. *sigh*
 def _make_hint_typearg_to_hint(
-    hintable : Optional[Pep649749Hintable],
+    typearg_to_hint_sub_parent: TypeArgUnpackedToHintImmutable,
+    hintable: Optional[Pep649749Hintable],
     hint: Hint,
     hint_typeargs: TupleTypeArgsUnpacked,
     hint_childs: TupleHints,
+    #FIXME: Docstring us up below, please. *sigh*
+    #FIXME: Validate us up below too, please. *mega sigh*
 ) -> TypeArgUnpackedToHintImmutable:
     '''
     Immutable type parameter lookup table mapping from the passed :pep:`484`- or
@@ -547,10 +719,13 @@ def _make_hint_typearg_to_hint(
         If one of these type hints violates the bounds or constraints of one of
         these type parameters.
     '''
+    assert isinstance(typearg_to_hint_sub_parent, Mapping), (
+        f'{repr(typearg_to_hint_sub_parent)} not dictionary.')
     assert isinstance(hint_typeargs, tuple), (
         f'{repr(hint_typeargs)} not tuple.')
     assert isinstance(hint_childs, tuple), (
         f'{repr(hint_childs)} not tuple.')
+    # print(f'Merging subscripted {hint} parent table {typearg_to_hint_sub_parent}...')
     # print(f'hint_typeargs: {hint_typeargs}')
     # print(f'hint_childs: {hint_childs}')
 
@@ -571,8 +746,21 @@ def _make_hint_typearg_to_hint(
     # Else, one or more type parameters were passed.
 
     # ....................{ LOCALS                         }....................
+    #FIXME: Excise us up, yo! *more sigh*
     # Type parameter lookup table to be returned.
-    typearg_to_hint_sub: TypeArgUnpackedToHintMutable = {}
+    # typearg_to_hint_sub_merged: TypeArgUnpackedToHintMutable = {}
+
+    # Dictionary mapping from each type parameter subscripted by a (possibly
+    # non-type parameter) child hint by this hint, merging the type parameter
+    # lookup table decided above for this hint with the type parameter lookup
+    # table previously decided by a prior call to this reducer for this parent
+    # hint. For simplicity and efficiency:
+    # * This dictionary is initialized here to a shallow copy of this parent
+    #   hint's lookup table.
+    # * The Iteration below selectively merges in *MOST* entries of this hint's
+    #   lookup table into this dictionary.
+    typearg_to_hint_sub_merged: TypeArgUnpackedToHintMutable = dict(
+        typearg_to_hint_sub_parent)
 
     # 0-based index of the current type parameter *AND* corresponding child hint
     # of the passed tuples visited by the "while" loop below.
@@ -704,6 +892,7 @@ def _make_hint_typearg_to_hint(
         # Else, the 0-based index of this child hint does *NOT* exceed that
         # of the last child hint.
 
+        #FIXME: Rename to merely "hint_sub", please. *too much sigh*
         # Current leading child hint.
         hint_child = hint_childs[hints_index_curr]
         # print(f'Mapping typearg {typearg} -> hint {hint}...')
@@ -725,15 +914,25 @@ def _make_hint_typearg_to_hint(
         # Map this type variable to this hint with an optimally efficient
         # one-liner, silently overwriting any prior such mapping of this type
         # variable by either this call or a prior call of this function.
-        typearg_to_hint_sub[hint_typearg] = hint_child
+        #FIXME: Excise us up, yo! *more sigh*
+        # typearg_to_hint_sub_merged[hint_typearg] = hint_child
+        _merge_hint_typearg_to_hint_sub(
+            typearg_to_hint_sub_parent=typearg_to_hint_sub_parent,
+            typearg_to_hint_sub_merged=typearg_to_hint_sub_merged,
+            typearg=hint_typearg,
+            hint_sub_child=hint_child,
+        )
         # print(f'Mapping {hint_typearg} to {hint_child}...')
 
         # Iterate the 0-based index of the current type parameter *AND*
         # corresponding child hint to be visited by the next loop iteration.
         hints_index_curr += 1
 
-    # If a PEP 646-compliant unpacked type variable tuple was visited by the
-    # "while" loop above...
+    #FIXME: Shift into a new _make_hint_pep646_typearg_to_hint() factory,
+    #please. Most of this factory has become consumed (...get it?) by this
+    #mad-lad PEP 646 logic. *sigh*
+    # If exactly one PEP 646-compliant unpacked type variable tuple was visited
+    # by the "while" loop above...
     if hints_pep646_typevartuple_index is not None:
         # ....................{ PHASE 2 ~ pep 484 : typevar}....................
         # In this next phase, we map all *TRAILING* PEP 484-compliant type
@@ -832,9 +1031,8 @@ def _make_hint_typearg_to_hint(
             # mapped -- a valid edge case.
             #
             # Note that, unlike above, it is valid for *NO* child hints to be
-            # passed. Why? Because this parent hint is parametrized by an
-            # unpacked type variable tuple, which will then consume *ZERO* child
-            # hints below.
+            # passed. Why? Because this hint is parametrized by an unpacked type
+            # variable tuple, which will then consume *ZERO* child hints below.
             elif (
                 hints_pep646_child_index_curr <
                 hints_pep646_child_index_first
@@ -863,7 +1061,14 @@ def _make_hint_typearg_to_hint(
             # Map this type variable to this child hint with an efficient
             # one-liner, overwriting any prior such mapping of this type
             # variable by either this call or a prior call of this function.
-            typearg_to_hint_sub[hint_typearg] = hint_child
+            #FIXME: Excise us up, yo! *more sigh*
+            # typearg_to_hint_sub_merged[hint_typearg] = hint_child
+            _merge_hint_typearg_to_hint_sub(
+                typearg_to_hint_sub_parent=typearg_to_hint_sub_parent,
+                typearg_to_hint_sub_merged=typearg_to_hint_sub_merged,
+                typearg=hint_typearg,
+                hint_sub_child=hint_child,
+            )
             # print(f'Mapping {hint_typearg} to {hint_child}...')
 
             # Iterate the 0-based indices of the current type parameter *AND*
@@ -956,12 +1161,13 @@ def _make_hint_typearg_to_hint(
             # tuples *WITHOUT* triggering infinite recursion. Why? Because the
             # reduce_hint_typearg() function reduces unpacked type
             # variable tuples that have been previously mapped to unpacked type
-            # variable tuples with iteration over the returned "typearg_to_hint_sub"
-            # dictionary. For efficiency and simplicity, that iteration only
-            # supports direct mappings. That iteration does *NOT* support an
-            # unpacked type variable tuple mapping to a 1-tuple containing an
-            # unpacked type variable tuple. Consider an example that would
-            # induce infinite recursion (unless explicitly handled):
+            # variable tuples with iteration over the returned
+            # "typearg_to_hint_sub_merged" dictionary. For efficiency and
+            # simplicity, that iteration only supports direct mappings. That
+            # iteration does *NOT* support an unpacked type variable tuple
+            # mapping to a 1-tuple containing an unpacked type variable tuple.
+            # Consider an example that would induce infinite recursion (unless
+            # explicitly handled):
             #     from typing import Generic, TypeVarTuple
             #
             #     Ts = TypeVarTuple('Ts')
@@ -969,12 +1175,12 @@ def _make_hint_typearg_to_hint(
             #
             #     class RootGeneric(    Generic[*Ts]): pass
             #     class StemGeneric(RootGeneric[*Tt]): pass
-            #     class LeafGeneric(StemGeneric[*Ts]): pass#
+            #     class LeafGeneric(StemGeneric[*Ts]): pass
             if len(hint_childs_excess) == 1:
                 hint_pep646_typevartuple_target = hint_childs_excess[0]
-            # Else, either zero or two or more child hints have *NOT* already
-            # consumed. In either case, only a tuple of child hints correctly
-            # expresses this excessive mapping.
+            # Else, either zero *OR* two or more child hints have *NOT* already
+            # been consumed. In either case, only a tuple of child hints
+            # correctly expresses this excessive mapping.
             else:
                 #FIXME: [SPEED] Inefficient. This factory internally creates and
                 #then discards a full-blown list object just to create this
@@ -1007,10 +1213,17 @@ def _make_hint_typearg_to_hint(
             #         "DefaultTs", default=Unpack[tuple[str, int]])
             #
             # In the terminology of this factory function, the above example
-            # would effectively add this mapping to "typearg_to_hint_sub":
+            # would effectively add this mapping to "typearg_to_hint_sub_merged":
             #     {DefaultTs: *tuple[str, int]], ...}
-            typearg_to_hint_sub[hint_pep646_typevartuple] = (
-                hint_pep646_typevartuple_target)
+            #FIXME: Excise us up, yo! *more sigh*
+            # typearg_to_hint_sub_merged[hint_pep646_typevartuple] = (
+            #     hint_pep646_typevartuple_target)
+            _merge_hint_typearg_to_hint_sub(
+                typearg_to_hint_sub_parent=typearg_to_hint_sub_parent,
+                typearg_to_hint_sub_merged=typearg_to_hint_sub_merged,
+                typearg=hint_pep646_typevartuple,
+                hint_sub_child=hint_pep646_typevartuple_target,
+            )
     # Else, a PEP 646-compliant unpacked type variable tuple was *NOT* visited
     # by the "while" loop above. In this case, that loop has already
     # successfully visited all PEP 484-compliant type variables and thus all
@@ -1018,4 +1231,156 @@ def _make_hint_typearg_to_hint(
 
     # ....................{ RETURN                         }....................
     # Return this table, coerced into an immutable frozen dictionary.
-    return FrozenDict(typearg_to_hint_sub)  # pyright: ignore
+    return FrozenDict(typearg_to_hint_sub_merged)  # pyright: ignore
+
+
+#FIXME: Docstring us up if this actually works, yo! \o/
+#FIXME: Validate parameters if this actually works, yo! \o/ \o/
+def _merge_hint_typearg_to_hint_sub(
+    typearg_to_hint_sub_parent: TypeArgUnpackedToHintImmutable,
+    typearg_to_hint_sub_merged: TypeArgUnpackedToHintMutable,
+    typearg: TypeArgUnpacked,
+    hint_sub_child: Hint,
+) -> None:
+
+    # (Possibly non-type parameter) child hint subscripting this same type
+    # parameter of a transitive parent of this hint if any *OR* the sentinel
+    # placeholder otherwise (i.e., if no child hint subscripts this type
+    # parameter of a transitive parent of this hint).
+    hint_sub_parent = typearg_to_hint_sub_parent.get(typearg, SENTINEL)
+
+    # If either...
+    if (
+        # No child hint subscripts this type parameter of a transitive parent of
+        # this hint *OR*...
+        #
+        # In this case, *NO* conflict exists. Mapping this type parameter to the
+        # child hint subscripting this hint is thus intrinsically safe.
+        hint_sub_parent is SENTINEL or
+        # Else, some child hint subscripts this type parameter of a transitive
+        # parent of this hint. Ergo, both this hint *AND* a transitive parent
+        # hint of this hint subscript this type parameter by a child hint.
+        # Unless these two child hints are exactly the same (which is unlikely),
+        # a merge conflict now arises. In Python, a variable can only be bound
+        # to one value at any given time. Likewise, in Pytho's typing theory, a
+        # type parameter can only be bound to one child hint at any given time.
+        # A type parameter *CANNOT* be concurrently bound to multiple child
+        # hints. There exists only a one-to-one mapping between any type
+        # parameter and the child hint subscripting that type parameter. Which
+        # of these child hints do we map this type parameter to, then? The
+        # answer to that question is both easy to implement and synopsize, but
+        # somewhat less easy to accept in full:
+        # * We prefer to map this type parameter to the child hint subscripting
+        #   this hint (rather than a transitive parent of this hint) in *ALMOST*
+        #   all cases. The exception is:
+        #   * We selectively map this type parameter to the child hint
+        #     subscripting a transitive parent of this hint (rather than this
+        #     hint) *ONLY* when:
+        #     * The child hint subscripting this hint is also a type parameter
+        #       (which is non-ideal) *AND*...
+        #     * The child hint subscripting that transitive parent of this hint
+        #       is *NOT* also a type parameter (which is ideal). Mapping to
+        #       non-type parameters thus takes precedence over mapping to type
+        #       parameters.
+        #
+        #     This edge case is rare, occurring *ONLY* for mutually recursive
+        #     PEP 695-compliant type aliases in which two or more type aliases
+        #     participate in a cyclic chain of recursion. Consider the example:
+        #         >>> type A[T] = list[B[T]]
+        #         >>> type B[U] = set[U] | A[U]  # <-- OHNOES
+        #         >>> is_bearable([[{'42',}]], A[int])
+        #         False
+        #
+        #     #FIXME: Fixup, yo! *sigh*
+        #     The type hint "A[int]" first binds the type parameter "T"
+        #     parametrizing "A[T]" to the concrete child hint "int" subscripting
+        #     "A[T]". The parent type alias "A[T]" then binds the type parameter
+        #     "U" parametrizing "A[T]" to the concrete child hint "int"
+        #     subscripting "A[T]".. alias "B[U]" : e.g.,
+        #
+        # The child hint subscripting this type parameter of a transitive parent
+        # of this hint is itself a type parameter *OR*...
+        #
+        # Two cases then arise. Either:
+        # * The child hint subscripting this type parameter of this hint is
+        #   *NOT* a type parameter and is thus concrete. Concrete type hints
+        #   impose strict semantic constraints and are thus *MUCH* more
+        #   meaningful than abstract type parameters, which impose only loose
+        #   semantic constraints (e.g., upper type bounds). In this case, this
+        #   child hint clearly takes precedence over the target type parameter
+        #   subscripting this source type parameter of a transitive parent of
+        #   this hint. Remapping the prior mapping of this source type parameter
+        #   from that target type parameter to this concrete child hint is thus
+        #   ideal.
+        # * The child hint subscripting this type parameter of this hint is also
+        #   a type parameter and thus also abstract. This target type parameter
+        #   *STILL* takes precedence over that target type parameter
+        #   subscripting this source type parameter of a transitive parent of
+        #   this hint. Why? Because, all else being equal, the child hint
+        #   specifically subscripting this hint is more semantically applicable
+        #   to this hint than the equivalent child hint inherited from a
+        #   transitive parent of this hint. Remapping the prior mapping of this
+        #   source type parameter from that target type parameter to this
+        #   concrete child hint is thus *STILL* ideal.
+        is_hint_typearg_unpacked(hint_sub_parent) or  # pyright: ignore
+        # Else, the child hint subscripting this type parameter of a transitive
+        # parent of this hint is *NOT* also a type parameter. Ergo, that child
+        # hint is concrete.
+        #
+        # The child hint subscripting this type parameter of this hint is *NOT*
+        # also a type parameter. Ergo, both of these child hints are concrete.
+        # Similar logic as above applies. This child hint *STILL* takes
+        # precedence over that child parameter subscripting this source type
+        # parameter of a transitive parent of this hint. Why? Because, all else
+        # being equal, the child hint specifically subscripting this hint is
+        # more semantically applicable to this hint than the equivalent child
+        # hint inherited from a transitive parent of this hint. Remapping the
+        # prior mapping of this source type parameter from that child hint to
+        # this child hint is thus *STILL* ideal.
+        not is_hint_typearg_unpacked(hint_sub_child)
+        # Else, the child hint subscripting this type parameter of this hint is
+        # also a type parameter and thus abstract. However, as established
+        # above, the child hint subscripting this type parameter of a transitive
+        # parent of this hint is concrete! Concrete child hints *ALWAYS* take
+        # precedence over abstract child hints. This is thus the *ONE AND ONLY*
+        # edge case in which remapping the prior mapping of this source type
+        # parameter from that concrete child hint to this target type parameter
+        # would be non-ideal, due to erroneously relaxing the strict semantic
+        # constraints imposed by a concrete child hint to the loose semantic
+        # constraints imposed by an abstract type parameter. The correct
+        # decision is to instead preserve the existing mapping of this source
+        # type parameter to the concrete child hint subscripting a transitive
+        # parent of this hint.
+    ):
+        # print(f'Remapping {typearg} from parent subscripted child hint {hint_sub_parent}...')
+        # print(f'...to current hint subscripted child hint {hint_sub_child}!')
+        # typearg_to_hint_sub_merged[typearg] = hint_sub_child
+
+        #FIXME: Comment us up if this actually works, yo! \o/
+        #FIXME: Inefficient. At the least, the
+        #"is_hint_typearg_unpacked(hint_sub_child)" test is being performed
+        #twice and should thus be localized as a new local variable above:
+        #      is_hint_sub_child_typearg_unpacked = is_hint_typearg_unpacked(
+        #          hint_sub_child)
+        #
+        #*HMM*. That itself is kinda inefficient, though. The optimal approach
+        #might be to split this "if" conditional out into two branches:
+        #     if (
+        #         hint_sub_parent is SENTINEL or
+        #         is_hint_typearg_unpacked(hint_sub_parent)  # pyright: ignore
+        #     ):
+        #         typearg_to_hint_sub_merged[typearg] = (  # pyright: ignore
+        #             typearg_to_hint_sub_merged.get(hint_sub_child, hint_sub_child)
+        #             if is_hint_typearg_unpacked(hint_sub_child) else
+        #             hint_sub_child
+        #         )
+        #     elif not is_hint_typearg_unpacked(hint_sub_child):
+        #         typearg_to_hint_sub_merged[typearg] = hint_sub_child
+        #
+        #Looks good to me. More intelligible, too. Let's do this, yo!
+
+        typearg_to_hint_sub_merged[typearg] = (  # pyright: ignore
+            typearg_to_hint_sub_merged.get(hint_sub_child, hint_sub_child)
+            if is_hint_typearg_unpacked(hint_sub_child) else
+            hint_sub_child
+        )
