@@ -19,6 +19,7 @@ def hints_pep589_meta() -> 'list[HintPepMetadata]':
 
     # ..................{ IMPORTS                            }..................
     # Defer fixture-specific imports.
+    from beartype.door import TypedDictTypeHint
     from beartype._data.hint.sign.datahintsigns import (
         HintSignList,
         HintSignPep484585GenericSubbed,
@@ -115,6 +116,7 @@ def hints_pep589_meta() -> 'list[HintPepMetadata]':
             HintPepMetadata(
                 hint=Pep589484TypedDictT,
                 pep_sign=HintSignPep484585GenericUnsubbed,
+                typehint_cls=TypedDictTypeHint,
                 generic_type=Pep589484TypedDictT,
                 is_type_typing=False,
                 typeargs_packed_unsubbed=(T,),
@@ -161,6 +163,7 @@ def hints_pep589_meta() -> 'list[HintPepMetadata]':
             HintPepMetadata(
                 hint=Pep589484TypedDictT[str],
                 pep_sign=HintSignPep484585GenericSubbed,
+                typehint_cls=TypedDictTypeHint,
                 generic_type=Pep589484TypedDictT,
                 is_type_typing=True,
                 is_typing=False,
@@ -209,6 +212,7 @@ def hints_pep589_meta() -> 'list[HintPepMetadata]':
             HintPepMetadata(
                 hint=ISeemAsInATranceSublimeAndStrange,
                 pep_sign=HintSignTypedDict,
+                typehint_cls=TypedDictTypeHint,
                 is_type_typing=False,
                 piths_meta=(
                     # Empty dictionary instantiated with standard Python syntax.
@@ -236,6 +240,7 @@ def hints_pep589_meta() -> 'list[HintPepMetadata]':
             HintPepMetadata(
                 hint=DizzyRavine,
                 pep_sign=HintSignTypedDict,
+                typehint_cls=TypedDictTypeHint,
                 is_type_typing=False,
                 piths_meta=(
                     # Non-empty dictionary of the expected keys and values.
@@ -290,6 +295,7 @@ def hints_pep589_meta() -> 'list[HintPepMetadata]':
             HintPepMetadata(
                 hint=ToMuse,
                 pep_sign=HintSignTypedDict,
+                typehint_cls=TypedDictTypeHint,
                 is_type_typing=False,
                 piths_meta=(
                     # Empty dictionary.

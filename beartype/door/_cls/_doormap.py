@@ -16,6 +16,7 @@ from beartype.door._cls.doorabc import TypeHint
 from beartype.door._cls.nonpep.doornonpepclass import ClassTypeHint
 from beartype.door._cls.pep.doorpep484604union import UnionTypeHint
 from beartype.door._cls.pep.doorpep586 import LiteralTypeHint
+from beartype.door._cls.pep.doorpep589 import TypedDictTypeHint
 from beartype.door._cls.pep.doorpep593 import AnnotatedTypeHint
 from beartype.door._cls.pep.pep484.doorpep484any import AnyTypeHint
 from beartype.door._cls.pep.pep484.doorpep484newtype import NewTypeTypeHint
@@ -49,10 +50,15 @@ from beartype._data.hint.sign.datahintsigns import (
     HintSignPep484585GenericUnsubbed,
     HintSignTuple,
     HintSignPep484585TupleFixed,
+    HintSignTypedDict,
     HintSignTypeVar,
 )
 from beartype._util.kind.maplike.utilmapfrozen import FrozenDict
-from beartype._util.hint.pep.utilpepget import get_hint_pep_childs
+from beartype._util.hint.pep.proposal.pep589 import is_hint_pep589
+from beartype._util.hint.pep.utilpepget import (
+    get_hint_pep_childs,
+    get_hint_pep_origin_type_or_none,
+)
 from beartype._util.hint.pep.utilpepsign import get_hint_pep_sign_or_none
 from beartype._util.hint.pep.utilpeptest import is_hint_pep_typing
 
@@ -118,6 +124,16 @@ def get_typehint_subclass(hint: Hint) -> type[TypeHint]:
         # such subclass has been authored yet).
         wrapper_subclass = _HINT_SIGN_TO_TYPEHINT_SUBTYPE.get(hint_sign)  # type: ignore[assignment]
         # print(f'Mapping hint {hint} sign {hint_sign} to subclass {wrapper_subclass}...')
+
+        # The unsubscripted "typing_extensions.TypedDict" factory also
+        # bears this sign, but only actual typed dictionaries define fields.
+        if wrapper_subclass is TypedDictTypeHint and not isinstance(hint, type):
+            return UnsubscriptedTypeHint
+        # Generic typed dictionaries bear a generic sign. Their origin is
+        # still an invalid second argument to issubclass().
+        elif wrapper_subclass is GenericTypeHint and is_hint_pep589(
+            get_hint_pep_origin_type_or_none(hint, is_self_fallback=True)):
+            return TypedDictTypeHint
 
         # If...
         if (
@@ -196,6 +212,9 @@ _HINT_SIGN_TO_TYPEHINT_SUBTYPE: dict[HintSign, type[TypeHint]] = {
 
     # ....................{ PEP ~ 586                      }....................
     HintSignLiteral:                  LiteralTypeHint,
+
+    # ....................{ PEP ~ 589                      }....................
+    HintSignTypedDict:                TypedDictTypeHint,
 
     # ....................{ PEP ~ 593                      }....................
     HintSignAnnotated:                AnnotatedTypeHint,

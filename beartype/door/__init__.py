@@ -42,6 +42,8 @@ from beartype.door._cls.pep.doorpep484604union import (
     UnionTypeHint as UnionTypeHint)
 from beartype.door._cls.pep.doorpep586 import (
     LiteralTypeHint as LiteralTypeHint)
+from beartype.door._cls.pep.doorpep589 import (
+    TypedDictTypeHint as TypedDictTypeHint)
 from beartype.door._cls.pep.doorpep593 import (
     AnnotatedTypeHint as AnnotatedTypeHint)
 from beartype.door._cls.pep.pep484.doorpep484any import (
