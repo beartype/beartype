@@ -23,10 +23,6 @@ from beartype._data.typing.datatyping import (
     TypeException,
 )
 from beartype._util.cache.func.utilcachefunc import callable_cached
-from beartype._util.hint.pep.proposal.typearg.peptypeargmain import (
-    get_hint_typearg_packed_name,
-    pack_hint_typearg_unpacked,
-)
 from beartype._util.kind.maplike.utilmapfrozen import FrozenDict
 from beartype._util.text.utiltextidentifier import is_dunder
 from beartype._util.utilobjattr import get_object_attr_name_to_value
@@ -87,6 +83,12 @@ def make_hint_typearg_unpacked_repr(
     str
         Unique machine-readable representation of this unpacked type parameter.
     '''
+
+    # Avoid circular import dependencies.
+    from beartype._util.hint.pep.proposal.typearg.peptypeargget import (
+        get_hint_typearg_packed_name)
+    from beartype._util.hint.pep.proposal.typearg.peptypeargpack import (
+        pack_hint_typearg_unpacked)
 
     # Packed type parameter underlying this an unpacked type parameter.
     hint = pack_hint_typearg_unpacked(  # type: ignore[assignment]

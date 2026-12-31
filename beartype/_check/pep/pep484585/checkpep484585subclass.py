@@ -111,9 +111,10 @@ def get_hint_pep484585_subclass_hint_child_sanified(
     # Sign identifying this child hint.
     hint_child_sign = get_hint_pep_sign_or_none(hint_child)
 
-    # If this child hint is a union of superclasses, reduce this union to a
-    # tuple of superclasses. Only the latter is safely passable as the second
-    # parameter to the issubclass() builtin under all supported Python versions.
+    # If this child hint is a PEP 484- or 604-compliant union of superclasses,
+    # reduce this union to a tuple of superclasses. Only the latter is safely
+    # passable as the second parameter to the issubclass() builtin under all
+    # supported Python versions.
     if hint_child_sign is HintSignUnion:
         hint_child = get_hint_pep_childs(hint_child)
     # Else, this child hint is *NOT* a union.

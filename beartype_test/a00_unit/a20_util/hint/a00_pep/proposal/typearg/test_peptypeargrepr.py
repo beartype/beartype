@@ -20,7 +20,7 @@ This submodule unit tests the public API of the private
 def test_make_hint_typearg_unpacked_repr() -> None:
     '''
     Test the private
-    :mod:`beartype._util.hint.pep.proposal.typearg.peptypeargrepr.make_hint_typearg_unpacked_repr`
+    :func:`beartype._util.hint.pep.proposal.typearg.peptypeargrepr.make_hint_typearg_unpacked_repr`
     factory.
     '''
 

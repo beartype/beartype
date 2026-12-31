@@ -226,7 +226,7 @@ def test_make_hint_typearg_to_hint() -> None:
 
     # ....................{ PASS                           }....................
     # For each valid type parameter mapping case...
-    for hint_typeargs, hint_childs, typearg_to_hint_expected in (
+    for typeargs, hint_sub_childs, typearg_to_hint_expected in (
         typearg_mappings_valid):
         # Dictionary mapping these type parameters to child hints.
         typearg_to_hint_sub = _make_hint_typearg_to_hint(
@@ -234,11 +234,12 @@ def test_make_hint_typearg_to_hint() -> None:
             # Since this factory only uses this hint to construct readable
             # exception messages, the value of this hint is irrelevant for
             # testing purposes.
-            typearg_to_hint_sub_parent=FROZENDICT_EMPTY,
+            typearg_to_hint_sub_merged={},
             hintable=None,
             hint=None,
-            hint_typeargs=hint_typeargs,
-            hint_childs=hint_childs,
+            typeargs=typeargs,
+            hint_sub_childs=hint_sub_childs,
+            exception_prefix='',
         )
 
         # Assert that this factory produced the expected output dictionary.
@@ -246,16 +247,17 @@ def test_make_hint_typearg_to_hint() -> None:
 
     # ....................{ FAIL                           }....................
     # For each invalid type parameter mapping case...
-    for hint_typeargs, hint_childs, exception_type in typearg_mappings_invalid:
+    for typeargs, hint_sub_childs, exception_type in typearg_mappings_invalid:
         # Assert that this factory raises the expected type of exception when
         # passed these input tuples.
         with raises(exception_type):
             _make_hint_typearg_to_hint(
-                typearg_to_hint_sub_parent=FROZENDICT_EMPTY,
+                typearg_to_hint_sub_merged={},
                 hintable=None,
                 hint=None,
-                hint_typeargs=hint_typeargs,
-                hint_childs=hint_childs,
+                typeargs=typeargs,
+                hint_sub_childs=hint_sub_childs,
+                exception_prefix='',
             )
 
 # ....................{ TESTS ~ reduce                     }....................

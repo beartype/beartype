@@ -198,7 +198,7 @@ def _assert_hint_typeargs_packed(
 
     # ....................{ IMPORTS                        }....................
     # Defer test-specific imports.
-    from beartype._util.hint.pep.proposal.typearg.peptypeargmain import (
+    from beartype._util.hint.pep.proposal.typearg.peptypeargtest import (
         is_hint_typearg_packed)
 
     # ....................{ ASSERTS                        }....................

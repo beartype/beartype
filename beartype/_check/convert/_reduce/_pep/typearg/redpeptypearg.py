@@ -60,12 +60,12 @@ from beartype._util.hint.pep.proposal.pep484.pep484typevar import (
     get_hint_pep484_typevar_bounded_constraints_or_none,
     # is_hint_pep484_typevar,
 )
-from beartype._util.hint.pep.proposal.typearg.peptypeargmain import (
-    is_hint_typearg_unpacked,
-    pack_hint_typearg_unpacked,
-)
 from beartype._util.hint.pep.proposal.pep696 import (
     get_hint_typearg_packed_default_or_sentinel)
+from beartype._util.hint.pep.proposal.typearg.peptypeargpack import (
+    pack_hint_typearg_unpacked)
+from beartype._util.hint.pep.proposal.typearg.peptypeargtest import (
+    is_hint_typearg_unpacked)
 from beartype._util.hint.pep.utilpepsign import get_hint_pep_sign_or_none
 from typing import Optional
 

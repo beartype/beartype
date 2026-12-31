@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+# --------------------( LICENSE                            )--------------------
+# Copyright (c) 2014-2026 Beartype authors.
+# See "LICENSE" for further details.
+
+'''
+Project-wide **type parameter packer** unit tests.
+
+This submodule unit tests the public API of the private
+:mod:`beartype._util.hint.pep.proposal.typearg.peptypeargpack` submodule.
+'''
+
+# ....................{ IMPORTS                            }....................
+#!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+# WARNING: To raise human-readable test errors, avoid importing from
+# package-specific submodules at module scope.
+#!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+# ....................{ TESTS ~ packer                     }....................
+def test_pack_hint_typearg_unpacked() -> None:
+    '''
+    Test the private
+    :func:`beartype._util.hint.pep.proposal.typearg.peptypeargpack.pack_hint_typearg_unpacked`
+    getter.
+    '''
+
+    # ....................{ IMPORTS                        }....................
+    # Defer test-specific imports.
+    from beartype.roar import BeartypeDecorHintPep484612646Exception
+    from beartype._data.typing.datatyping import T
+    from beartype_test.a00_unit.data.pep.data_pep646 import (
+        Ts,
+        Ts_unpacked_prefix,
+        Ts_unpacked_subbed,
+    )
+    from beartype._util.hint.pep.proposal.typearg.peptypeargpack import (
+        pack_hint_typearg_unpacked)
+    from pytest import raises
+
+    # ....................{ PASS                           }....................
+    # Assert this function preserves a PEP 484-compliant type variable as is.
+    assert pack_hint_typearg_unpacked(T) is T
+
+    #FIXME: Actually test parameter specification packing. We can't be bothered
+    #at the moment -- mostly because nobody cares about PEP 612 in the context
+    #of runtime type-checking. Also, this is obviously wrong. We're testing
+    #unpacking here. So, we'd need to define a new pair of "P_unpacked_prefix"
+    #and "P_unpacked_subbed" hints. *sigh*
+    # # Defer version-specific imports.
+    # from beartype_test.a00_unit.data.pep.data_pep612 import (
+    #     P,
+    #     P_unpacked_prefix,
+    #     P_unpacked_subbed,
+    # )
+    #
+    # # Assert this getter passed a PEP 612-compliant parameter specification
+    # # returns the name of this parameter specification.
+    # assert pack_hint_typearg_unpacked(P_unpacked_prefix) is P
+    # assert pack_hint_typearg_unpacked(P_unpacked_subbed) is P
+
+    # Assert this function packs a PEP 646-compliant unpacked type variable
+    # tuple to that type variable tuple regardless of whether that type variable
+    # tuple was unpacked in either:
+    # * Prefix form (e.g., as "*Ts").
+    # * In subscripted form (e.g., as "typing.Unpack[Ts]").
+    assert pack_hint_typearg_unpacked(Ts_unpacked_prefix) is Ts
+    assert pack_hint_typearg_unpacked(Ts_unpacked_subbed) is Ts
+
+    # ....................{ FAIL                           }....................
+    # Assert this getter raises the expected exception when passed an object
+    # that is *NOT* a type parameter.
+    with raises(BeartypeDecorHintPep484612646Exception):
+        pack_hint_typearg_unpacked(
+            "Bastion'd with pyramids of glowing gold,")

@@ -505,10 +505,10 @@ def add_func_scope_hint_pep695_parameterizable_typeparams(
 
     # ....................{ IMPORTS                        }....................
     # Avoid circular import dependencies.
-    from beartype._util.hint.pep.proposal.typearg.peptypeargmain import (
-        get_hint_typearg_packed_name,
-        is_hint_typearg_packed,
-    )
+    from beartype._util.hint.pep.proposal.typearg.peptypeargget import (
+        get_hint_typearg_packed_name)
+    from beartype._util.hint.pep.proposal.typearg.peptypeargtest import (
+        is_hint_typearg_packed)
 
     # ....................{ LOCALS                         }....................
     # Tuple of all type parameters parametrizing this parameterizable.

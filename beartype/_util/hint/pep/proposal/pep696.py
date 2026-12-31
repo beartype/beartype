@@ -94,10 +94,10 @@ def get_hint_typearg_packed_default_or_sentinel(
     '''
 
     # Avoid circular import dependencies.
-    from beartype._util.hint.pep.proposal.typearg.peptypeargmain import (
-        die_unless_hint_typearg_packed)
     from beartype._util.hint.pep.proposal.pep749.pep749evaluate import (
         get_hint_pep749_evaluator_optional)
+    from beartype._util.hint.pep.proposal.typearg.peptypeargtest import (
+        die_unless_hint_typearg_packed)
 
     # If this hint is *NOT* a packed type parameter, raise an exception.
     die_unless_hint_typearg_packed(

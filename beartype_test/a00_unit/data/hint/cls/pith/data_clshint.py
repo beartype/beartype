@@ -287,10 +287,10 @@ class HintPepMetadata(HintNonpepMetadata):
 
         # Defer test-specific imports.
         from beartype.door import TypeHint
+        from beartype._util.hint.pep.proposal.typearg.peptypeargtest import (
+            is_hint_typearg_packed)
         from beartype._data.hint.sign.datahintsigncls import HintSign
         from beartype._util.hint.utilhintget import get_hint_repr
-        from beartype._util.hint.pep.proposal.typearg.peptypeargmain import (
-            is_hint_typearg_packed)
 
         # Validate all passed parameters *EXCEPT* those with non-trivial
         # defaults handled below.

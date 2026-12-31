@@ -25,7 +25,7 @@ from beartype._data.typing.datatypingport import (
 from beartype._data.kind.datakindmap import FROZENDICT_EMPTY
 from beartype._data.typing.datatyping import TypeException
 from beartype._util.cache.func.utilcachefunc import callable_cached
-from beartype._util.hint.pep.proposal.typearg.peptypeargmain import (
+from beartype._util.hint.pep.proposal.typearg.peptypeargtest import (
     is_hint_typearg_unpacked)
 from itertools import count
 from typing import (
