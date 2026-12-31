@@ -76,3 +76,25 @@ def test_is_identifier() -> None:
     # Assert this tester rejects an unqualified Python identifier suffixed by a
     # non-empty string prefixed by a digit.
     assert is_identifier('Sentient.6') is False
+
+
+def test_is_dunder() -> None:
+    '''
+    Test the :func:`beartype._util.text.utiltextidentifier.is_dunder` tester.
+    '''
+
+    # Defer test-specific imports.
+    from beartype._util.text.utiltextidentifier import is_dunder
+
+    # Assert this tester accepts valid dunder attribute names.
+    assert is_dunder('__init__') is True
+    assert is_dunder('__doc__') is True
+
+    # Assert this tester rejects non-dunder strings.
+    assert is_dunder('') is False
+    assert is_dunder('init') is False
+    assert is_dunder('_init_') is False
+
+    # Assert this tester rejects dunder-affixed non-identifiers.
+    assert is_dunder('__not valid__') is False
+    assert is_dunder('__a.b__') is False

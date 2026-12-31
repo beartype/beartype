@@ -85,9 +85,8 @@ def is_dunder(text: str) -> bool:
     '''
     assert isinstance(text, str), f'{repr(text)} not string.'
 
-    #FIXME: *INSUFFICIENT.* We also need to call is_identifier() here. *sigh*
     # Return us up the powerful one-liner of power.
-    return text.startswith('__') and text.endswith('__')
+    return text.startswith('__') and text.endswith('__') and text.isidentifier()
 
 
 #FIXME: Rename to is_pep3131_attribute_name() for disambiguity.
