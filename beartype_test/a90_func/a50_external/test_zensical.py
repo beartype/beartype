@@ -53,11 +53,13 @@ def test_zensical_docs(tmp_path) -> None:
 
     # ..................{ IMPORTS                            }..................
     # Defer test-specific imports.
+    from beartype import BeartypeConf
     from beartype._util.path.utilpathcopy import copy_dir
     from beartype._util.py.utilpyinterpreter import (
         get_interpreter_command_words)
     from beartype_test._util.command.pytcmdrun import run_command_forward_output
     from beartype_test._util.path.pytpathmain import get_main_repo_dir
+    from inspect import signature
     from shutil import copy2
 
     # ..................{ CONSTANTS                          }..................
@@ -102,3 +104,14 @@ def test_zensical_docs(tmp_path) -> None:
     # active Python process.
     run_command_forward_output(
         command_words=ZENSICAL_ARGS, popen_kwargs={'cwd': str(tmp_path)})
+
+    # The configuration reference must actually render, not silently display
+    # a raw mkdocstrings directive. All current constructor options should be
+    # discoverable, including those absent from the hand-written examples.
+    conf_html = (tmp_path / 'site' / 'api_decor' / 'index.html').read_text(
+        encoding='utf-8')
+    assert conf_html.count('id="beartype-configuration-api"') == 1
+    assert conf_html.count('id="beartype.BeartypeConf"') == 1
+    assert '::: beartype.BeartypeConf.__new__' not in conf_html
+    for name in signature(BeartypeConf).parameters:
+        assert f'<code>{name}</code>' in conf_html, name

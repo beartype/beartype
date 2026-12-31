@@ -275,8 +275,6 @@ Configuration: *because you know best*.
 
 #### Beartype Configuration API
 
-`BeartypeConf(*, is_color: bool | None = None, is_debug: bool = False, is_pep484_tower: bool = False, strategy: BeartypeStrategy = BeartypeStrategy.O1, )`
-
 **Beartype configuration** (i.e., self-caching dataclass instance encapsulating all flags, options, settings, and other metadata configuring each type-checking operation performed by beartype – including each decoration of a callable or class by the `beartype` decorator).
 
 The default configuration `BeartypeConf()` configures beartype to:
@@ -346,7 +344,15 @@ None
 
 Beartype configurations support **optional read-only keyword-only** parameters at instantiation time. Most parameters are suitable for passing by *all* beartype users in *all* possible use cases. Some are only intended to be passed by *some* beartype users in *some* isolated use cases.
 
-This is their story.
+The complete constructor reference below is generated from `BeartypeConf` itself.
+The following sections retain usage guidance and examples for selected options.
+
+::: beartype.BeartypeConf.__new__
+    options:
+      show_root_heading: false
+      show_root_toc_entry: false
+      heading_level: 5
+      signature_crossrefs: false
 
 ##### General Keyword Parameters
 

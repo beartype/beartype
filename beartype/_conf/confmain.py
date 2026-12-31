@@ -381,16 +381,17 @@ class BeartypeConf(object):
         configuration with these same parameters was previously instantiated)
         *or* reuse that previously instantiated configuration otherwise.
 
-        This dunder methods guarantees beartype configurations to be memoized:
+        This dunder method guarantees beartype configurations to be memoized:
 
-        .. code-block:: python
+        ```pycon
+        >>> from beartype import BeartypeConf
+        >>> BeartypeConf() is BeartypeConf()
+        True
+        ```
 
-           >>> from beartype import BeartypeConf
-           >>> BeartypeConf() is BeartypeConf()
-           True
 
         This memoization is *not* merely an optimization. The
-        :func:`beartype.beartype` decorator internally memoizes the private
+        `beartype.beartype` decorator internally memoizes the private
         closure it creates and returns on the basis of this configuration,
         which *must* thus also be memoized.
 
@@ -399,87 +400,89 @@ class BeartypeConf(object):
         claw_decor_place_func : BeartypeDecorPlace, optional
             **Import hook callable decorator place** (i.e., relative position in
             existing chains of one or more decorators decorating user-defined
-            functions and methods to which :mod:`beartype.claw` import hooks
-            will automatically inject the :func:`beartype.beartype` decorator).
-            Defaults to :attr:`BeartypeDecorPlace.LAST_BEFORE_DECOR_HOSTILE`.
+            functions and methods to which `beartype.claw` import hooks
+            will automatically inject the `beartype.beartype` decorator).
+            Defaults to `BeartypeDecorPlace.LAST_BEFORE_DECOR_HOSTILE`.
 
             Modifying this configures import hooks to inject
-            :func:`beartype.beartype` as the first (rather than last) decorator
+            `beartype.beartype` as the first (rather than last) decorator
             for callables. If your codebase requires this, consider submitting
-            an issue to the :mod:`beartype` issue tracker. Ideally, the
-            :func:`beartype.beartype` decorator should be order-invariant with
+            an issue to the `beartype` issue tracker. Ideally, the
+            `beartype.beartype` decorator should be order-invariant with
             respect to decorator chaining and thus support decoration in *any*
             position – including the default last position: e.g.,
 
-            .. code-block:: python
+            ```python
+            # Registering this import hook...
+            from beartype import BeartypeConf, BeartypeDecorPlace
+            from beartype.claw import beartype_this_package
+            beartype_this_package(conf=BeartypeConf(
+                claw_decor_place_func=(
+                    BeartypeDecorPlace.FIRST)))
 
-               # Registering this import hook...
-               from beartype import BeartypeConf, BeartypeDecorPlace
-               from beartype.claw import beartype_this_package
-               beartype_this_package(conf=BeartypeConf(
-                   claw_decor_place_func=(
-                       BeartypeDecorPlace.FIRST)))
+            # ...transforms chains of function decorators like this...
+            from functools import cache
+            @cache
+            def chad_func() -> int:
+                return 42
 
-               # ...transforms chains of function decorators like this...
-               from functools import cache
-               @cache
-               def chad_func() -> int:
-                   return 42
+            # ...into chains of function decorators like this.
+            from beartype import beartype
+            from functools import cache
+            @cache
+            @beartype  # <-- @beartype decorates first rather than last! \\o/
+            def chad_func() -> int:
+                return 42
+            ```
 
-               # ...into chains of function decorators like this.
-               from beartype import beartype
-               from functools import cache
-               @cache
-               @beartype  # <-- @beartype decorates first rather than last! \\o/
-               def chad_func() -> int:
-                   return 42
         claw_decor_place_type : BeartypeDecorPlace, optional
             **Import hook class decorator place** (i.e., relative position in
             existing chains of one or more decorators decorating user-defined
-            classes to which :mod:`beartype.claw` import hooks will
-            automatically inject the :func:`beartype.beartype` decorator).
-            Defaults to :attr:`BeartypeDecorPlace.LAST`.
+            classes to which `beartype.claw` import hooks will
+            automatically inject the `beartype.beartype` decorator).
+            Defaults to `BeartypeDecorPlace.LAST`.
 
             Modifying this configures import hooks to inject
-            :func:`beartype.beartype` as the first (rather than last) decorator
+            `beartype.beartype` as the first (rather than last) decorator
             for classes. If your codebase requires this, consider submitting an
-            issue to the :mod:`beartype` issue tracker. Ideally, the
-            :func:`beartype.beartype` decorator should be order-invariant with
+            issue to the `beartype` issue tracker. Ideally, the
+            `beartype.beartype` decorator should be order-invariant with
             respect to decorator chaining and thus support decoration in *any*
             position – including the default last position: e.g.,
 
-            .. code-block:: python
+            ```python
+            # Registering this import hook...
+            from beartype import BeartypeConf, BeartypeDecorPlace
+            from beartype.claw import beartype_this_package
+            beartype_this_package(conf=BeartypeConf(
+                claw_decor_place_type=(
+                    BeartypeDecorPlace.FIRST)))
 
-               # Registering this import hook...
-               from beartype import BeartypeConf, BeartypeDecorPlace
-               from beartype.claw import beartype_this_package
-               beartype_this_package(conf=BeartypeConf(
-                   claw_decor_place_type=(
-                       BeartypeDecorPlace.FIRST)))
+            # ...transforms chains of class decorators like this...
+            from dataclasses import dataclass
+            @dataclass
+            class ClassyData(object):
+                integral_datum: int
 
-               # ...transforms chains of class decorators like this...
-               from dataclasses import dataclass
-               @dataclass
-               class ClassyData(object):
-                   integral_datum: int
+            # ...into chains of class decorators like this.
+            from beartype import beartype
+            from dataclasses import dataclass
+            @dataclass
+            @beartype  # <-- @beartype decorates first rather than last! \\o/
+            class ClassyData(object):
+                integral_datum: int
+            ```
 
-               # ...into chains of class decorators like this.
-               from beartype import beartype
-               from dataclasses import dataclass
-               @dataclass
-               @beartype  # <-- @beartype decorates first rather than last! \\o/
-               class ClassyData(object):
-                   integral_datum: int
         claw_is_pep526 : bool, optional
-            :data:`True` only if implicitly type-checking **annotated variable
-            assignments** (i.e., :pep:`526`-compliant assignments to local,
+            `True` only if implicitly type-checking **annotated variable
+            assignments** (i.e., [PEP 526](https://peps.python.org/pep-0526/)-compliant assignments to local,
             global, class, or instance variables annotated by type hints) when
-            importing modules under :mod:`beartype.claw` import hooks by
-            injecting calls to the :func:`beartype.door.die_if_unbearable`
+            importing modules under `beartype.claw` import hooks by
+            injecting calls to the `beartype.door.die_if_unbearable`
             function immediately *after* those assignments in those modules.
             Enabling this boolean:
 
-            * Effectively augments :mod:`beartype` into a full-blown **hybrid
+            * Effectively augments `beartype` into a full-blown **hybrid
               runtime-static type-checker** (i.e., performing both standard
               runtime type-checking *and* non-standard static type-checking at
               runtime).
@@ -491,17 +494,17 @@ class BeartypeConf(object):
 
             Ideally, this boolean should only be disabled for a small subset of
             performance-sensitive modules *after* profiling those modules to
-            suffer performance regressions under :mod:`beartype.claw` import
-            hooks. Defaults to :data:`True`.
-        claw_skip_package_names: Collection[str], optional
+            suffer performance regressions under `beartype.claw` import
+            hooks. Defaults to `True`.
+        claw_skip_package_names : Collection[str], optional
             Collection of the absolute names of all packages and modules to be
             **skipped** (i.e., blacklisted, excluded, ignored, omitted) rather
             than runtime type-checked by import hooks published by the
-            :mod:`beartype.claw` subpackage -- especially the otherwise fragile
-            :mod:`beartype.claw.beartype_all` import hook, which subjects *all*
+            `beartype.claw` subpackage -- especially the otherwise fragile
+            `beartype.claw.beartype_all` import hook, which subjects *all*
             packages to runtime type-checking by default.
 
-            Import hooks published by the :mod:`beartype.claw` subpackage will
+            Import hooks published by the `beartype.claw` subpackage will
             avoid applying runtime type-checking to *any* package or module:
 
             * Whose absolute name is directly listed in this iterable *or*...
@@ -511,126 +514,127 @@ class BeartypeConf(object):
               suffices to skip both that package *and* all transitive
               subpackages and submodules of that package in entirety. Individual
               subpackages and submodules need *not* be explicitly listed
-              (e.g., ``claw_skip_package_names=('worst_package_evah',)`` skips
-              the ``worst_package_evah`` package in entirety).
+              (e.g., `claw_skip_package_names=('worst_package_evah',)` skips
+              the `worst_package_evah` package in entirety).
 
             Defaults to the empty tuple.
         hint_overrides : FrozenDict, default: FROZENDICT_EMPTY
             **Type hint overrides** (i.e., frozen dictionary mapping from
             arbitrary source to target type hints), enabling callers to lie to
-            both their users and all other packages other than :mod:`beartype`.
+            both their users and all other packages other than `beartype`.
             This dictionary enables callers to externally present a public API
             annotated by simplified type hints while internally instructing
-            :mod:`beartype` to privately type-check that API under a completely
+            `beartype` to privately type-check that API under a completely
             different set of (typically more complicated) type hints. Doing so
             preserves a facade of simplicity for downstream consumers like end
             users, static type-checkers, and document generators. Defaults to
             the empty frozen dictionary.
 
             Specifically, for each source type hint annotating each callable,
-            class, or variable assignment observed by :mod:`beartype`, if that
-            source type hint is a key of this dictionary, :mod:`beartype` maps
+            class, or variable assignment observed by `beartype`, if that
+            source type hint is a key of this dictionary, `beartype` maps
             that source type hint to the corresponding target type hint in this
             dictionary. That target type hint then globally "overrides" (i.e.,
-            replaces, substitutes for) that source type hint. :mod:`beartype`
+            replaces, substitutes for) that source type hint. `beartype`
             then uses that target type hint in place of that source type hint.
 
             Note that this parameter *must* be a **frozen dictionary** (i.e.,
-            :mod:`beartype`-specific :class:`beartype.FrozenDict` object) rather
-            than a **mutable dictionary** (i.e., standard :class:`dict` object).
+            `beartype`-specific `beartype.FrozenDict` object) rather
+            than a **mutable dictionary** (i.e., standard `dict` object).
             Sadly, Python still lacks a standard frozen dictionary type. Since
             beartype configurations are memoized (i.e., cached), mutable
             containers like dictionaries are prohibited for safety.
 
             For example, consider this Abomination Unto the Eyes of Guido:
 
-            .. code-block:: python
+            ```python
+            from beartype import beartype, BeartypeConf, FrozenDict
 
-               from beartype, BeartypeConf, FrozenDict
+            # @beartype decorator configured to expand all "float" type hints
+            # to "int | float" type hints.
+            lyingbeartype = beartype(conf=BeartypeConf(
+                hint_overrides=FrozenDict({float: int | float})))
 
-               # @beartype decorator configured to expand all "float" type hints
-               # to "int | float" type hints.
-               lyingbeartype = beartype(conf=BeartypeConf(
-                   hint_overrides=FrozenDict({float: int | float})))
+            # The @lyingbeartype decorator now expands this signature...
+            @lyingbeartype
+            def lies(all_lies: list[int]) -> int:
+                return all_lies[0]
 
-               # The @lyingbeartype decorator now expands this signature...
-               @lyingbeartype
-               def lies(all_lies: list[int]) -> int:
-                   return all_lies[0]
+            # ...as if it had been annotated like this instead.
+            @beartype
+            def lies(all_lies: list[int | float]) -> int | float:
+                return all_lies[0]
+            ```
 
-               # ...as if it had been annotated like this instead.
-               @beartype
-               def lies(all_lies: list[int | float]) -> int | float:
-                   return all_lies[0]
         is_color : BoolTristateUnpassable
             Tri-state boolean governing how and whether beartype colours
             **type-checking violations** (i.e.,
-            :class:`beartype.roar.BeartypeCallHintViolation` exceptions) with
+            `beartype.roar.BeartypeCallHintViolation` exceptions) with
             POSIX-compliant ANSI escape sequences for readability. Specifically,
             if this boolean is:
 
-            * :data:`False`, beartype *never* colours type-checking violations
+            * `False`, beartype *never* colours type-checking violations
               raised by callables configured with this configuration.
-            * :data:`True`, beartype *always* colours type-checking violations
+            * `True`, beartype *always* colours type-checking violations
               raised by callables configured with this configuration.
-            * :data:`None`, beartype conditionally colours type-checking
+            * `None`, beartype conditionally colours type-checking
               violations raised by callables configured with this configuration
               only when standard output is attached to an interactive terminal.
 
-            The ``${BEARTYPE_IS_COLOR}`` environment variable globally overrides
+            The `${BEARTYPE_IS_COLOR}` environment variable globally overrides
             *all* attempts by *all* callers to explicitly pass this parameter,
             enabling end users to enforce a global colour policy across their
-            full app stack. If ``${BEARTYPE_IS_COLOR}`` is set to a different
+            full app stack. If `${BEARTYPE_IS_COLOR}` is set to a different
             value than that of this parameter, this constructor emits a
-            non-fatal :class:`beartype.roar.BeartypeConfShellVarWarning` warning
+            non-fatal `beartype.roar.BeartypeConfShellVarWarning` warning
             informing the caller of this configuration conflict. To avoid this
             conflict, open-source libraries are recommended to *not* pass this
             parameter; ideally, *only* end user apps should pass this parameter.
 
-            Effectively defaults to :data:`None`. Technically, this parameter
+            Effectively defaults to `None`. Technically, this parameter
             defaults to a private magic constant *not* intended to be passed by
-            callers, enabling :mod:`beartype` to reliably detect whether the
+            callers, enabling `beartype` to reliably detect whether the
             caller has explicitly passed this parameter or not.
         is_debug : bool, optional
-            :data:`True` only if debugging :mod:`beartype`. Enabling this
+            `True` only if debugging `beartype`. Enabling this
             boolean:
 
             * Prints the definition (including both the signature and body) of
               each type-checking wrapper function dynamically generated by
-              :mod:`beartype` to standard output.
+              `beartype` to standard output.
             * Caches the body of each type-checking wrapper function dynamically
-              generated by :mod:`beartype` with the standard :mod:`linecache`
+              generated by `beartype` with the standard `linecache`
               module, enabling these function bodies to be introspected at
               runtime *and* improving the readability of tracebacks whose call
               stacks contain one or more calls to these
-              :func:`beartype.beartype`-decorated functions.
+              `beartype.beartype`-decorated functions.
             * Appends to the declaration of each **hidden parameter** (i.e.,
-              whose name is prefixed by ``"__beartype_"`` and whose value is
+              whose name is prefixed by `"__beartype_"` and whose value is
               that of an external attribute internally referenced in the body of
               that function) the machine-readable representation of the initial
               value of that parameter, stripped of newlines and truncated to a
               hopefully sensible length. Since the
-              :func:`beartype._util.text.utiltextrepr.represent_object` function
+              `beartype._util.text.utiltextrepr.represent_object` function
               called to do so is shockingly slow, these substrings are
               conditionally embedded in the returned signature *only* when
               enabling this boolean.
 
-            Defaults to :data:`False`.
+            Defaults to `False`.
         is_pep484_tower : bool, optional
-            :data:`True` only if enabling support for the :pep:`484`-compliant
+            `True` only if enabling support for the [PEP 484](https://peps.python.org/pep-0484/)-compliant
             **implicit numeric tower** (i.e., lossy conversion of integers to
             floating-point numbers *and* both integers and floating-point
             numbers to complex numbers). Specifically, enabling this instructs
-            :mod:`beartype` to automatically expand:
+            `beartype` to automatically expand:
 
-            * All :class:`float` type hints to ``float | int``, thus implicitly
+            * All `float` type hints to `float | int`, thus implicitly
               accepting both integers and floating-point numbers for objects
               annotated as only accepting floating-point numbers.
-            * All :class:`complex` type hints to ``complex | float | int``, thus
+            * All `complex` type hints to `complex | float | int`, thus
               implicitly accepting integers, floating-point, and complex numbers
               for objects annotated as only accepting complex numbers.
 
-            Defaults to :data:`False` to minimize precision error introduced by
+            Defaults to `False` to minimize precision error introduced by
             lossy conversions from integers to floating-point numbers to complex
             numbers. Since most integers do *not* have exact representations
             as floating-point numbers, each conversion of an integer into a
@@ -639,37 +643,37 @@ class BeartypeConf(object):
             larger precision error. Enabling this improves the usability of
             public APIs at a cost of introducing precision errors.
         is_pep557_fields : bool, default: False
-            :data:`True` only if type-checking **dataclass** (i.e., pure-Python
-            classes decorated by the :pep:`557`-compliant
-            :obj:`dataclasses.dataclass` decorator) **fields** (i.e., class
+            `True` only if type-checking **dataclass** (i.e., pure-Python
+            classes decorated by the [PEP 557](https://peps.python.org/pep-0557/)-compliant
+            `dataclasses.dataclass` decorator) **fields** (i.e., class
             attributes annotated by *any* type hints other than
-            :pep:`526`-compliant ``dataclasses.ClassVar[...]`` or
-            :pep:`557`-compliant ``dataclasses.InitVar[...]`` type hints) on
+            [PEP 526](https://peps.python.org/pep-0526/)-compliant `dataclasses.ClassVar[...]` or
+            [PEP 557](https://peps.python.org/pep-0557/)-compliant `dataclasses.InitVar[...]` type hints) on
             both:
 
-            * **Dataclass object initialization** (i.e., at ``__init__()``
+            * **Dataclass object initialization** (i.e., at `__init__()`
               time) *and*...
             * **Dataclass field assignment** (i.e., when each field is
               subsequently assigned to by an assignment statement).
 
-            Currently defaults to :data:`False`, due to the non-triviality of
+            Currently defaults to `False`, due to the non-triviality of
             safely type-checking dataclass fields across all possible dataclass
             configurations and use cases.
         is_random : bool, default: True
-            :data:`True` only if pseudo-random type-checking strategies
+            `True` only if pseudo-random type-checking strategies
             type-check items of **pure-Python sequences** (e.g., lists, tuples)
-            pseudo-randomly. Notably, if ``strategy`` is the default
-            :attr:`.BeartypeStrategy.O1` constant-time type-checking strategy
+            pseudo-randomly. Notably, if `strategy` is the default
+            `BeartypeStrategy.O1` constant-time type-checking strategy
             and this option is:
 
-            * :data:`True`, then :mod:`beartype` type-checks a single
+            * `True`, then `beartype` type-checks a single
               pseudo-randomly selected item from each non-empty pure-Python
               sequence. **This is good.** While non-deterministic, pseudo-random
               selection guarantees complete type-checking over all items of all
               sequences after sufficiently many repeated type-checks (as
               formalized by the Coupon Collector's Problem) and is thus the
               statistically optimal solution for fast runtime type-checking.
-            * :data:`False`, then :mod:`beartype` type-checks only the first
+            * `False`, then `beartype` type-checks only the first
               item from each non-empty pure-Python sequence. **This is not
               good** -- all else being equal, anyway. While deterministic,
               first-item selection prevents *any* other sequence items from
@@ -677,99 +681,99 @@ class BeartypeConf(object):
               outweighs type-checking coverage for some specific use case (e.g.,
               deterministic testing).
 
-            Defaults to :data:`True`.
+            Defaults to `True`.
         strategy : BeartypeStrategy, default: BeartypeStrategy.O1
-            **Type-checking strategy** (i.e., :class:`.BeartypeStrategy`
+            **Type-checking strategy** (i.e., `BeartypeStrategy`
             enumeration member) with which to implement all type-checks in the
             wrapper function dynamically generated by the
-            :func:`beartype.beartype` decorator for the decorated callable.
-            Defaults to :attr: `BeartypeStrategy.O1`, the ``O(1)`` constant-time
+            `beartype.beartype` decorator for the decorated callable.
+            Defaults to `BeartypeStrategy.O1`, the `O(1)` constant-time
             strategy.
         violation_door_type : Optional[TypeException]
             **DOOR violation type** (i.e., type of exception raised by the
-            :func:`beartype.door.die_if_unbearable` type-checker when the object
+            `beartype.door.die_if_unbearable` type-checker when the object
             passed to that type-checker violates the type hint passed to that
-            type-checker). Defaults to :data:`None`, in which case this type
+            type-checker). Defaults to `None`, in which case this type
             defaults to either:
 
-            * If ``violation_type`` is passed and *not* :data:`None`, that type.
-            * Else, :exc:`.BeartypeDoorHintViolation`.
+            * If `violation_type` is passed and *not* `None`, that type.
+            * Else, `BeartypeDoorHintViolation`.
         violation_param_type : Optional[TypeException]
             **Parameter violation type** (i.e., type of exception raised by
-            callables generated by the :func:`beartype.beartype` decorator when
+            callables generated by the `beartype.beartype` decorator when
             those callables receive parameters violating the type hints
-            annotating those parameters). Defaults to :data:`None`, in which
+            annotating those parameters). Defaults to `None`, in which
             case this type defaults to either:
 
-            * If ``violation_type`` is passed and *not* :data:`None`, that type.
-            * Else, :exc:`.BeartypeCallHintParamViolation`.
+            * If `violation_type` is passed and *not* `None`, that type.
+            * Else, `BeartypeCallHintParamViolation`.
         violation_return_type : Optional[TypeException]
             **Return violation type** (i.e., type of exception raised by
-            callables generated by the :func:`beartype.beartype` decorator when
+            callables generated by the `beartype.beartype` decorator when
             those callables return values violating the type hints annotating
-            those returns). Defaults to :data:`None`, in which case this type
+            those returns). Defaults to `None`, in which case this type
             defaults to either:
 
-            * If ``violation_type`` is passed and *not* :data:`None`, that type.
-            * Else, :exc:`.BeartypeCallHintReturnViolation`.
+            * If `violation_type` is passed and *not* `None`, that type.
+            * Else, `BeartypeCallHintReturnViolation`.
         violation_type : Optional[TypeException]
             **Default violation type** (i.e., type of exception to default
-            whichever of the ``violation_door_type``, ``violation_param_type``,
-            and ``violation_return_type`` exception types are unpassed and thus
-            :data:`None`).  This parameter is merely a convenience enabling
-            callers to trivially control the ``violation_door_type``,
-            ``violation_param_type``, and ``violation_return_type`` parameters
+            whichever of the `violation_door_type`, `violation_param_type`,
+            and `violation_return_type` exception types are unpassed and thus
+            `None`).  This parameter is merely a convenience enabling
+            callers to trivially control the `violation_door_type`,
+            `violation_param_type`, and `violation_return_type` parameters
             *without* having to explicitly pass all three of those parameters.
             Specifically, if this parameter is:
 
-            * *Not* :data:`None`, then the ``violation_door_type``,
-              ``violation_param_type``, and ``violation_return_type`` parameters
+            * *Not* `None`, then the `violation_door_type`,
+              `violation_param_type`, and `violation_return_type` parameters
               all default to the value of this parameter.
-            * :data:`None`, then:
+            * `None`, then:
 
-              * ``violation_door_type`` defaults to
-                :exc:`.BeartypeDoorHintViolation`.
-              * ``violation_param_type`` defaults to
-                :exc:`.BeartypeCallHintParamViolation`.
-              * ``violation_return_type`` defaults to
-                :exc:`.BeartypeCallHintReturnViolation`.
+              * `violation_door_type` defaults to
+                `BeartypeDoorHintViolation`.
+              * `violation_param_type` defaults to
+                `BeartypeCallHintParamViolation`.
+              * `violation_return_type` defaults to
+                `BeartypeCallHintReturnViolation`.
 
-            Defaults to :data:`None`.
+            Defaults to `None`.
         violation_verbosity : BeartypeViolationVerbosity, optional
             **Violation verbosity** (i.e., positive integer in the inclusive
-            range ``[1, 5]`` governing the verbosity of exception messages
+            range `[1, 5]` governing the verbosity of exception messages
             raised by type-checking wrappers generated by the
-            :func:`beartype.beartype` decorator when either receiving parameters
+            `beartype.beartype` decorator when either receiving parameters
             *or* returning values violating their annotated type hints).
-            Defaults to :attr:`.BeartypeViolationVerbosity.DEFAULT`.
+            Defaults to `BeartypeViolationVerbosity.DEFAULT`.
         warning_cls_on_decorator_exception : Optional[TypeWarning]
             Configuration parameter governing whether the
-            :func:`beartype.beartype` decorator reduces what would otherwise be
+            `beartype.beartype` decorator reduces what would otherwise be
             fatal exceptions raised at decoration time to equivalent non-fatal
             warnings of the passed **warning category** (i.e., subclass of the
-            standard :class:`Warning` class). Specifically, this parameter may
+            standard `Warning` class). Specifically, this parameter may
             be either:
 
-            * :data:`None`, in which case the :func:`beartype.beartype`
+            * `None`, in which case the `beartype.beartype`
               decorator raises fatal exceptions at decoration time.
-            * A warning category, in which case the :func:`beartype.beartype`
+            * A warning category, in which case the `beartype.beartype`
               decorator reduces fatal exceptions to non-fatal warnings of this
               category at decoration time.
 
             Defaults to a private warning type *not* intended to be passed by
-            callers, enabling :mod:`beartype` to reliably detect when the caller
+            callers, enabling `beartype` to reliably detect when the caller
             has *not* explicitly passed this parameter and respond accordingly
             by defaulting this parameter to a context-dependent value. Notably,
             if this parameter is *not* explicitly passed:
 
-            * The :func:`beartype.beartype` decorator defaults this parameter to
-              :data:`None`, thus raising decoration-time exceptions.
-            * The :mod:`beartype.claw` API defaults this parameter to the public
-              :class:`beartype.roar.BeartypeClawDecorWarning` warning category,
+            * The `beartype.beartype` decorator defaults this parameter to
+              `None`, thus raising decoration-time exceptions.
+            * The `beartype.claw` API defaults this parameter to the public
+              `beartype.roar.BeartypeClawDecorWarning` warning category,
               thus reducing decoration-time exceptions to warnings of that
               category when performing import hooks. This default behaviour
               significantly increases the likelihood that import hooks installed
-              by :mod:`beartype.claw` will successfully decorate the entirety of
+              by `beartype.claw` will successfully decorate the entirety of
               their target packages rather than prematurely halt with a single
               fatal exception at the first decoration issue.
 
@@ -783,29 +787,29 @@ class BeartypeConf(object):
         BeartypeConfParamException
             If either:
 
-            * ``is_color`` is *not* a tri-state boolean.
-            * ``is_debug`` is *not* a boolean.
-            * ``is_pep484_tower`` is *not* a boolean.
-            * ``is_pep557_fields`` is *not* a boolean.
-            * ``strategy`` is *not* a :class:`BeartypeStrategy` enumeration
+            * `is_color` is *not* a tri-state boolean.
+            * `is_debug` is *not* a boolean.
+            * `is_pep484_tower` is *not* a boolean.
+            * `is_pep557_fields` is *not* a boolean.
+            * `strategy` is *not* a `BeartypeStrategy` enumeration
               member.
-            * ``warning_cls_on_decorator_exception`` is neither :data:`None`
-              *nor* a **warning category** (i.e., :class:`Warning` subclass).
+            * `warning_cls_on_decorator_exception` is neither `None`
+              *nor* a **warning category** (i.e., `Warning` subclass).
         BeartypeConfShellVarException
             If either:
 
-            * The external ``${BEARTYPE_IS_COLOR}`` shell environment variable
-              is set to an unrecognized string (i.e., neither ``"True"``,
-              ``"False"``, nor ``"None"``).
+            * The external `${BEARTYPE_IS_COLOR}` shell environment variable
+              is set to an unrecognized string (i.e., neither `"True"`,
+              `"False"`, nor `"None"`).
 
         Warns
         -----
         DeprecationWarning
             If a deprecated parameter is passed, including any of the following:
 
-            * ``claw_decoration_position_funcs``.
-            * ``claw_decoration_position_types``.
-            * ``is_check_pep557``.
+            * `claw_decoration_position_funcs`.
+            * `claw_decoration_position_types`.
+            * `is_check_pep557`.
         '''
 
         # In a non-reentrant thread lock isolated to this constructor...
