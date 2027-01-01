@@ -18,7 +18,7 @@ from beartype._cave._cavefast import HintPep484749RefObjectType
 from beartype._check.cls.call.calldataabc import BeartypeCallDataABC
 from beartype._check.forward.reference._cls.fwdrefmeta import (
     BeartypeForwardRefMetaclass)
-from beartype._check.cls.hint.hintsane import HintSane
+from beartype._check.cls.hint.sane.hintsane import HintSane
 from beartype._conf.confmain import BeartypeConf
 from beartype._data.typing.datatyping import (
     FuncLocalParentCodeObjectWeakref,

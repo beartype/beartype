@@ -13,7 +13,7 @@ This private submodule is *not* intended for importation by downstream callers.
 '''
 
 # ....................{ IMPORTS                            }....................
-from beartype._check.cls.hint.hintsane import HINT_SANE_IGNORABLE
+from beartype._check.cls.hint.sane.hintsane import HINT_SANE_IGNORABLE
 from beartype._check.cls.hint.tree.hinttreecode import HintTreeCode
 from beartype._data.check.code.datacodelen import LINE_RSTRIP_INDEX_AND
 from beartype._data.check.code.pep.datacodepep484585 import (

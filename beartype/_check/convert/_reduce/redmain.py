@@ -27,7 +27,7 @@ from beartype._check.convert._reduce._redrecurse import (
     make_hint_sane_recursable,
 )
 from beartype._check.cls.call.calldataabc import BeartypeCallDataABC
-from beartype._check.cls.hint.hintsane import (
+from beartype._check.cls.hint.sane.hintsane import (
     HINT_IGNORABLE,
     HINT_SANE_IGNORABLE,
     HintOrSane,

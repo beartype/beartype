@@ -88,7 +88,7 @@ from beartype._check.forward.reference.fwdrefproxy import (
     proxy_hint_pep749_ref_object,
 )
 from beartype._check.cls.call.calldataabc import BeartypeCallDataABC
-from beartype._check.cls.hint.hintsane import (
+from beartype._check.cls.hint.sane.hintsane import (
     HintOrSane,
     HintSane,
     make_hint_sane,

@@ -15,7 +15,7 @@ This private submodule is *not* intended for importation by downstream callers.
 from beartype.roar._roarexc import _BeartypeCallHintPepRaiseException
 from beartype._check.cls.hint.data.hintdataerror import HintDataError
 from beartype._check.cls.hint.tree.hinttreeerror import HintTreeError
-from beartype._check.cls.hint.hintsane import (
+from beartype._check.cls.hint.sane.hintsane import (
     HINT_SANE_IGNORABLE,
     HintSane,
     make_hint_sane,

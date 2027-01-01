@@ -532,7 +532,7 @@ def test_door_typehint_is_ignorable(
     # Defer test-specific imports.
     from beartype.door import TypeHint
     from beartype.roar import BeartypeDoorException, BeartypeDoorNonpepException
-    from beartype._check.cls.hint.hintsane import HINT_SANE_IGNORABLE
+    from beartype._check.cls.hint.sane.hintsane import HINT_SANE_IGNORABLE
     from beartype._check.convert.convmain import sanify_hint_any
     from beartype._util.hint.pep.proposal.pep484.pep484typevar import (
         get_hint_pep484_typevar_bounded_constraints_or_none)

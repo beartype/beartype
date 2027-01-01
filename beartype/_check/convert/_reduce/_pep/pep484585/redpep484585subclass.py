@@ -13,10 +13,11 @@ This private submodule is *not* intended for importation by downstream callers.
 '''
 
 # ....................{ IMPORTS                            }....................
-from beartype._check.cls.hint.hintsane import (
+from beartype._check.cls.hint.sane.hintsane import (
     HintSane,
     HintOrSane,
     make_hint_sane,
+    make_parents_hint_sane,
 )
 from beartype._data.typing.datatypingport import Hint
 from typing import (
@@ -107,8 +108,8 @@ def reduce_hint_pep484585_subclass(
     # ....................{ SANIFY                         }....................
     # Sanified hint metadata encapsulating this possibly reduced hint.
     hint_sane = make_hint_sane(  # type: ignore[assignment]
-        hint=hint,
         hint_parent_sane=hint_parent_sane,
+        hint=hint,
         # Notify subsequent hint reductions reducing child hints transitively
         # subscripting this parent subclass hint that those child hints
         # transitively subscripting a parent subclass hint. Why? Because such
@@ -117,7 +118,10 @@ def reduce_hint_pep484585_subclass(
         # subscripting the PEP 585-compliant parent subclass hint
         # "type[Annotated[cls, ...]]" to merely "type[cls]", thus eliminating
         # PEP 593 compliance entirely).
-        is_hint_parent_pep484585_subclass=True,
+        hint_parents=make_parents_hint_sane(
+            hint_parent_sane=hint_parent_sane,
+            is_pep484585_subclass=True,
+        ),
     )
 
     # ....................{ RETURN                         }....................

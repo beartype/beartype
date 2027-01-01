@@ -18,7 +18,7 @@ This private submodule is *not* intended for importation by downstream callers.
 from beartype._cache.cls.cacheclsmega import CacheMegaStrongABC
 from beartype._check.cls.call.calldataexternal import (
     BEARTYPE_CALL_EXTERNAL_META)
-from beartype._check.cls.hint.hintsane import HINT_SANE_IGNORABLE
+from beartype._check.cls.hint.sane.hintsane import HINT_SANE_IGNORABLE
 from beartype._check.cls.scope.checkexprscope import (
     BeartypeCheckExprScopeFrozen)
 from beartype._check.code.codemain import CodeGenerated

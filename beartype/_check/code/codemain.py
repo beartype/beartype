@@ -44,7 +44,7 @@ from beartype._data.check.code.datacodename import (
     ARG_NAME_GETRANDBITS,
     VAR_NAME_PITH_ROOT,
 )
-from beartype._check.cls.hint.hintsane import HINT_SANE_IGNORABLE
+from beartype._check.cls.hint.sane.hintsane import HINT_SANE_IGNORABLE
 from beartype._check.cls.hint.tree.hinttreecode import HintTreeCode
 from beartype._check.code.codescope import add_hints_meta_scope_type_or_types
 from beartype._check.code._pep.pep484.codepep484604union import (
@@ -62,7 +62,7 @@ from beartype._check.code.snip.codesnipstr import (
     CODE_PEP572_PITH_ASSIGN_EXPR_format,
 )
 from beartype._check.cls.call.calldataabc import BeartypeCallDataABC
-from beartype._check.cls.hint.hintsane import HintSane
+from beartype._check.cls.hint.sane.hintsane import HintSane
 from beartype._check.cls.scope.checkexprscope import BeartypeCheckExprScopeFrozen
 from beartype._conf.confmain import BeartypeConf
 from beartype._data.check.code.datacodelen import (
@@ -807,10 +807,9 @@ def make_check_expr(
                     #  another one. Maybe that's it? Oh, and "NewType",
                     #  "TypeGuard", and "TypeIs" too probably. Oh, and the
                     #  "HintSignPep484585GenericSubbed" sign, too. Why? Because
-                    #  the reduce_hint_subbed()
-                    #  reducer reducing a subscripted generic to an
-                    #  unsubscripted generic + a type variable lookup table
-                    #  should *NOT* impose an inheritance wall.
+                    #  the reduce_hint_subbed() reducer reducing a subscripted
+                    #  generic to an unsubscripted generic + a type variable
+                    #  lookup table should *NOT* impose an inheritance wall.
                     #
                     #It looks like we can trivially differentiate between these
                     #two categories of subscriptable type hint factories as
@@ -861,24 +860,17 @@ def make_check_expr(
                     #wallable booleans resembling both
                     #"is_hint_parent_pep484585_subclass" and
                     #"is_hint_parent_pep484585_mapping_key". It would be *FAR*
-                    #more efficient wall those off inside
+                    #more efficient to wall those off inside
                     #HintSane.permute_sane() by isolating them to a nested
                     #dataclass which could then be trivially reset. It's *NOT*
                     #simply efficiency, though; it's also readability. Ergo,
                     #rather than defining those boolean instance variables
                     #directly inside the "HintSane" class, it's probably best
                     #to:
-                    #* Define a new "HintSaneParent" dataclass resembling:
-                    #      class HintSaneParent:
+                    #* Modify the "ParentsHintSane" dataclass to resemble:
+                    #      class _HintSaneParent:
                     #          is_pep484585_subclass: bool
                     #          is_pep484585_mapping_key: bool
-                    #* Define a new "HintSane.hint_parent: HintSaneParent"
-                    #  instance variable.
-                    #* Refactor all references to the obsolete
-                    #  "HintSane.is_hint_parent_pep484585_subclass" instance
-                    #  variable to refer to new
-                    #  "HintSane.hint_parent.is_pep484585_subclass" instance
-                    #  variable instead. *shrug*
 
                     # Unignorable sane child key and value hints sanified from
                     # these possibly ignorable insane child key and value hints

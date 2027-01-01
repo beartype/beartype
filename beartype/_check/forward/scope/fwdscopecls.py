@@ -36,7 +36,7 @@ from beartype.roar import BeartypeDecorHintForwardRefException
 from beartype._cave._cavefast import WeakrefCallableType
 from beartype._cave._cavemap import NoneTypeOr
 from beartype._check.cls.call.calldataabc import BeartypeCallDataABC
-from beartype._check.cls.hint.hintsane import HintSane
+from beartype._check.cls.hint.sane.hintsane import HintSane
 from beartype._check.forward.reference.fwdrefproxy import (
     proxy_hint_pep484_ref_str_subbable)
 from beartype._check.forward.reference._cls.fwdrefabc import (

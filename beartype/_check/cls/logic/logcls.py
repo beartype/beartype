@@ -17,7 +17,7 @@ from abc import abstractmethod
 from beartype._check.code.codescope import add_hints_meta_scope_type_or_types
 from beartype._check.cls.hint.tree.hinttreecode import HintTreeCode
 from beartype._check.cls.hint.tree.hinttreeerror import HintTreeError
-from beartype._check.cls.hint.hintsane import HintSane
+from beartype._check.cls.hint.sane.hintsane import HintSane
 from beartype._conf.confenum import BeartypeStrategy
 from beartype._util.cls.metacls.utilmetaclsslot import BeartypeSlottedABCMeta
 from beartype._data.check.code.pep.datacodepep484585 import (

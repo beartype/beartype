@@ -22,7 +22,7 @@ from beartype._check.cls.call.calldatadecorfunc import (
     BeartypeCallDecorFuncData,
     prefix_decor_func_callable_return,
 )
-from beartype._check.cls.hint.hintsane import HINT_SANE_IGNORABLE
+from beartype._check.cls.hint.sane.hintsane import HINT_SANE_IGNORABLE
 from beartype._check.cls.scope.checkexprscope import (
     BeartypeCheckExprScopeFrozen)
 from beartype._data.check.code.func.datacodefuncwrap import (

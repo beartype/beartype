@@ -13,7 +13,7 @@ This private submodule is *not* intended for importation by downstream callers.
 
 # ....................{ IMPORTS                            }....................
 from beartype.roar import BeartypeDecorHintPep544Exception
-from beartype._check.cls.hint.hintsane import (
+from beartype._check.cls.hint.sane.hintsane import (
     HINT_SANE_IGNORABLE,
     HintOrSane,
 )

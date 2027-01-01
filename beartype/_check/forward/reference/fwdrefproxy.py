@@ -21,7 +21,7 @@ from beartype._cave._cavefast import (
 )
 from beartype._cave._cavemap import NoneTypeOr
 from beartype._check.cls.call.calldataabc import BeartypeCallDataABC
-from beartype._check.cls.hint.hintsane import HintSane
+from beartype._check.cls.hint.sane.hintsane import HintSane
 from beartype._check.forward.reference._cls.fwdrefabc import (
     BeartypeForwardRefSubbableABC,
     BeartypeForwardRefSubbableABC_BASES,

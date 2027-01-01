@@ -24,7 +24,7 @@ from beartype.roar import (
     BeartypeDecorHintPep613DeprecationWarning,
 )
 from beartype._check.cls.call.calldataabc import BeartypeCallDataABC
-from beartype._check.cls.hint.hintsane import HintSane
+from beartype._check.cls.hint.sane.hintsane import HintSane
 from beartype._util.error.utilerrwarn import issue_warning
 from typing import Optional
 

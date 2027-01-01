@@ -17,7 +17,7 @@ from beartype.roar import (
     BeartypeCallHintPep484ForwardRefStrException,
 )
 from beartype._cache.cls.cacheclsabc import CacheABC
-from beartype._check.cls.hint.hintsane import (
+from beartype._check.cls.hint.sane.hintsane import (
     HintSane,
     HintSaneOrSentinel,
 )

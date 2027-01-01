@@ -12,7 +12,7 @@ This private submodule is *not* intended for importation by downstream callers.
 '''
 
 # ....................{ IMPORTS                            }....................
-from beartype._check.cls.hint.hintsane import (
+from beartype._check.cls.hint.sane.hintsane import (
     HINT_SANE_IGNORABLE,
     HINT_SANE_RECURSIVE,
     HintOrSane,
@@ -292,7 +292,7 @@ def reduce_hint_pep484604_union(
                 # This union has a parent and is thus a child hint *AND* this
                 # child hint does *NOT* transitively subscript a PEP 484- or
                 # 585-compliant parent subclass hint...
-                not hint_parent_sane.is_hint_parent_pep484585_subclass
+                not hint_parent_sane.hint_parents.is_pep484585_subclass
             ):
             # Then reduce this metadata to this possibly insane child hint.
             # Doing so effectively forces the current breadth-first search (BFS)

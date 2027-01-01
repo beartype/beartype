@@ -14,7 +14,7 @@ This private submodule is *not* intended for importation by downstream callers.
 
 # ....................{ IMPORTS                            }....................
 from beartype._cave._cavemap import NoneTypeOr
-from beartype._check.cls.hint.hintsane import HintSane
+from beartype._check.cls.hint.sane.hintsane import HintSane
 from beartype._data.hint.sign.datahintsigncls import HintSign
 from beartype._data.typing.datatypingport import TupleHints
 from beartype._util.cls.metacls.utilmetaclsslot import BeartypeSlottedABCMeta

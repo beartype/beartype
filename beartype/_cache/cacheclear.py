@@ -85,7 +85,7 @@ def clear_caches() -> None:
     from beartype._check.convert._convcoerce import _hint_repr_to_hint
     from beartype._check.forward.reference._cls.fwdrefcache import (
         ref_proxy_cache)
-    from beartype._check.cls.hint.hintsane import _HINT_TO_HINTSANE
+    from beartype._check.cls.hint.sane.hintsane import _HINT_TO_HINTSANE
     from beartype._util.bear.utilbearblack import (
         _object_to_is_blacklisted)
     from beartype._util.cache.utilcacheobjattr import clear_object_attr_caches

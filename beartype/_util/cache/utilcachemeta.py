@@ -11,12 +11,11 @@ This private submodule is *not* intended for importation by downstream callers.
 '''
 
 # ....................{ IMPORTS                            }....................
-from beartype.typing import Type
 from beartype._data.typing.datatyping import T
 from beartype._util.cache.func.utilcachefunc import callable_cached
 
 # ....................{ METACLASSES                        }....................
-class BeartypeCachingMeta(type):
+class BeartypeCachingMetaclass(type):
     '''
     **Caching metaclass** (i.e., metaclass caching immutable instances of
     classes whose metaclasses are this metaclass, cached via the positional
@@ -53,7 +52,7 @@ class BeartypeCachingMeta(type):
 
     # ..................{ INITIALIZERS                       }..................
     @callable_cached
-    def __call__(cls: Type[T], *args) -> T:  # type: ignore[reportIncompatibleMethodOverride]
+    def __call__(cls: type[T], *args) -> T:  # pyright: ignore
         '''
         Instantiate the passed class with the passed positional arguments if
         this is the first instantiation of this class passed these arguments

@@ -107,7 +107,7 @@ def test_reduce_hint_ignorable(hints_piths_pep_meta, hints_ignorable) -> None:
     '''
 
     # Defer test-specific imports.
-    from beartype._check.cls.hint.hintsane import HINT_SANE_IGNORABLE
+    from beartype._check.cls.hint.sane.hintsane import HINT_SANE_IGNORABLE
     from beartype_test._util.hint.pythintreduce import (
         reduce_hint_call_external)
     from beartype_test.a00_unit.data.hint.data_hint import (

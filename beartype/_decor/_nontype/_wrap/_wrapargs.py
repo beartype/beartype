@@ -75,7 +75,7 @@ from beartype._check.cls.call.calldatadecorfunc import (
     BeartypeCallDecorFuncData,
     prefix_decor_func_callable_arg_name,
 )
-from beartype._check.cls.hint.hintsane import (
+from beartype._check.cls.hint.sane.hintsane import (
     HINT_SANE_IGNORABLE,
     HintSane,
 )

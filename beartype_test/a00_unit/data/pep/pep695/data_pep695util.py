@@ -339,7 +339,7 @@ def unit_test_reduce_hint_subbed_for_pep695() -> None:
         reduce_hint_subbed)
     from beartype._check.cls.call.calldataexternal import (
         BEARTYPE_CALL_EXTERNAL_META)
-    from beartype._check.cls.hint.hintsane import HintSane
+    from beartype._check.cls.hint.sane.hintsane import HintSane
     from beartype._util.hint.pep.utilpepget import get_hint_pep_typeargs_packed
     from beartype._util.kind.maplike.utilmapfrozen import FrozenDict
     from pytest import raises

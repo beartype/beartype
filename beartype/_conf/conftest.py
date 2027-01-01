@@ -21,7 +21,7 @@ from beartype.roar import (
     BeartypeDoorHintViolation,
 )
 from beartype._cave._cavemap import NoneTypeOr
-from beartype._check.cls.hint.hintsane import HintSane
+from beartype._check.cls.hint.sane.hintsane import HintSane
 from beartype._conf.confenum import (
     BeartypeStrategy,
     BeartypeViolationVerbosity,

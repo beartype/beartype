@@ -24,7 +24,7 @@ This private submodule is *not* intended for importation by downstream callers.
 #Don't bother until someone loudly complains, of course. We do nothing loudly!
 
 # ....................{ IMPORTS                            }....................
-from beartype._check.cls.hint.hintsane import HintSane
+from beartype._check.cls.hint.sane.hintsane import HintSane
 from beartype._data.check.error.dataerrmagic import EXCEPTION_PLACEHOLDER
 from beartype._data.typing.datatypingport import Hint
 from beartype._util.hint.pep.proposal.pep593 import (
@@ -90,7 +90,7 @@ def reduce_hint_pep593_annotated(
                 # This hint has a parent and is thus a child hint *AND* this
                 # child hint does *NOT* transitively subscript a PEP 484- or
                 # 585-compliant parent subclass hint...
-                not hint_parent_sane.is_hint_parent_pep484585_subclass
+                not hint_parent_sane.hint_parents.is_pep484585_subclass
             )
         ) else
         # Else, either:

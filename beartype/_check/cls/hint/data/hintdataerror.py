@@ -13,7 +13,7 @@ This private submodule is *not* intended for importation by downstream callers.
 
 # ....................{ IMPORTS                            }....................
 from beartype._check.cls.hint.data.hintdataabc import HintDataABC
-from beartype._check.cls.hint.hintsane import HintSane
+from beartype._check.cls.hint.sane.hintsane import HintSane
 from beartype._data.kind.datakindiota import SENTINEL
 from beartype._data.typing.datatyping import HintSignOrNoneOrSentinel
 from beartype._util.hint.pep.utilpepsign import get_hint_pep_sign_or_none

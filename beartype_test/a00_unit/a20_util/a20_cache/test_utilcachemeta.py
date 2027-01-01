@@ -20,17 +20,17 @@ This submodule unit tests the public API of the private
 def test_caching_metaclass() -> None:
     '''
     Test the
-    :func:`beartype._util.cache.utilcachemeta.BeartypeCachingMeta` metaclass.
+    :func:`beartype._util.cache.utilcachemeta.BeartypeCachingMetaclass` metaclass.
     '''
 
     # ..................{ IMPORTS                            }..................
     # Defer test-specific imports.
     from beartype.roar._roarexc import _BeartypeUtilCallableCachedException
-    from beartype._util.cache.utilcachemeta import BeartypeCachingMeta
+    from beartype._util.cache.utilcachemeta import BeartypeCachingMetaclass
     from pytest import raises
 
     # ..................{ CALLABLES                          }..................
-    class FledNotHisThirstingLips(object, metaclass=BeartypeCachingMeta):
+    class FledNotHisThirstingLips(object, metaclass=BeartypeCachingMetaclass):
         '''
         Arbitrary class whose metaclass is this metaclass.
         '''

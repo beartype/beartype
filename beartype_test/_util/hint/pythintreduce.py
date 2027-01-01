@@ -15,7 +15,7 @@
 from beartype._check.cls.call.calldataabc import BeartypeCallDataABC
 from beartype._check.cls.call.calldataexternal import (
     BEARTYPE_CALL_EXTERNAL_META)
-from beartype._check.cls.hint.hintsane import HintSane
+from beartype._check.cls.hint.sane.hintsane import HintSane
 from beartype._check.convert._reduce.redmain import reduce_hint
 from beartype._data.typing.datatypingport import Hint
 

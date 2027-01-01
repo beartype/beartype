@@ -18,7 +18,7 @@ from beartype._check.cls.call.calldataabc import BeartypeCallDataABC
 from beartype._check.cls.call.calldataexternal import (
     BEARTYPE_CALL_EXTERNAL_META)
 from beartype._check.cls.hint.data.hintdatacode import HintDataCode
-from beartype._check.cls.hint.hintsane import HintSane
+from beartype._check.cls.hint.sane.hintsane import HintSane
 from beartype._check.cls.hint.tree.hinttreeabc import HintTreeABC
 from beartype._check.convert.convmain import sanify_hint_child
 from beartype._conf.confcommon import BEARTYPE_CONF_DEFAULT
@@ -155,7 +155,7 @@ class HintTreeCode(HintTreeABC):
         :func:`beartype._check.code.codemain.make_check_expr` code factory
         *after* visiting all type hints in this queue. This high-level boolean
         effectively composes (combines) each low-level
-        :attr:`beartype._check.cls.hint.hintsane.HintSane.is_check_expr_cacheable`
+        :attr:`beartype._check.cls.hint.sane.hintsane.HintSane.is_check_expr_cacheable`
         boolean across *all* child hints transitively subscripting the root hint
         of this queue. See also that instance variable for further details.
     is_var_random_int_needed : bool
@@ -432,7 +432,7 @@ class HintTreeCode(HintTreeABC):
             Either:
 
             * If this child hint is ignorable,
-              :obj:`beartype._check.cls.hint.hintsane.HINT_SANE_IGNORABLE`.
+              :obj:`beartype._check.cls.hint.sane.hintsane.HINT_SANE_IGNORABLE`.
             * Else if this unignorable child hint is reducible to another hint,
               metadata encapsulating this reduction.
             * Else, this unignorable child hint is irreducible. In this case,

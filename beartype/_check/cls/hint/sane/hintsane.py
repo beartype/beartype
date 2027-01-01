@@ -4,8 +4,8 @@
 # See "LICENSE" for further details.
 
 '''
-**Beartype sanified type hint metadata dataclass** (i.e., class aggregating
-*all* metadata returned by :mod:`beartype._check.convert.convmain` functions).
+Beartype **sanified type hint metadata dataclass** (i.e., class aggregating
+*all* metadata returned by :mod:`beartype._check.convert.convmain` sanifiers).
 
 This private submodule is *not* intended for importation by downstream callers.
 '''
@@ -17,7 +17,7 @@ This private submodule is *not* intended for importation by downstream callers.
 # ....................{ IMPORTS                            }....................
 from beartype.roar._roarexc import _BeartypeDecorHintSanifyException
 from beartype._cave._cavemap import NoneTypeOr
-from beartype._util.cls.metacls.utilmetaclsslot import BeartypeSlottedMetaclass
+from beartype._check.cls.hint.sane.hintsaneparents import ParentsHintSane
 from beartype._data.kind.datakindiota import (
     SENTINEL,
     Iota,
@@ -27,6 +27,7 @@ from beartype._data.typing.datatypingport import (
     Hint,
     TypeArgUnpackedToHintImmutable,
 )
+from beartype._util.cls.metacls.utilmetaclsslot import BeartypeSlottedMetaclass
 from beartype._util.kind.maplike.utilmapfrozen import (
     FrozenDict,
     FrozenDictHashableToInt,
@@ -97,6 +98,68 @@ def make_hint_sane(
         # * *ALL* remaining passed keyword parameters, thus silently overriding
         #   parent-specific metadata where the two collide.
         hint_parent_sane.permute_sane(**kwargs)
+    )
+
+
+#FIXME: Unit test us up, please.
+def make_parents_hint_sane(
+    hint_parent_sane: Optional['HintSane'], **kwargs) -> 'ParentsHintSane':
+    '''
+    **Sanified parents type hint metadata** (i.e., immutable and thus hashable
+    object encapsulating various metadata returned by some
+    :mod:`beartype._check.convert.convmain` sanifier synopsizing all transitive
+    parent type hints of a possibly PEP-noncompliant hint after sanitizing that
+    hint into a fully PEP-compliant hint), initialized by all passed keyword
+    parameters as possibly sanified child type hint metadata of the passed
+    sanified parent type hint metadata (if any).
+
+    This factory propagates (cascades) all previously sanified metadata
+    associated with this parent hint (e.g., booleans) down onto this child hint
+    and is thus preferable to directly (and usually unsafely) instantiating the
+    lower-level :class:`.ParentsHintSane` type.
+
+    Parameters
+    ----------
+    hint_parent_sane : Optional[HintSane]
+        Either:
+
+        * If this recursable hint is a root type hint, :data:`None`.
+        * Else, **sanified parent type hint metadata** (i.e., immutable and thus
+          hashable object encapsulating *all* metadata previously returned by
+          :mod:`beartype._check.convert.convmain` sanifiers after sanitizing
+          the possibly PEP-noncompliant parent hint of this recursable hint into
+          a fully PEP-compliant parent hint).
+
+    All remaining keyword parameters are passed as is to the lower-level
+    :meth:`.ParentsHintSane.__init__` initializer.
+
+    Returns
+    -------
+    ParentsHintSane
+        Sanified parents type hint metadata initialized by all passed keyword
+        parameters *except* the ``hint_parent_sane`` parameter, which this
+        factory function internally uses to decide how to instantiate this
+        metadata.
+    '''
+    assert isinstance(hint_parent_sane, NoneTypeOr[HintSane]), (
+        f'{repr(hint_parent_sane)} neither sanified parents hint metadata '
+        f'nor "None".')
+
+    # Return either...
+    return (
+        # If this hint has *NO* parent, this is a root hint. In this case, the
+        # lower-level "ParentsHintSane" type directly instantiated by these
+        # parameters;
+        ParentsHintSane(**kwargs)
+        if hint_parent_sane is None else
+        # Else, this hint has a parent and is thus a child hint. In this case,
+        # the lower-level "ParentsHintSane" type defined as the composite of (in
+        # order):
+        # * *ALL* previously sanified metadata associated with this parent hint
+        #   (e.g., booleans).
+        # * *ALL* remaining passed keyword parameters, thus silently overriding
+        #   parent-specific metadata where the two collide.
+        hint_parent_sane.hint_parents.permute_sane(**kwargs)
     )
 
 # ....................{ METACLASSES                        }....................
@@ -240,6 +303,21 @@ class HintSane(object, metaclass=_HintSaneMetaclass):
         Type hint sanified (i.e., sanitized) from a possibly insane type hint
         into a hopefully sane type hint by a
         :mod:`beartype._check.convert.convmain` function.
+    hint_parents : ParentsHintSane
+        **Sanified parents type hint metadata** (i.e., immutable and thus
+        hashable object encapsulating various metadata returned by some
+        :mod:`beartype._check.convert.convmain` sanifier synopsizing all
+        transitive parent type hints of a possibly PEP-noncompliant hint after
+        sanitizing that hint into a fully PEP-compliant hint). This metadata
+        specific to *parent hints* is intentionally isolated from this metadata
+        specific to this current hint. Why? Because doing so enables the
+        :meth:`.permute` method to:
+
+        * If this current hint physically imposes a **parental wall** (i.e.,
+          semantic boundary preventing inheritance of this sanified parents type
+          hint metadata by child type hints of those parents), efficiently reset
+          this metadata.
+        * Else, efficiently inherit (i.e., reuse) this metadata.
     hint_recursable_to_depth : frozendict[Hashable, int]
         Recursion guard implemented as a frozen dictionary mapping from each
         **transitive recursable parent hint** (i.e., direct or indirect parent
@@ -260,7 +338,7 @@ class HintSane(object, metaclass=_HintSaneMetaclass):
           tester *before* attempting to reduce any possibly insane forms of this
           sanified hint. If that tester returns :data:`True`, that reducer
           should return the
-          :obj:`beartype._check.cls.hint.hintsane.HINT_SANE_RECURSIVE` singleton
+          :obj:`beartype._check.cls.hint.sane.hintsane.HINT_SANE_RECURSIVE` singleton
           rather than performing its customary reduction.
         * The
           :func:`beartype._check.convert._reduce._redrecurse.make_hint_sane_recursable`
@@ -311,34 +389,6 @@ class HintSane(object, metaclass=_HintSaneMetaclass):
              # subscripted by this non-standard "str" type here.
              @beartype
              def muh_insane_func(muh_insane_arg: 'list[str]') -> None: pass
-    is_hint_parent_pep484585_subclass : bool
-        :data:`True` only if some transitive parent type hint of the current
-        type hint is a **subclass type hint** (i.e., either :pep:`484`-compliant
-        ``typing.Type[...]`` *or* :pep:`585`-compliant ``type[...]`` type hint).
-        Since most typing standards ultimately reduce to a series of
-        :func:`isinstance`-based runtime type-checks, most type hints could be
-        considered **instance type hints.** Subclass type hints are an obvious
-        exception, instead reducing to a series of :func:`issubclass`-based
-        runtime type-checks. Type hint reducers returning type hints unsuitable
-        for being passed as the second parameter to the :func:`issubclass`
-        builtin are encouraged to test this boolean and, when :data:`True`,
-        conditionally transform the passed input hint into an output hint
-        suitable for being passed as that parameter. Examples include:
-
-        * :pep:`593`-compliant **metahints** (i.e., type hints of the form
-          ``typing.Annotated[hint, obj_1, ..., obj_2]``). *All* arbitrary
-          objects following the first child type hint subscripting a metahint
-          are irrelevant to a transitive parent subclass type hint and should
-          thus be stripped by the :pep:`593`-specific reducer. For example,
-          subclass type hints of the forms:
-
-          * ``typing.Type[typing.Annotated[cls, ...]]`` *or*
-            ``type[typing.Annotated[cls, ...]]`` should be reduced to
-            ``typing.Type[type]`` *or* ``type[type]``.
-          * ``typing.Type[typing.Union[cls1, typing.Annotated[cls2, ...]]]``
-            *or* ``type[typing.Union[cls1, typing.Annotated[cls2, ...]]]``
-            should be reduced to ``typing.Type[typing.Union[cls1, cls2]]`` *or*
-            ``type[typing.Union[cls1, cls2]]``.
     typearg_to_hint_sub : TypeArgUnpackedToHintImmutable
         **Type parameter lookup table** (i.e., frozen dictionary mapping from
         all **PEP-compliant unpacked type parameters** (i.e.,
@@ -385,9 +435,9 @@ class HintSane(object, metaclass=_HintSaneMetaclass):
     # write costs by approximately ~10%, which is non-trivial.
     __slots__ = (
         'hint',
+        'hint_parents',
         'hint_recursable_to_depth',
         'is_check_expr_cacheable',
-        'is_hint_parent_pep484585_subclass',
         'typearg_to_hint_sub',
         '_hash',
     )
@@ -397,9 +447,9 @@ class HintSane(object, metaclass=_HintSaneMetaclass):
     #     https://github.com/python/mypy/issues/5941
     if TYPE_CHECKING:
         hint: Hint
+        hint_parents: ParentsHintSane
         hint_recursable_to_depth: FrozenDictHashableToInt
         is_check_expr_cacheable: bool
-        is_hint_parent_pep484585_subclass: bool
         typearg_to_hint_sub: TypeArgUnpackedToHintImmutable
         _hash: int
 
@@ -427,9 +477,9 @@ class HintSane(object, metaclass=_HintSaneMetaclass):
 
         # Optional keyword-only parameters.
         *,
+        hint_parents: ParentsHintSane = ParentsHintSane(),
         hint_recursable_to_depth: FrozenDictHashableToInt = FROZENDICT_EMPTY,
         is_check_expr_cacheable: bool = True,
-        is_hint_parent_pep484585_subclass: bool = False,
         is_unmemoized: bool = False,
         typearg_to_hint_sub: TypeArgUnpackedToHintImmutable = (
             FROZENDICT_EMPTY),
@@ -453,8 +503,8 @@ class HintSane(object, metaclass=_HintSaneMetaclass):
             f'{repr(hint_recursable_to_depth)} not frozen dictionary.')
         assert isinstance(is_check_expr_cacheable, bool), (
             f'{repr(is_check_expr_cacheable)} not boolean.')
-        assert isinstance(is_hint_parent_pep484585_subclass, bool), (
-            f'{repr(is_hint_parent_pep484585_subclass)} not boolean.')
+        assert isinstance(hint_parents, ParentsHintSane), (
+            f'{repr(hint_parents)} not sanified parents type hint metadata.')
         assert isinstance(is_unmemoized, bool), (
             f'{repr(is_unmemoized)} not boolean.')
         assert isinstance(typearg_to_hint_sub, FrozenDict), (
@@ -462,18 +512,17 @@ class HintSane(object, metaclass=_HintSaneMetaclass):
 
         # Classify all passed parameters as instance variables.
         self.hint = hint
+        self.hint_parents = hint_parents
         self.hint_recursable_to_depth = hint_recursable_to_depth
         self.is_check_expr_cacheable = is_check_expr_cacheable
-        self.is_hint_parent_pep484585_subclass = (
-            is_hint_parent_pep484585_subclass)
         self.typearg_to_hint_sub = typearg_to_hint_sub
 
         # Hash identifying this object, precomputed for efficiency.
         self._hash = hash((
             hint,
+            hint_parents,
             hint_recursable_to_depth,
             is_check_expr_cacheable,
-            is_hint_parent_pep484585_subclass,
             typearg_to_hint_sub,
         ))
 
@@ -528,12 +577,11 @@ class HintSane(object, metaclass=_HintSaneMetaclass):
 
                 # Mandatory instance variable comparisons.
                 self.hint == other.hint and
+                self.hint_parents == other.hint_parents and
                 self.hint_recursable_to_depth == (
                     other.hint_recursable_to_depth) and
                 self.is_check_expr_cacheable is (
                     other.is_check_expr_cacheable) and
-                self.is_hint_parent_pep484585_subclass is (
-                    other.is_hint_parent_pep484585_subclass) and
                 self.typearg_to_hint_sub == other.typearg_to_hint_sub
             )
             if isinstance(other, HintSane) else
@@ -565,9 +613,9 @@ class HintSane(object, metaclass=_HintSaneMetaclass):
         return (
             f'{self.__class__.__name__}('
             f'hint={repr(self.hint)}, '
+            f'hint_parents={repr(self.hint_parents)}, '
             f'hint_recursable_to_depth={repr(self.hint_recursable_to_depth)}, '
             f'is_check_expr_cacheable={repr(self.is_check_expr_cacheable)}, '
-            f'is_hint_parent_pep484585_subclass={repr(self.is_hint_parent_pep484585_subclass)}, '
             f'typearg_to_hint_sub={repr(self.typearg_to_hint_sub)}'
             f')'
         )

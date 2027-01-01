@@ -26,7 +26,7 @@ def test_make_check_expr() -> None:
     # Defer test-specific imports.
     from beartype._check.code.codemain import make_check_expr
     from beartype._check.convert.convmain import sanify_hint_any
-    from beartype._check.cls.hint.hintsane import HintSane
+    from beartype._check.cls.hint.sane.hintsane import HintSane
     from beartype._check.cls.call.calldataabc import BeartypeCallDataABC
     from beartype._check.cls.call.calldatadecorfunc import new_decor_func
     from beartype._check.cls.call.calldataexternal import (

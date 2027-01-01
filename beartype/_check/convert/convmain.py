@@ -18,7 +18,7 @@ from beartype._check.convert._convcoerce import (
     coerce_hint_root,
 )
 from beartype._check.convert._reduce.redmain import reduce_hint
-from beartype._check.cls.hint.hintsane import HintSane
+from beartype._check.cls.hint.sane.hintsane import HintSane
 from beartype._check.cls.call.calldataabc import BeartypeCallDataABC
 from beartype._check.cls.call.calldatadecorfunc import BeartypeCallDecorFuncData
 from beartype._check.cls.call.calldataexternal import (

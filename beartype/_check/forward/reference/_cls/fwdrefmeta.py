@@ -38,7 +38,7 @@ This private submodule is *not* intended for importation by downstream callers.
 
 # ....................{ IMPORTS                            }....................
 # from beartype.roar import BeartypeDecorHintForwardRefException
-from beartype._check.cls.hint.hintsane import HintSane
+from beartype._check.cls.hint.sane.hintsane import HintSane
 from beartype._check.forward.reference._cls.fwdrefcache import (
     BeartypeForwardRefABC,
     ref_proxy_cache,

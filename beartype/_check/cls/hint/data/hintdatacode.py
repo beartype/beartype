@@ -18,7 +18,7 @@ from beartype._check.code.snip.codesnipcls import (
     HINT_INDEX_TO_HINT_PLACEHOLDER,
     PITH_INDEX_TO_VAR_NAME,
 )
-from beartype._check.cls.hint.hintsane import (
+from beartype._check.cls.hint.sane.hintsane import (
     HINT_SANE_IGNORABLE,
     HintSane,
 )

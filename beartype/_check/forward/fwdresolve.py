@@ -18,7 +18,7 @@ from beartype.roar import BeartypeDecorHintPep484ForwardRefStrException
 from beartype._check.cls.call.calldataabc import BeartypeCallDataABC
 from beartype._check.cls.call.calldatadecorabc import (
     BeartypeCallDecorDataABC)
-from beartype._check.cls.hint.hintsane import HintSane
+from beartype._check.cls.hint.sane.hintsane import HintSane
 from beartype._check.forward.reference.fwdrefproxy import (
     proxy_hint_pep484_ref_str_subbable)
 from beartype._check.forward.scope.fwdscopecls import BeartypeForwardScope
