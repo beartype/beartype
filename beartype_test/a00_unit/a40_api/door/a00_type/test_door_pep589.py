@@ -18,11 +18,17 @@ def test_door_typed_dict() -> None:
     from collections.abc import Hashable, Mapping
     from typing import Any, NotRequired, Required, TypedDict
 
-    class Movie(TypedDict):
+    class Media(TypedDict):
+        pass
+
+    class Movie(Media):
         year: int
 
-    class Film(Movie, total=False):
+    class Titled(Media, total=False):
         title: str
+
+    class Film(Movie, Titled):
+        pass
 
     class Record(TypedDict):
         title: NotRequired[str]
@@ -38,9 +44,12 @@ def test_door_typed_dict() -> None:
     # declarations with the same fields are equivalent, regardless of order.
     assert is_subhint(Film, Movie)
     assert not is_subhint(Movie, Film)
+    assert is_subhint(Film, Titled)
     assert is_subhint(Movie, Movie)
     assert TypeHint(Film) == TypeHint(Record)
     assert hash(TypeHint(Film)) == hash(TypeHint(Record))
+    assert TypeHint(Movie) != TypeHint(dict)
+    assert TypeHint(Movie) == TypeHint(Movie | Film)
     assert is_subhint(list[Film], list[Movie])
     assert is_subhint(Record, str | Film)
     assert not is_subhint(Movie | str, Film)
@@ -53,12 +62,14 @@ def test_door_typed_dict() -> None:
 
     # The reverse checks must never pass a TypedDict to issubclass().
     assert is_subhint(Movie, dict)
+    assert is_subhint(Movie, Mapping)
     assert is_subhint(Movie, Mapping[str, object])
     assert is_subhint(Movie, Mapping[object, object])
     assert is_subhint(Movie, Mapping[Hashable, object])
     assert is_subhint(Movie, Mapping[str | int, object])
     assert is_subhint(Movie, Mapping[str, int | object])
     assert is_subhint(Movie, Mapping[str, int | Any])
+    assert not is_subhint(Movie, dict[str, object])
     assert not is_subhint(Movie, Mapping[int, object])
     assert not is_subhint(Movie, Mapping[str, int])
     assert not is_subhint(dict, Movie)
@@ -159,6 +170,16 @@ def test_door_typed_dict_readonly() -> None:
         assert is_subhint(Unknown, OptionalObject)
         assert not is_subhint(Unknown, OptionalValue)
 
+        for source, target in (
+            (Mutable, ReadOnly[Readable]),
+            (Empty, Empty),
+            (Unknown, ReadOnly[OptionalObject]),
+        ):
+            assert is_subhint(
+                TypedDict('Source', {'item': source}),
+                TypedDict('Target', {'item': target}),
+            )
+
         assert not is_subhint(Empty, RequiredObject)
         for value in (None, str | None, Literal[None]):
             record = TypedDict('Record', {'value': value})
@@ -198,6 +219,10 @@ def test_door_typed_dict_protocol() -> None:
             assert is_subhint(first, view)
             assert not is_subhint(view, first)
 
+    concrete = TypedDict('Concrete', {'data': int})
+    proto = TypedDict('Proto', {'data': Reader})
+    assert not is_subhint(concrete, proto)
+    assert TypeHint(concrete) != TypeHint(proto)
     if ReadOnly is not None:
         dynamic = TypedDict('Dynamic', {'data': Any})
         readonly_reader = TypedDict('ReadOnlyReader', {'data': ReadOnly[Reader]})
@@ -210,7 +235,8 @@ def test_door_typed_dict_unsupported() -> None:
     Test that unresolved and unsupported hints never degrade to "object".
     '''
 
-    from beartype.door import TypeHint, is_subhint
+    from beartype.door import TypeHint, UnsubscriptedTypeHint, is_subhint
+    from beartype._util.api.standard.utiltyping import get_typing_attrs
     from collections.abc import Mapping
     from typing import Annotated, Generic, Never, NewType, TypedDict, TypeVar
 
@@ -235,6 +261,9 @@ def test_door_typed_dict_unsupported() -> None:
 
     class GenericRecord(TypedDict, Generic[T]):
         value: T
+
+    for factory in get_typing_attrs('TypedDict'):
+        assert isinstance(TypeHint(factory), UnsubscriptedTypeHint)
 
     assert is_subhint(Unresolved, Unresolved)
     assert not is_subhint(Unresolved, Open)
@@ -650,7 +679,7 @@ def test_door_typed_dict_pep695_deferred() -> None:
     from beartype._util.api.standard.utiltyping import (
         import_typing_attr_or_none)
     from collections.abc import Callable, Mapping, Sequence
-    from typing import Annotated, List, NotRequired, Optional, TypedDict
+    from typing import Annotated, Any, List, NotRequired, Optional, TypedDict
 
     ReadOnly = import_typing_attr_or_none('ReadOnly')
     calls: list[bool] = []
@@ -667,6 +696,7 @@ def test_door_typed_dict_pep695_deferred() -> None:
 
     namespace: dict[str, object] = {
         'Annotated': Annotated,
+        'Any': Any,
         'Callable': Callable,
         'List': List,
         'Mapping': Mapping,
@@ -737,6 +767,11 @@ for left, right in (
     assert is_subhint(first, second)
     assert is_subhint(second, first)
 
+# A single Any parameter and an ellipsis can yield identical child wrappers.
+unary = TypedDict('Unary', {'x': Callable[[Any], R[int]]})
+variadic = TypedDict('Variadic', {'x': Callable[..., R[int]]})
+assert TypeHint(unary) != TypeHint(variadic)
+
 # Mapping targets never evaluate deferred bounds on unrelated branches.
 plain = TypedDict('Plain', {'x': int})
 assert not is_subhint(plain, Mapping[str, list[R[int]]])
@@ -800,16 +835,18 @@ if ReadOnly is not None:
             TypedDict('RTarget', {'x': ReadOnly[target]}),
         ), (left, target)
 
-    # Subscripted targets with unsubstituted or nested PEP 695 generics stay
-    # conservatively false.
-    assert not is_subhint(
-        TypedDict('U1', {'x': R}),
-        TypedDict('U2', {'x': ReadOnly[list[int]]}),
-    )
-    assert not is_subhint(
-        TypedDict('N1', {'x': list[R[bool]]}),
-        TypedDict('N2', {'x': ReadOnly[list[list[int]]]}),
-    )
+    # A read-only target must accept every source branch. Comparisons
+    # requiring generic substitution remain unsupported.
+    for left, target in (
+        (list[R[int]] | int, list),
+        (list[R[int]], dict | None),
+        (R, list[int]),
+        (list[R[bool]], list[list[int]]),
+    ):
+        assert not is_subhint(
+            TypedDict('L', {'x': left}),
+            TypedDict('RTarget', {'x': ReadOnly[target]}),
+        ), (left, target)
 ''',
         namespace,
     )
