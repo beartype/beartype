@@ -327,10 +327,11 @@ class UnionTypeHint(TypeHint):
                         #     <class 'int'>
                         branch_this_index != branch_that_index and
                         branch_this != branch_that and
-                        # This outer child hint is a subhint of this inner child
-                        # hint...
-                        branch_this.is_subhint(branch_that)
-                        # branch_this.is_subhint(branches[branch_that_index])
+                        # Only discard strict subhints. For example, list[Any]
+                        # and list[int] are mutual subhints but unequal, so
+                        # discarding both would leave this union empty.
+                        branch_this.is_subhint(branch_that) and
+                        not branch_that.is_subhint(branch_this)
                     ):
                         # Then this outer child hint is *NOT* subhint-unique. In
                         # this case, avoid appending this outer child hint to
@@ -356,7 +357,11 @@ class UnionTypeHint(TypeHint):
                 # "break" statement for this outer child hint, which must thus
                 # be subhint-unique. Append this outer child hint to this list.
                 else:
-                    branches_unique.append(branch_this)  # type: ignore[arg-type]
+                    # Distinct low-level hints (e.g., typing.List[int] and
+                    # list[int]) can still have equal wrappers. Keep only the
+                    # first surviving wrapper so a singleton hashes as itself.
+                    if branch_this not in branches_unique:
+                        branches_unique.append(branch_this)  # type: ignore[arg-type]
 
                 # ..................{ NEXT                   }..................
                 # Increment the 0-based index of the child hint subscripting
@@ -451,6 +456,8 @@ class UnionTypeHint(TypeHint):
     def _is_equal(self, other: TypeHint) -> bool:
 
         # Avoid circular import dependencies.
+        from beartype.door._cls.doorsubbed import SubscriptedTypeHint
+        from beartype.door._cls.doorunsubbed import UnsubscriptedTypeHint
         from beartype.door._cls.pep.pep484.doorpep484any import AnyTypeHint
 
         # If that other hint is the PEP 484-compliant "typing.Any" catch-all,
@@ -490,6 +497,15 @@ class UnionTypeHint(TypeHint):
             return (
                 self._branches_unique_frozenset_or_hint_child ==
                 other._branches_unique_frozenset_or_hint_child
+            )
+        # Compare the representation used for hashing. Mutual subhint tests
+        # alone can equate a multi-branch union with list or list[Any].
+        elif isinstance(other, (SubscriptedTypeHint, UnsubscriptedTypeHint)):
+            # Only a matching branch can survive as this single hint. Avoid
+            # comparing unrelated branches whose subtyping may be undecidable.
+            return (
+                other in self._branches and
+                self._branches_unique_frozenset_or_hint_child == other
             )
         # Else, that other hint is neither "Any" *NOR* a union.
         #

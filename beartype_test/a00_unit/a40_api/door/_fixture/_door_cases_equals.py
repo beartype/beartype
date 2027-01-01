@@ -56,6 +56,7 @@ def door_cases_equals() -> 'tuple[tuple[object, object, bool]]':
     from collections.abc import (
         Awaitable as Pep585Awaitable,
         Callable as Pep585Callable,
+        Iterable as Pep585Iterable,
         Sequence as Pep585Sequence,
     )
     from numbers import Number
@@ -192,6 +193,26 @@ def door_cases_equals() -> 'tuple[tuple[object, object, bool]]':
         #   "Union[int]" to simply "int" at runtime.
         (Union[bool, int], Union[int], True),
         (Union[bool, int], int, True),
+
+        # PEP 484 and 585 spellings of the same child hint reduce to one
+        # branch, even though Python keeps both in the low-level union.
+        (list[int], Pep484List[int] | list[int], True),
+        (tuple[int], Pep484Tuple[int] | tuple[int], True),
+        (list[int], list[bool] | list[int], True),
+        (list[int], Pep484List[int] | list[str], False),
+
+        # Unrelated branches need no potentially undecidable subhint test.
+        (list[int], dict[str, int] | Pep585Iterable[str], False),
+
+        # A union with two distinct surviving branches cannot equal a single
+        # container, whether its ignorable arguments are explicit or omitted.
+        (list[Any], list[int] | list[str], False),
+        (list[Any], list[Any] | list[int], False),
+        (list, list[Any] | list[int], False),
+        (Pep484List, list[Any] | list[int], False),
+        (tuple, tuple[Any, ...] | tuple[int, ...], False),
+        (dict, dict[Any, Any] | dict[int, str], False),
+        (list[int], list[Any] | list[int], False),
 
         # PEP 604-compliant union type hints.
         #
