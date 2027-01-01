@@ -229,6 +229,36 @@ class CallableTypeHint(SubscriptedTypeHint):
 
 
     @property
+    def param_hints_len(self) -> int:
+        '''
+        Number of parameter type hints subscripting this callable type hint.
+
+        Notably, if this callable accepts:
+
+        * *No* parameters (i.e., was originally subscripted by the empty list as
+          ``Callable[[], ???]``), this is 0.
+        * *Any* parameters of *any* arbitrary types (i.e., was originally
+          subscripted by an ellipsis as ``Callable[..., ???]``), this is 1.
+        '''
+
+        # If this callable is subscripted by at most its return type hint, this
+        # callable accepts *NO* parameters. In this case, return 0.
+        #
+        # Note that this callable is *NOT* subscripted by the single parameter
+        # type hint "tuple[()]". That hint is merely the placeholder that
+        # CPython and "typing" produce for the empty parameter list, which is
+        # indistinguishable from the parameter list "[tuple[()]]" (i.e., a
+        # callable accepting exactly one parameter, that parameter being the
+        # empty tuple) when introspecting the low-level "__args__" tuple.
+        if len(self._args) <= 1:
+            return 0
+        # Else, this callable is subscripted by one or more parameter type
+        # hints. Return the number of those hints.
+        else:
+            return len(self.param_hints)
+
+
+    @property
     def return_hint(self) -> TypeHint:
         '''
         Return type hint subscripting this callable type hint.
@@ -285,7 +315,7 @@ class CallableTypeHint(SubscriptedTypeHint):
         elif not branch.is_params_ignorable and (
             (
                 self.is_params_ignorable or
-                len(self.param_hints) != len(branch.param_hints) or
+                self.param_hints_len != branch.param_hints_len or
                 any(
                     self_arg > branch_arg
                     for self_arg, branch_arg in zip(
