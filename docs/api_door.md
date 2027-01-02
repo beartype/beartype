@@ -223,6 +223,28 @@ Equivalently, `is_subhint` returns `True` only if *all* of the following conditi
 - **Multiple dispatch.** A pure-Python decorator can implement multiple dispatch over multiple overloaded implementations of the same callable by calling this function. An overload of the currently called callable can be dispatched to if the types of the passed parameters are all **subhints** of the type hints annotating that overload.
 - Formal verification of **API compatibility** across version bumps. Automated tooling like linters, continuous integration (CI), `git` hooks, and integrated development environments (IDEs) can raise pre-release alerts prior to accidental publication of API breakage by calling this function. A Python API preserves backward compatibility if each type hint annotating each public class or callable of the current version of that API is a **superhint** of the type hint annotating the same class or callable of the prior release of that API.
 
+#### Comparing typed dictionaries
+
+`is_subhint` compares open `TypedDict` classes by their fields. The classes can be declared independently.
+
+```pycon
+>>> from typing import TypedDict
+>>> from beartype.door import is_subhint
+>>> class Movie(TypedDict):
+...     title: str
+>>> class Release(TypedDict):
+...     title: str
+...     year: int
+>>> is_subhint(Release, Movie)
+True
+>>> is_subhint(Movie, Release)
+False
+```
+
+For mutable fields, the value types must be compatible in both directions and the keys must agree on whether they are required. For example, `Any` and `int` are compatible in both directions, while `bool` and `int` are compatible in only one. A `ReadOnly` field can accept a narrower value type, and an optional `ReadOnly` field can also accept a required key.
+
+DOOR leaves string annotations and deferred PEP 695 type-parameter bounds unevaluated. For distinct declarations, comparisons that require resolving a forward reference, comparing recursive fields, substituting generic parameters, checking `closed=True` or `extra_items` constraints, or comparing subscripted fields involving nested or unsubstituted PEP 695 generics beyond identical aliases or read-only unsubscripted targets currently return `False`. A recursive field can still be ignored when the target only requires other fields.
+
 ### Procedural Showcase
 
 By the power of beartype, you too shall catch all the bugs.
