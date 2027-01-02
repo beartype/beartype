@@ -635,6 +635,204 @@ def test_door_typehint_is_args_ignorable():
     assert TypeHint(int)._is_args_ignorable is True
 
 
+def test_door_typehint_newtype() -> None:
+    '''
+    Test :class:`beartype.door.NewTypeTypeHint` across non-subclassable
+    builtins, nested :obj:`typing.NewType` chains, non-class PEP-compliant
+    supertypes, unions, and equality/hash consistency.
+    '''
+
+    # Defer test-specific imports.
+    from beartype.door import (
+        NewTypeTypeHint,
+        TypeHint,
+        is_subhint,
+    )
+    from collections.abc import (
+        Callable,
+        Sequence,
+    )
+    from typing import (
+        Annotated,
+        Any,
+        Literal,
+        NewType,
+        Optional,
+        TypeVar,
+        Union,
+    )
+
+    # Non-subclassable builtin supertypes (must not fail with TypeError).
+    NewBool = NewType('NewBool', bool)
+    NewSubBool = NewType('NewSubBool', NewBool)
+    NewRange = NewType('NewRange', range)
+    NewNone = NewType('NewNone', None)
+
+    assert isinstance(TypeHint(NewBool), NewTypeTypeHint)
+    assert is_subhint(NewBool, NewBool) is True
+    assert is_subhint(NewBool, bool) is True
+    assert is_subhint(NewBool, int) is True
+    assert is_subhint(bool, NewBool) is False
+    assert is_subhint(NewSubBool, NewBool) is True
+    assert is_subhint(NewSubBool, bool) is True
+    assert is_subhint(NewSubBool, int) is True
+    assert is_subhint(NewBool, NewSubBool) is False
+    assert TypeHint(NewBool).is_bearable(True) is True
+    assert TypeHint(NewBool).is_bearable(1) is False
+
+    assert is_subhint(NewRange, range) is True
+    assert is_subhint(NewRange, Sequence) is True
+    assert is_subhint(range, NewRange) is False
+
+    assert is_subhint(NewNone, None) is True
+    assert is_subhint(NewNone, type(None)) is True
+    assert is_subhint(NewNone, Literal[None]) is True
+    assert is_subhint(None, NewNone) is False
+    assert is_subhint(type(None), NewNone) is False
+
+    # Nested NewType derivation chains and distinct same-name NewTypes.
+    UserId = NewType('UserId', int)
+    AdminId = NewType('AdminId', UserId)
+    SuperAdminId = NewType('SuperAdminId', AdminId)
+    OtherUserId = NewType('UserId', int)
+
+    assert is_subhint(AdminId, UserId) is True
+    assert is_subhint(SuperAdminId, AdminId) is True
+    assert is_subhint(SuperAdminId, UserId) is True
+    assert is_subhint(SuperAdminId, int) is True
+    assert is_subhint(UserId, AdminId) is False
+    assert is_subhint(int, UserId) is False
+    assert is_subhint(UserId, OtherUserId) is False
+    assert is_subhint(OtherUserId, UserId) is False
+    assert TypeHint(UserId) != TypeHint(OtherUserId)
+    assert is_subhint(AdminId, UserId | str) is True
+    assert is_subhint(UserId, UserId | str) is True
+    assert is_subhint(list[AdminId], list[UserId]) is True
+    assert is_subhint(list[UserId], list[AdminId]) is False
+    assert is_subhint(Literal[1], UserId) is False
+
+    # Union collapsing with derived NewType must preserve eq <-> hash.
+    union_sub = TypeHint(UserId | AdminId)
+    user_th = TypeHint(UserId)
+    assert union_sub == user_th
+    assert user_th == union_sub
+    assert hash(union_sub) == hash(user_th)
+
+    # Non-class PEP-compliant supertypes (subscripted generics, unions, etc.).
+    IntList = NewType('IntList', list[int])
+    assert is_subhint(IntList, list[int]) is True
+    assert is_subhint(IntList, Sequence[int]) is True
+    assert is_subhint(IntList, list) is True
+    assert is_subhint(IntList, object) is True
+    assert is_subhint(IntList, list[str]) is False
+    assert is_subhint(list[int], IntList) is False
+    assert is_subhint(list, IntList) is False
+    assert is_subhint(str, IntList) is False
+    assert TypeHint(IntList) != TypeHint(object)
+    assert TypeHint(IntList) != TypeHint(list[int])
+    assert TypeHint(IntList).is_bearable([1, 2]) is True
+    assert TypeHint(IntList).is_bearable(['x']) is False
+
+    IntOrStr = NewType('IntOrStr', int | str)
+    SubIntOrStr = NewType('SubIntOrStr', IntOrStr)
+    assert is_subhint(IntOrStr, int | str) is True
+    assert is_subhint(IntOrStr, int | str | float) is True
+    assert is_subhint(IntOrStr, int) is False
+    assert is_subhint(int, IntOrStr) is False
+    assert is_subhint(int | str, IntOrStr) is False
+    assert TypeHint(IntOrStr) != TypeHint(object)
+    assert is_subhint(SubIntOrStr, IntOrStr) is True
+    assert is_subhint(SubIntOrStr, int | str) is True
+    assert is_subhint(SubIntOrStr, IntOrStr | float) is True
+    assert is_subhint(IntOrStr, SubIntOrStr) is False
+
+    OptInt = NewType('OptInt', Optional[int])
+    assert is_subhint(OptInt, Optional[int]) is True
+    assert is_subhint(None, OptInt) is False
+    assert is_subhint(int, OptInt) is False
+
+    LitTwo = NewType('LitTwo', Literal[1, 2])
+    assert is_subhint(LitTwo, Literal[1, 2]) is True
+    assert is_subhint(LitTwo, Literal[1] | Literal[2]) is True
+    assert is_subhint(LitTwo, int) is True
+    assert is_subhint(Literal[1, 2], LitTwo) is False
+
+    FnType = NewType('FnType', Callable[[int], str])
+    assert is_subhint(FnType, Callable[[int], str]) is True
+    assert is_subhint(FnType, Callable) is True
+    assert is_subhint(Callable[[int], str], FnType) is False
+
+    # Annotated, object, and Any supertypes (no false mutual subhints).
+    AnnUserId = NewType('AnnUserId', Annotated[UserId, 'meta'])
+    assert is_subhint(AnnUserId, Annotated[UserId, 'meta']) is True
+    assert is_subhint(AnnUserId, UserId) is True
+    assert is_subhint(AnnUserId, int) is True
+    assert is_subhint(UserId, AnnUserId) is False
+    assert is_subhint(Annotated[AdminId, 'meta'], UserId) is True
+    assert is_subhint(Annotated[int, 'meta'], UserId) is False
+
+    AnnObjUnion = NewType('AnnObjUnion', Annotated[object, 'a'] | str)
+    assert is_subhint(AnnObjUnion, Annotated[object, 'a'] | str) is True
+    assert is_subhint(AnnObjUnion, UserId | OtherUserId) is False
+
+    AnyA = NewType('AnyA', Any)
+    AnyB = NewType('AnyB', Any)
+    SubAnyA = NewType('SubAnyA', AnyA)
+    AnnAnyA = NewType('AnnAnyA', Annotated[Any, 'a'])
+    AnnAnyB = NewType('AnnAnyB', Annotated[Any, 'b'])
+    UnionAnyA = NewType('UnionAnyA', Union[Any, int])
+    UnsubUnionA = NewType('UnsubUnionA', Union)
+    UnsubUnionB = NewType('UnsubUnionB', Union)
+    TAny = TypeVar('TAny', bound=Any)
+    TVAnyA = NewType('TVAnyA', TAny)
+    TVAnyB = NewType('TVAnyB', TAny)
+    AnnAnyUnion = Annotated[Any, 'm1'] | Annotated[Any, 'm2']
+    AnnAnyUnionA = NewType('AnnAnyUnionA', AnnAnyUnion)
+    AnnAnyUnionB = NewType('AnnAnyUnionB', AnnAnyUnion)
+    TAnnAny = TypeVar('TAnnAny', Annotated[Any, 'm1'], Annotated[Any, 'm2'])
+    TVAnnAnyA = NewType('TVAnnAnyA', TAnnAny)
+    TVAnnAnyB = NewType('TVAnnAnyB', TAnnAny)
+    AnnAnyOrUser = NewType('AnnAnyOrUser', Annotated[Any, 'm1'] | UserId)
+    NestedAnnAnyA = NewType('NestedAnnAnyA', Annotated[AnnAnyUnion, 'outer'])
+    NestedAnnAnyB = NewType('NestedAnnAnyB', Annotated[AnnAnyUnion, 'outer'])
+
+    assert is_subhint(AnyA, Any) is True
+    assert is_subhint(Any, AnyA) is True
+    assert TypeHint(AnyA) != TypeHint(Any)
+    assert is_subhint(AnyA, AnyB) is False
+    assert is_subhint(AnyB, AnyA) is False
+    assert TypeHint(AnyA) != TypeHint(AnyB)
+    assert is_subhint(AnyA, AnyB | UserId) is False
+    assert is_subhint(SubAnyA, AnyA) is True
+    assert is_subhint(AnyA, SubAnyA) is False
+    assert is_subhint(SubAnyA, AnyB) is False
+    assert is_subhint(AnnAnyA, AnnAnyB) is False
+    assert is_subhint(UnionAnyA, AnyB) is False
+    assert is_subhint(UnsubUnionA, UnsubUnionB) is False
+    assert TypeHint(UnsubUnionA) != TypeHint(UnsubUnionB)
+    assert is_subhint(TVAnyA, TVAnyB) is False
+    assert is_subhint(AnnAnyUnionA, AnnAnyUnionB) is False
+    assert TypeHint(AnnAnyUnionA) != TypeHint(AnnAnyUnionB)
+    assert is_subhint(TVAnnAnyA, TVAnnAnyB) is False
+    assert TypeHint(TVAnnAnyA) != TypeHint(TVAnnAnyB)
+    assert is_subhint(AnnAnyOrUser, UserId) is False
+    assert is_subhint(NestedAnnAnyA, NestedAnnAnyB) is False
+    assert TypeHint(NestedAnnAnyA) != TypeHint(NestedAnnAnyB)
+    assert TypeHint(AnnAnyUnion) != TypeHint(UnsubUnionA)
+    assert TypeHint(UnsubUnionA) != TypeHint(AnnAnyUnion)
+    assert TypeHint(AnnAnyUnion) != TypeHint(AnyA)
+    assert TypeHint(AnyA) != TypeHint(AnnAnyUnion)
+    assert TypeHint(Annotated[Any, 'm1']) != TypeHint(AnyA)
+    assert TypeHint(AnyA) != TypeHint(Annotated[Any, 'm1'])
+    assert TypeHint(AnyA | AnyB) != TypeHint(Annotated[Any, 'm1'])
+    assert TypeHint(Annotated[Any, 'm1']) != TypeHint(AnyA | AnyB)
+    # Distinct Any-wrapping NewTypes must not collapse to empty union branches.
+    assert TypeHint(AnyA | AnyB) == TypeHint(AnyB | AnyA)
+    assert hash(TypeHint(AnyA | AnyB)) == hash(TypeHint(AnyB | AnyA))
+    assert TypeHint(AnyA | SubAnyA) == TypeHint(AnyA)
+    assert hash(TypeHint(AnyA | SubAnyA)) == hash(TypeHint(AnyA))
+
+
 #FIXME: Implement us up at some point, yo.
 # def test_door_callable_param_spec():
 #     # TODO

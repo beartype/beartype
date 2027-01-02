@@ -12,19 +12,35 @@ This private submodule is *not* intended for importation by downstream callers.
 '''
 
 # ....................{ IMPORTS                            }....................
-from beartype.door._cls.doorunsubbed import (
-    UnsubscriptedTypeHint)
+from beartype.door._cls.doorabc import TypeHint
+from beartype.door._cls.doorunsubbed import UnsubscriptedTypeHint
+from beartype.door._cls.pep.doorpep484604union import UnionTypeHint
+from beartype.door._cls.pep.doorpep593 import AnnotatedTypeHint
+from beartype.door._cls.pep.pep484.doorpep484any import AnyTypeHint
 from beartype._data.typing.datatypingport import Hint
-from beartype._util.cls.utilclsmake import make_type
-from beartype._util.hint.pep.proposal.pep484.pep484newtype import (
-    get_hint_pep484_newtype_alias)
+from typing import TYPE_CHECKING
 
 # ....................{ SUBCLASSES                         }....................
 class NewTypeTypeHint(UnsubscriptedTypeHint):
     '''
     **New-type type hint wrapper** (i.e., high-level object encapsulating a
     low-level :pep:`484`-compliant :attr:`typing.NewType` type hint).
+
+    Attributes
+    ----------
+    _supertype_wrapper : TypeHint
+        :class:`TypeHint` instance wrapping the immediate supertype encapsulated
+        by this :attr:`typing.NewType` type hint (i.e., ``hint.__supertype__``).
     '''
+
+    # ..................{ CLASS VARIABLES                    }..................
+    __slots__ = (
+        '_supertype_wrapper',
+    )
+
+    # Squelch false negatives from static type checkers.
+    if TYPE_CHECKING:
+        _supertype_wrapper: TypeHint
 
     # ..................{ INITIALIZERS                       }..................
     def __init__(self, hint: Hint) -> None:
@@ -32,36 +48,100 @@ class NewTypeTypeHint(UnsubscriptedTypeHint):
         # Initialize the superclass with all passed parameters.
         super().__init__(hint)
 
-        # Child hint aliased by this parent new type hint.
-        hint_alias = get_hint_pep484_newtype_alias(hint)
+        # Wrapper encapsulating the immediate supertype of this new type hint,
+        # which may be another nested "NewType", a non-subclassable builtin
+        # class (e.g., "bool", "range"), or a non-class PEP-compliant type hint
+        # (e.g., "list[int]", "int | str").
+        self._supertype_wrapper = TypeHint(hint.__supertype__)  # pyright: ignore
 
-        # If this child hint is a type...
-        if isinstance(hint_alias, type):
-            #FIXME: Define a new get_hint_pep484_newtype_name() getter ala:
-            #    def get_hint_pep484_newtype_name(
-            #        hint: Any, exception_prefix: str = '') -> type:
-            #        #FIXME: Doesn't this suffice? Does "NewType" guarantee the
-            #        #"__name__" instance variable to exist? It better. *sigh*
-            #        return hint.__name__
-            #Then, call that below in lieu of the "name = getattr(...)" call.
-            # Unqualified basename of the new subclass of this class to be
-            # created below.
-            hint_name = getattr(hint, '__name__', str(hint))
+    # ..................{ PRIVATE ~ properties               }..................
+    @property
+    def _is_args_ignorable(self) -> bool:
 
-            # Dynamically synthesize a new subclass of this class with the name
-            # of this new type, effectively fabricating a fake origin type
-            # treating this new type as a subclass of this class. For example,
-            # if this new type is "NewType("MyType", str)", then this logic
-            # fabricates a fake origin type resembling:
-            #     class MyString(str): pass
-            #
-            # Note that this would typically be non-ideal due to explosive space
-            # and time consumption. Thankfully, however, "TypeHint" wrappers are
-            # cached; the "_TypeHintMetaclass" metaclass guarantees this
-            # __init__() method to be called exactly once for each "NewType"
-            # type hint.
-            self._origin_type = make_type(
-                type_basename=hint_name,
-                type_bases=(hint_alias,),  # type: ignore[arg-type]
+        # Unconditionally return false. Although unsubscripted, a "NewType"
+        # defines a distinct nominal subtype rather than an unsubscripted origin
+        # class; returning false prevents other "TypeHint" subclasses (e.g.,
+        # "UnsubscriptedTypeHint", "SubscriptedTypeHint") from treating
+        # arbitrary types as subhints of this "NewType" via its default
+        # "object" origin type.
+        return False
+
+    # ..................{ PRIVATE ~ testers                  }..................
+    def _is_equal(self, other: TypeHint) -> bool:
+
+        # If that other hint is a union, this new type is equal to that union
+        # only if that union collapses to a single subhint-unique branch equal
+        # to this new type (e.g., "UserId | AdminId == UserId"), preserving
+        # equality-hash consistency with "UnionTypeHint._make_hash()".
+        if isinstance(other, UnionTypeHint):
+            return other._branches_unique_frozenset_or_hint_child == self
+
+        # Else, this new type is equal only to itself (avoiding false equality
+        # with "Annotated[Any, ...]" when this new type wraps "Any").
+        return self._hint is other._hint
+
+
+    def _is_subhint(self, other: TypeHint) -> bool:
+
+        # If this new type is a subhint of any branch of that other hint (e.g.,
+        # identical "NewType", transitive "NewType" supertype, "Any", or a
+        # single branch matched by our supertype), return true.
+        if super()._is_subhint(other):
+            return True
+
+        # If that other hint is a union (e.g., "int | str") and our immediate
+        # supertype is not an "Any"-equivalent catch-all, defer to our
+        # supertype against the union as a whole. This handles cases where the
+        # supertype is a subhint of the union without being a subhint of any
+        # single branch (e.g., "NewType('IntOrStr', int | str) <= int | str",
+        # "NewType('LitTwo', Literal[1, 2]) <= Literal[1] | Literal[2]").
+        if (
+            isinstance(other, UnionTypeHint) and
+            not _is_typehint_any(self._supertype_wrapper)
+        ):
+            return self._supertype_wrapper.is_subhint(other)
+
+        # Else, this new type is not a subhint of that other hint.
+        return False
+
+
+    def _is_subhint_branch(self, branch: TypeHint) -> bool:
+
+        # If this new type is identical to that branch, return true.
+        if self._hint is branch._hint:
+            return True
+
+        # If that branch is another new type, this new type is a subhint of that
+        # branch only if its supertype is a subhint of that branch without
+        # relying on an "Any"-equivalent catch-all (which would otherwise make
+        # distinct "NewType(..., Any)" hints mutual subhints).
+        if isinstance(branch, NewTypeTypeHint):
+            return (
+                not _is_typehint_any(self._supertype_wrapper) and
+                self._supertype_wrapper.is_subhint(branch)
             )
-        # Else, this child hint is a non-type (e.g., "typing.Any").
+
+        # Else, delegate to our immediate supertype wrapper (e.g.,
+        # "NewType('NewBool', bool) <= int",
+        # "NewType('IntList', list[int]) <= Sequence[int]").
+        return self._supertype_wrapper.is_subhint(branch)
+
+# ....................{ PRIVATE ~ testers                  }....................
+def _is_typehint_any(wrapper: TypeHint) -> bool:
+    '''
+    :data:`True` only if the passed :class:`TypeHint` wrapper behaves as an
+    :obj:`typing.Any` catch-all (i.e., :class:`.AnyTypeHint`, an
+    :class:`.AnnotatedTypeHint` wrapping one, or a :class:`.UnionTypeHint`
+    that is unsubscripted or contains one).
+    '''
+
+    if isinstance(wrapper, AnyTypeHint):
+        return True
+    if isinstance(wrapper, AnnotatedTypeHint):
+        return _is_typehint_any(wrapper._metahint_wrapper)
+    if isinstance(wrapper, UnionTypeHint):
+        return (
+            not wrapper._branches or
+            any(_is_typehint_any(branch) for branch in wrapper._branches)
+        )
+    return False

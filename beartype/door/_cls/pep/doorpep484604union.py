@@ -451,13 +451,18 @@ class UnionTypeHint(TypeHint):
     def _is_equal(self, other: TypeHint) -> bool:
 
         # Avoid circular import dependencies.
+        from beartype.door._cls.pep.doorpep593 import AnnotatedTypeHint
         from beartype.door._cls.pep.pep484.doorpep484any import AnyTypeHint
+        from beartype.door._cls.pep.pep484.doorpep484newtype import (
+            NewTypeTypeHint)
 
-        # If that other hint is the PEP 484-compliant "typing.Any" catch-all,
-        # intentionally avoid performing the boolean syllogism below. Instead,
-        # reduce to returning the equality of these two hints with the order
-        # reversed. See our superclass method commentary for further details.
-        if isinstance(other, AnyTypeHint):
+        # If that other hint defines its own equality semantics (i.e.,
+        # "typing.Any", "typing.Annotated", or "typing.NewType"), intentionally
+        # avoid performing the boolean syllogism below. Instead, reduce to
+        # returning the equality of these two hints with the order reversed to
+        # preserve equality symmetry and equality-hash consistency. See our
+        # superclass method commentary for further details.
+        if isinstance(other, (AnyTypeHint, AnnotatedTypeHint, NewTypeTypeHint)):
             return other == self
         # Else, that other hint is *NOT* "typing.Any".
         #
