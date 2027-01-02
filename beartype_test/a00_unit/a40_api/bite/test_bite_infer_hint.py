@@ -39,8 +39,10 @@ def test_bite_infer_hint(
     # ....................{ IMPORTS                        }....................
     # Defer test-specific imports.
     from beartype.bite import infer_hint
+    from beartype.door import is_bearable
     from beartype.roar import BeartypeConfException
     from beartype._conf.confcommon import get_beartype_conf_strategy_on
+    from enum import Enum
     from pytest import raises
 
     # ....................{ LOCALS                         }....................
@@ -60,6 +62,11 @@ def test_bite_infer_hint(
                 # exercises that this function behaves as expected when passed
                 # *NO* configuration.
                 assert infer_hint(obj) == hint
+
+                # Assert each enumeration member satisfies the hint inferred
+                # from that member.
+                if isinstance(obj, Enum):
+                    assert is_bearable(obj, infer_hint(obj))
         # Else, this is a non-default configuration. In this case...
         else:
             # For each test object and expected type hint to be inferred from

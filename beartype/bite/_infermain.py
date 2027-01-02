@@ -27,6 +27,7 @@ from beartype._util.error.utilerrwarn import issue_warning
 from beartype._util.hint.pep.utilpeptest import is_hint_pep
 from beartype._util.text.utiltextrepr import represent_object
 from collections.abc import Callable
+from enum import Enum
 from typing import Optional
 
 # ....................{ CLASSES                            }....................
@@ -256,6 +257,14 @@ def infer_hint(
     if obj_type in BUILTIN_TYPES_SCALAR:
         return obj_type
     # Else, this object is *NOT* a builtin scalar.
+    #
+    # If this object is an enumeration member, return its type as is. The
+    # metaclass of that type defines container dunder methods that members do
+    # *NOT* support, while flag members are containers recursively containing
+    # themselves.
+    elif isinstance(obj, Enum):
+        return obj_type
+    # Else, this object is *NOT* an enumeration member.
 
     # ....................{ INFER                          }....................
     # For each lower-level hint inferer...
