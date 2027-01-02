@@ -199,6 +199,13 @@ class SubscriptedTypeHint(TypeHint):
     # ..................{ PRIVATE ~ testers                  }..................
     def _is_equal(self, other: TypeHint) -> bool:
 
+        # Avoid circular import dependencies.
+        from beartype.door._cls.pep.doorpep484604union import UnionTypeHint
+
+        # A union can reduce to this hint despite having a different sign.
+        if isinstance(other, UnionTypeHint):
+            return other == self
+
         # ..................{ NOOP                           }..................
         # If *ALL* of the child hints subscripting both of these hints are
         # ignorable, return true only if both of these hints originate from the
