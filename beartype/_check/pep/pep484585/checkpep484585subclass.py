@@ -20,13 +20,17 @@ from beartype._check.cls.hint.sane.hintsane import (
 from beartype._check.cls.hint.tree.hinttreeabc import HintTreeABC
 from beartype._data.hint.sign.datahintsigns import HintSignUnion
 from beartype._data.typing.datatyping import TypeOrTupleTypes
+from beartype._data.typing.datatypingport import Hint
 from beartype._util.cls.pep.clspep3119 import (
     die_unless_object_issubclassable,
     is_object_issubclassable,
 )
 from beartype._util.hint.pep.proposal.pep484585.pep484585args import (
     get_hint_pep484585_arg)
-from beartype._util.hint.pep.utilpepget import get_hint_pep_childs
+from beartype._util.hint.pep.utilpepget import (
+    get_hint_pep_childs,
+    get_hint_pep_origin_type_isinstanceable_or_none,
+)
 from beartype._util.hint.pep.utilpepsign import get_hint_pep_sign_or_none
 
 # ....................{ FACTORIES                          }....................
@@ -116,8 +120,15 @@ def get_hint_pep484585_subclass_hint_child_sanified(
     # passable as the second parameter to the issubclass() builtin under all
     # supported Python versions.
     if hint_child_sign is HintSignUnion:
-        hint_child = get_hint_pep_childs(hint_child)
-    # Else, this child hint is *NOT* a union.
+        hint_child = tuple(
+            _resolve_subclass_hint_child(hint_child_item)
+            for hint_child_item in get_hint_pep_childs(hint_child)
+        )
+    # Else, this child hint is *NOT* a union. Resolve PEP 484/585 generic or
+    # unsubscripted alias child hints (e.g., "typing.List", "list[int]") to
+    # their underlying isinstanceable origin type (e.g., "list").
+    else:
+        hint_child = _resolve_subclass_hint_child(hint_child)
 
     # If this child hint is *NOT* an issubclassable object, raise an exception.
     # Note that:
@@ -150,3 +161,18 @@ def get_hint_pep484585_subclass_hint_child_sanified(
     # ....................{ RETURN                         }....................
     # Return this child hint.
     return hint_child  # pyright: ignore
+
+# ....................{ PRIVATE ~ resolvers                }....................
+def _resolve_subclass_hint_child(hint_child: Hint) -> Hint:
+    '''
+    Resolve the passed child hint subscripting a :pep:`484`- or :pep:`585`-
+    compliant subclass type hint to its underlying isinstanceable origin type
+    when that child hint is not itself issubclassable (e.g., reducing
+    ``typing.List`` or ``list[int]`` to ``list``), or return it unchanged.
+    '''
+    if is_object_issubclassable(hint_child, True):  # type: ignore[arg-type]
+        return hint_child
+
+    hint_child_origin = get_hint_pep_origin_type_isinstanceable_or_none(
+        hint_child)
+    return hint_child if hint_child_origin is None else hint_child_origin
