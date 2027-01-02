@@ -99,6 +99,7 @@ def bite_cases_infer_hint() -> (
         MutableMapping,
         MutableSequence,
         Sequence,
+        Set,
         Sized,
         ValuesView,
     )
@@ -209,6 +210,19 @@ def bite_cases_infer_hint() -> (
             # The narrowest "collections.abc" protocol matching this object
             # annotated to require an instance of this object's type.
             Annotated[Sequence[bytes], IsInstance[ClassMappingSequence]],
+        ),
+
+        # "collections.abc.Set" protocol.
+        (
+            {'Seemed like': 'the human heart'}.items(),
+            Annotated[
+                Set[tuple[str, ...]],
+                IsInstance[type({}.items())],
+            ],
+        ),
+        (
+            {}.items(),
+            Annotated[Set, IsInstance[type({}.items())]],
         ),
 
         # "collections.abc.Sized" protocol.
