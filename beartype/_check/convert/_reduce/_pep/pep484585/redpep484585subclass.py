@@ -16,9 +16,8 @@ This private submodule is *not* intended for importation by downstream callers.
 from beartype._check.cls.hint.sane.hintsane import (
     HintSane,
     HintOrSane,
-    make_hint_sane,
-    make_parents_hint_sane,
 )
+from beartype._data.hint.sign.datahintsigns import HintSignType
 from beartype._data.typing.datatypingport import Hint
 from typing import (
     Optional,
@@ -106,24 +105,47 @@ def reduce_hint_pep484585_subclass(
     # hint. In this case, preserve this hint as is.
 
     # ....................{ SANIFY                         }....................
-    # Sanified hint metadata encapsulating this possibly reduced hint.
-    hint_sane = make_hint_sane(  # type: ignore[assignment]
-        hint_parent_sane=hint_parent_sane,
-        hint=hint,
-        # Notify subsequent hint reductions reducing child hints transitively
-        # subscripting this parent subclass hint that those child hints
-        # transitively subscripting a parent subclass hint. Why? Because such
-        # child hints *MUST* be reduced in a subclass-specific manner (e.g.,
-        # reducing the PEP 593-compliant child hint "Annotated[cls, ...]"
-        # subscripting the PEP 585-compliant parent subclass hint
-        # "type[Annotated[cls, ...]]" to merely "type[cls]", thus eliminating
-        # PEP 593 compliance entirely).
-        hint_parents=make_parents_hint_sane(
-            hint_parent_sane=hint_parent_sane,
-            is_pep484585_subclass=True,
-        ),
+    # Sanified hint metadata encapsulating this possibly reduced hint, defined
+    # as either...
+    #
+    # Note that we intentionally notify *ALL* subsequent hint reductions
+    # reducing child hints transitively subscripting this parent subclass hint
+    # that those child hints transitively subscript a parent subclass hint. How?
+    # By appending the "HintSignType" sign uniquely identifying subclass hints
+    # to the "hint_parents_signs" set inherited from our own transitive parent
+    # hints. Why? Because child hints *MUST* be reduced in a subclass-specific
+    # manner. As example, the PEP 593-compliant child hint "Annotated[cls, ...]"
+    # subscripting the PEP 585-compliant parent subclass hint
+    # "type[Annotated[cls, ...]]" should reduce the latter to merely
+    # "type[cls]", thus eliminating PEP 593 compliance entirely with respect to
+    # subclass hints.
+    hint_sane = (
+        # If this hint has *NO* parent, this is a root hint. In this case, the
+        # lower-level "HintSane" type directly instantiated by these parameters;
+        HintSane(hint=hint, hint_parents_signs=_FROZENSET_HINTSIGNTYPE)
+        if hint_parent_sane is None else
+        # Else, this hint has a parent and is thus a child hint. In this case,
+        # the lower-level "HintSane" type defined as the composite of (in
+        # order):
+        # * *ALL* previously sanified metadata associated with this parent hint
+        #   (e.g., type variable lookup table).
+        # * *ALL* remaining passed keyword parameters, thus silently overriding
+        #   parent-specific metadata where the two collide.
+        hint_parent_sane.permute_sane(
+            hint=hint,
+            hint_parents_signs=(
+                hint_parent_sane.hint_parents_signs | _FROZENSET_HINTSIGNTYPE),
+        )
     )
 
     # ....................{ RETURN                         }....................
     # Return this metadata.
     return hint_sane
+
+# ....................{ PRIVATE ~ globals                  }....................
+_FROZENSET_HINTSIGNTYPE = frozenset((HintSignType,))
+'''
+Frozen dictionary containing *only* the sign uniquely identifying :pep:`484`-
+and :pep:`585`-compliant **subclass type hints** (i.e., of the form
+``typing.Type[...]`` or ``type[...]``).
+'''

@@ -204,10 +204,8 @@ HINT_SIGN_TO_REDUCE_HINT_CACHED: _HintSignToReduceHintCached = {
     # deprecation warning for each.
     #
     # Note that:
-    # * To ensure that only one such warning is emitted for each unique
-    #   combination of hint and exception prefix (which typically contains the
-    #   name of the currently decorated callable), these reducers are
-    #   intentionally cached rather than uncached.
+    # * To ensure that only one such warning is emitted for each unique hint,
+    #   these reducers are intentionally cached rather than uncached.
     # * To avoid conflict with more specific reducers mapped elsewhere, the
     #   following signs that would otherwise be mapped here are intentionally
     #   mapped elsewhere:
@@ -419,32 +417,28 @@ HINT_SIGN_TO_REDUCE_HINT_CACHED: _HintSignToReduceHintCached = {
 }
 '''
 Dictionary mapping from each sign uniquely identifying PEP-compliant type hints
-to that sign's **cached reducer** (i.e., low-level function efficiently memoized
-by the :func:`.callable_cached` decorator reducing those higher- to lower-level
-hints).
+to that sign's **memoized reducer** (i.e., low-level function efficiently
+memoized by the :func:`.callable_cached` decorator reducing some category of
+higher-level hints to semantically equivalent lower-level hints).
 
 Each value of this dictionary is expected to have a signature resembling:
 
 .. code-block:: python
 
-   def reduce_hint_pep{pep_number}(
-       hint: object,
-       conf: BeartypeConf,
-       pith_name: Optional[str],
-       exception_prefix: str,
-       *args, **kwargs
-   ) -> object:
+   from beartype._check.cls.hint.sane.hintsane import HintOrSane
+   from beartype._data.typing.datatypingport import Hint
+   from beartype._util.cache.func.utilcachefunc import callable_cached
+
+   @callable_cached
+   def reduce_hint_pep{pep_number}(hint: Hint) -> HintOrSane: ...
 
 Note that:
 
-* Reducers should explicitly accept *only* those parameters they explicitly
-  require. Ergo, a reducer requiring *only* the ``hint`` parameter should omit
-  all of the other parameters referenced above.
 * Reducers do *not* need to validate the passed type hint as being of the
   expected sign. By design, a reducer is only ever passed a type hint of the
   expected sign.
 * Reducers should *not* be memoized (e.g., by the
-  ``callable_cached`` decorator). Since the higher-level :func:`.reduce_hint`
+  ``@callable_cached`` decorator). Since the higher-level :func:`.reduce_hint`
   function that is the sole entry point to calling all lower-level reducers is
   itself memoized, reducers themselves neither require nor benefit from
   memoization. Moreover, even if they did either require or benefit from
@@ -452,6 +446,34 @@ Note that:
   :func:`.reduce_hint` necessarily passes keyword arguments to all reducers. But
   memoized functions *cannot* receive keyword arguments (without destroying
   efficiency and thus the entire point of memoization).
+'''
+
+
+#FIXME: Fill us in, yo! *sigh*
+HINT_SIGN_TO_REDUCE_HINT_CACHED_PARENTS_SIGN: _HintSignToReduceHintCached = {
+}
+'''
+Dictionary mapping from each sign uniquely identifying various type hints to
+that sign's **memoized child-varying reducer** low-level function efficiently
+memoized by the :func:`.callable_cached` decorator reducing some category of
+higher-level child hints transitively subscripting one or more child-varying
+parent hints to semantically equivalent lower-level child hints).
+
+Each value of this dictionary is expected to have a signature resembling:
+
+.. code-block:: python
+
+   from beartype._check.cls.hint.sane.hintsane import HintOrSane
+   from beartype._data.typing.datatypingport import Hint
+   from beartype._util.cache.func.utilcachefunc import callable_cached
+
+   @callable_cached
+   def reduce_hint_parents_signs_pep{pep_number}(hint: Hint) -> HintOrSane: ...
+
+See Also
+--------
+:data:`._HINT_SIGN_TO_REDUCE_HINT_CACHED`
+    Further details.
 '''
 
 # ....................{ MAPPINGS ~ uncached                }....................
@@ -614,9 +636,34 @@ HINT_SIGN_TO_REDUCE_HINT_UNCACHED: _HintSignToReduceHintUncached = {
 }
 '''
 Dictionary mapping from each sign uniquely identifying various type hints to
-that sign's **uncached reducer** (i.e., low-level function whose reduction
+that sign's **unmemoized reducer** (i.e., low-level function whose reduction
 decision contextually depends on the currently decorated callable and thus
 *cannot* be efficiently memoized by the :func:`.callable_cached` decorator).
+
+Each value of this dictionary is expected to have a signature resembling:
+
+.. code-block:: python
+
+   from beartype._check.cls.hint.sane.hintsane import HintOrSane
+   from beartype._data.typing.datatypingport import Hint
+
+   def reduce_hint_pep{pep_number}(
+       hint: Hint,
+       arg_kind: Optional[ArgKind],
+       call_curr: BeartypeCallDataABC,
+       conf: BeartypeConf,
+       hint_parent_sane: Optional[HintSane],
+       hint_sign: HintSign,
+       pith_name: str,
+       reductions_count: int,
+       exception_prefix: str,
+       **kwargs
+   ) -> HintOrSane:
+      ...
+
+Note that unmemoized reducers should explicitly accept *only* those parameters
+they explicitly require. Ergo, a reducer requiring *only* the ``hint`` parameter
+should omit all of the other parameters referenced above.
 
 See Also
 --------
@@ -627,13 +674,21 @@ See Also
 # ....................{ METHODS                            }....................
 HINT_SIGN_TO_REDUCE_HINT_CACHED_get = HINT_SIGN_TO_REDUCE_HINT_CACHED.get
 '''
-:meth:`_HINT_SIGN_TO_REDUCE_HINT_CACHED.get` method globalized for negligible
+:meth:`._HINT_SIGN_TO_REDUCE_HINT_CACHED.get` method globalized for negligible
 lookup gains when subsequently calling this method.
+'''
+
+
+HINT_SIGN_TO_REDUCE_HINT_CACHED_PARENTS_SIGN_get = (
+    HINT_SIGN_TO_REDUCE_HINT_CACHED_PARENTS_SIGN.get)
+'''
+:meth:`.HINT_SIGN_TO_REDUCE_HINT_CACHED_PARENTS_SIGN.get` method globalized for
+negligible lookup gains when subsequently calling this method.
 '''
 
 
 HINT_SIGN_TO_REDUCE_HINT_UNCACHED_get = HINT_SIGN_TO_REDUCE_HINT_UNCACHED.get
 '''
-:meth:`_HINT_SIGN_TO_REDUCE_HINT_UNCACHED.get` method globalized for negligible
+:meth:`._HINT_SIGN_TO_REDUCE_HINT_UNCACHED.get` method globalized for negligible
 lookup gains when subsequently calling this method.
 '''

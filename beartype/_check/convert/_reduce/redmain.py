@@ -20,6 +20,7 @@ from beartype.roar import BeartypeDecorHintRecursionException
 from beartype._cave._cavemap import NoneTypeOr
 from beartype._check.convert._reduce._redmap import (
     HINT_SIGN_TO_REDUCE_HINT_CACHED_get,
+    HINT_SIGN_TO_REDUCE_HINT_CACHED_PARENTS_SIGN_get,
     HINT_SIGN_TO_REDUCE_HINT_UNCACHED_get,
 )
 from beartype._check.convert._reduce._redrecurse import (
@@ -601,7 +602,7 @@ def reduce_hint_child(**kwargs) -> HintSane:
     # Return this child hint possibly reduced to a lower-level hint.
     return reduce_hint(**kwargs)
 
-# ....................{ PRIVATE ~ reducers                 }....................
+# ....................{ PRIVATE ~ reducers : cached        }....................
 def _reduce_hint_cached(
     hint: Hint, hint_sign: Optional[HintSign], **kwargs) -> HintOrSane:
     '''
@@ -650,7 +651,7 @@ def _reduce_hint_cached(
         # Reduce this hint by calling this reducer.
         #
         # Note that parameters are intentionally passed positionally to this
-        # possibly memoized callable prohibiting keyword parameters.
+        # (hopefully) memoized callable prohibiting keyword parameters.
         hint_or_sane = hint_reducer_cached(hint)
     # Else, *NO* memoized reducer reduces this hint. In this case, preserve this
     # hint as is.
@@ -659,11 +660,103 @@ def _reduce_hint_cached(
     return hint_or_sane
 
 
+#FIXME: Actually map (and thus call) this below, please! *sigh*
+def _reduce_hint_cached_parents_signs(
+    hint: Hint, hint_parent_sane: Optional[HintSane], **kwargs) -> HintOrSane:
+    '''
+    Lower-level type hint reduced (i.e., converted) from the passed higher-level
+    type hint if this hint is reducible by a **memoized child-varying reducer**
+    (i.e., lower-level reducer accepting *only* a passed hint and thus readily
+    amenable to memoization such that that reducer reduces hints that
+    transitively subscript child-varying parent type hints so as to comply with
+    the type-checking code :mod:`beartype` dynamically generates for those
+    parent type hints) *or* this hint as is otherwise (i.e., if this hint is
+    *not* as a hint override).
+
+    This reducer supports **child-varying transitive parent type hints** of the
+    current type hint (i.e., transitive parent type hints whose existence
+    requires :mod:`beartype` to vary the type-checking code it dynamically
+    generates for child type hints transitively subscripting those parent type
+    hints) as indicated by the :attr:`.HintSane.hint_parents_signs` frozen set
+    of the passed sanified parent type hint metadata.
+
+    Parameters
+    ----------
+    hint : Hint
+        Type hint to be possibly reduced.
+    hint_parent_sane : Optional[HintSane]
+        Either:
+
+        * If the passed hint is a **root** (i.e., top-most parent hint of a tree
+          of child hints), :data:`None`.
+        * Else, the passed hint is a **child** of some parent hint. In this
+          case, the **sanified parent type hint metadata** (i.e., immutable and
+          thus hashable object encapsulating *all* metadata previously returned
+          by :mod:`beartype._check.convert.convmain` sanifiers after
+          sanitizing the possibly PEP-noncompliant parent hint of this child
+          hint into a fully PEP-compliant parent hint).
+
+    All remaining keyword parameters are silently ignored.
+
+    Returns
+    -------
+    HintOrSane
+        Either:
+
+        * If this hint is reducible to another hint by a memoized child-varying
+          reducer, metadata encapsulating this reduction.
+        * Else, this hint unmodified as is.
+    '''
+
+    # ....................{ NOOP                           }....................
+    # If either...
+    if (
+        # This hint has no parent and is thus a root hint *OR*...
+        hint_parent_sane is None or
+        # This hint has a parent and is thus a child hint.
+        #
+        # This hint transitively subscripts *NO* child-varying parent hints...
+        not hint_parent_sane.hint_parents_signs
+    ):
+        # Then child-varying reduction does *NOT* apply to this hint. In this
+        # case, silently reduce to a noop by preserving this hint as is.
+        return hint
+    # Else, this hint is a child hint transitively subscripts one or more
+    # child-varying parent hints. In this case, child-varying reduction almost
+    # certainly (but *NOT* necessarily) applies to this hint.
+
+    # ....................{ REDUCE                         }....................
+    # Reduced hint to be returned, defaulting to the passed unreduced hint.
+    hint_or_sane: HintOrSane = hint
+
+    # For each sign uniquely identifying a child-varying transitive parent hints
+    # of this child hint...
+    for hint_parents_sign in hint_parent_sane.hint_parents_signs:
+        # Memoized child-varying reducer reducing this hint if any *OR* "None"
+        # otherwise.
+        hint_reducer_cached_parents_sign = (
+            HINT_SIGN_TO_REDUCE_HINT_CACHED_PARENTS_SIGN_get(hint_parents_sign))
+
+        # If a memoized child-varying reducer reduces this hint...
+        if hint_reducer_cached_parents_sign is not None:
+            # Reduce this hint by calling this reducer.
+            #
+            # Note that parameters are intentionally passed positionally to this
+            # (hopefully) memoized callable prohibiting keyword parameters.
+            hint_or_sane = hint_reducer_cached_parents_sign(hint)
+    # Else, *NO* memoized reducer reduces this hint. In this case, preserve this
+    # hint as is.
+
+    # ....................{ RETURN                         }....................
+    # Return this possibly reduced hint.
+    return hint_or_sane
+
+# ....................{ PRIVATE ~ reducers : uncached      }....................
 def _reduce_hint_uncached(
     hint: Hint, hint_sign: Optional[HintSign], **kwargs) -> HintOrSane:
     '''
     Lower-level type hint reduced (i.e., converted) from the passed higher-level
-    type hint if this hint is reducible by a **unmemoized reducer** (i.e.,
+    type hint if this hint is reducible by an **unmemoized reducer** (i.e.,
     lower-level reducer accepting *only* a passed hint and thus readily amenable
     to memoization) *or* this hint as is otherwise (i.e., if this hint is *not*
     reducible by a unmemoized reducer).
@@ -718,7 +811,7 @@ def _reduce_hint_uncached(
     # Return this possibly reduced hint.
     return hint_or_sane
 
-
+# ....................{ PRIVATE ~ reducers : external      }....................
 def _reduce_hint_overrides(
     hint: Hint,
     conf: BeartypeConf,

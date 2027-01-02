@@ -26,6 +26,7 @@ This private submodule is *not* intended for importation by downstream callers.
 # ....................{ IMPORTS                            }....................
 from beartype._check.cls.hint.sane.hintsane import HintSane
 from beartype._data.check.error.dataerrmagic import EXCEPTION_PLACEHOLDER
+from beartype._data.hint.sign.datahintsigns import HintSignType
 from beartype._data.typing.datatypingport import Hint
 from beartype._util.hint.pep.proposal.pep593 import (
     get_hint_pep593_metahint,
@@ -87,10 +88,11 @@ def reduce_hint_pep593_annotated(
             (
                 # This hint has no parent and is thus a root hint *OR*...
                 hint_parent_sane is None or
-                # This hint has a parent and is thus a child hint *AND* this
-                # child hint does *NOT* transitively subscript a PEP 484- or
-                # 585-compliant parent subclass hint...
-                not hint_parent_sane.hint_parents.is_pep484585_subclass
+                # Else, this hint has a parent and is thus a child hint.
+                #
+                # This child hint does *NOT* transitively subscript a PEP 484-
+                # or 585-compliant parent subclass hint (e.g., "type[...]")...
+                HintSignType not in hint_parent_sane.hint_parents_signs
             )
         ) else
         # Else, either:

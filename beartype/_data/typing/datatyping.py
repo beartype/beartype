@@ -534,14 +534,14 @@ singleton, or the sentinel placeholder.
 '''
 
 # ....................{ SIGN ~ container                   }....................
-FrozenSetHintSign = frozenset[HintSign]
+FrozenSetHintSigns = frozenset[HintSign]
 '''
 PEP-compliant type matching matching a frozen set of **signs** (i.e.,
 :class:`.HintSign` objects uniquely identifying type hints).
 '''
 
 
-IterableHintSign = Iterable[HintSign]
+IterableHintSigns = Iterable[HintSign]
 '''
 PEP-compliant type matching matching a iterable of **signs** (i.e.,
 :class:`.HintSign` objects uniquely identifying type hints).

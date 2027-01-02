@@ -18,6 +18,7 @@ from beartype._check.cls.hint.sane.hintsane import (
     HintOrSane,
     HintSane,
 )
+from beartype._data.hint.sign.datahintsigns import HintSignType
 from beartype._data.typing.datatypingport import (
     Hint,
     ListHints,
@@ -289,10 +290,11 @@ def reduce_hint_pep484604_union(
             if (
                 # This union has no parent and is thus a root hint *OR*...
                 hint_parent_sane is None or
-                # This union has a parent and is thus a child hint *AND* this
-                # child hint does *NOT* transitively subscript a PEP 484- or
-                # 585-compliant parent subclass hint...
-                not hint_parent_sane.hint_parents.is_pep484585_subclass
+                # Else, this union has a parent and is thus a child hint.
+                #
+                # This child hint does *NOT* transitively subscript a PEP 484-
+                # or 585-compliant parent subclass hint (e.g., "type[...]")...
+                HintSignType not in hint_parent_sane.hint_parents_signs
             ):
             # Then reduce this metadata to this possibly insane child hint.
             # Doing so effectively forces the current breadth-first search (BFS)

@@ -13,7 +13,7 @@ This private submodule is *not* intended for importation by downstream callers.
 '''
 
 # ....................{ IMPORTS                            }....................
-from beartype._data.typing.datatyping import FrozenSetHintSign
+from beartype._data.typing.datatyping import FrozenSetHintSigns
 from beartype._data.hint.sign.datahintsigns import (
     HintSignAbstractSet,
     HintSignAnnotated,
@@ -97,7 +97,7 @@ from beartype._data.hint.sign.datahintsigns import (
 )
 
 # ....................{ SETS ~ args : container            }....................
-HINT_SIGNS_MAPPING: FrozenSetHintSign = frozenset((
+HINT_SIGNS_MAPPING: FrozenSetHintSigns = frozenset((
     # ..................{ PEP (484|585)                      }..................
     HintSignChainMap,
     HintSignCounter,
@@ -117,7 +117,7 @@ pair).
 '''
 
 
-HINT_SIGNS_QUASIITERABLE: FrozenSetHintSign = frozenset((
+HINT_SIGNS_QUASIITERABLE: FrozenSetHintSigns = frozenset((
     # ..................{ PEP (484|585)                      }..................
     HintSignContainer,
     HintSignIterable,
@@ -147,7 +147,7 @@ reiteration such that each call of the:
 '''
 
 
-HINT_SIGNS_REITERABLE: FrozenSetHintSign = frozenset((
+HINT_SIGNS_REITERABLE: FrozenSetHintSigns = frozenset((
     # ..................{ PEP (484|585)                      }..................
     HintSignAbstractSet,
     HintSignCollection,
@@ -190,7 +190,7 @@ thus preserved (rather than modified) by reiteration such that each call of the:
 '''
 
 # ....................{ SETS ~ args : container : sequence }....................
-_HINT_SIGNS_SEQUENCE_ARGS_1: FrozenSetHintSign = frozenset((
+_HINT_SIGNS_SEQUENCE_ARGS_1: FrozenSetHintSigns = frozenset((
     # ..................{ PEP (484|585)                      }..................
     HintSignList,
     HintSignMutableSequence,
@@ -255,7 +255,7 @@ This set intentionally excludes the:
 '''
 
 
-_HINT_SIGNS_SEQUENCE_ARGS_N: FrozenSetHintSign = frozenset((
+_HINT_SIGNS_SEQUENCE_ARGS_N: FrozenSetHintSigns = frozenset((
     # ..................{ PEP (484|585)                      }..................
     HintSignPep484585TupleFixed,
 
@@ -272,7 +272,7 @@ indexation across all sequence items).
 '''
 
 
-HINT_SIGNS_SEQUENCE: FrozenSetHintSign = (
+HINT_SIGNS_SEQUENCE: FrozenSetHintSigns = (
     _HINT_SIGNS_SEQUENCE_ARGS_1 |
     _HINT_SIGNS_SEQUENCE_ARGS_N
 )
@@ -285,7 +285,7 @@ guaranteed :math:`O(1)` indexation across all sequence items).
 '''
 
 # ....................{ SETS ~ args : container : all      }....................
-HINT_SIGNS_CONTAINER_ARGS_1: FrozenSetHintSign = (
+HINT_SIGNS_CONTAINER_ARGS_1: FrozenSetHintSigns = (
     HINT_SIGNS_QUASIITERABLE |
     HINT_SIGNS_REITERABLE |
     _HINT_SIGNS_SEQUENCE_ARGS_1
@@ -313,7 +313,7 @@ type hint constraining *all* items contained in that container).
 # '''
 
 # ....................{ SETS ~ kind                        }....................
-HINT_SIGNS_GENERIC: FrozenSetHintSign = frozenset((
+HINT_SIGNS_GENERIC: FrozenSetHintSigns = frozenset((
     HintSignPep484585GenericSubbed,
     HintSignPep484585GenericUnsubbed,
 ))
@@ -324,7 +324,7 @@ types, including both subscripted and unsubscripted variants).
 '''
 
 
-HINT_SIGNS_UNION: FrozenSetHintSign = frozenset((
+HINT_SIGNS_UNION: FrozenSetHintSigns = frozenset((
     # ..................{ PEP 484                            }..................
     HintSignOptional,
     HintSignUnion,
@@ -347,7 +347,7 @@ If the active Python interpreter targets:
 '''
 
 # ....................{ SIGNS ~ origin                     }....................
-HINT_SIGNS_ORIGIN_ISINSTANCEABLE: FrozenSetHintSign = frozenset((
+HINT_SIGNS_ORIGIN_ISINSTANCEABLE: FrozenSetHintSigns = frozenset((
     # ..................{ PEP (484|585)                      }..................
     HintSignAbstractSet,
     HintSignAsyncContextManager,
@@ -461,7 +461,7 @@ subscriptable by zero or more child hints.
 '''
 
 # ....................{ SIGNS ~ return                     }....................
-HINT_SIGNS_RETURN_GENERATOR_SYNC: FrozenSetHintSign = frozenset((
+HINT_SIGNS_RETURN_GENERATOR_SYNC: FrozenSetHintSigns = frozenset((
     # ..................{ PEP (484|585)                      }..................
     HintSignGenerator,
     HintSignIterable,
@@ -505,7 +505,7 @@ https://github.com/beartype/beartype/issues/65#issuecomment-954468111
 '''
 
 
-HINT_SIGNS_RETURN_GENERATOR_ASYNC: FrozenSetHintSign = frozenset((
+HINT_SIGNS_RETURN_GENERATOR_ASYNC: FrozenSetHintSigns = frozenset((
     # ..................{ PEP (484|585)                      }..................
     HintSignAsyncGenerator,
     HintSignAsyncIterable,
@@ -523,7 +523,7 @@ See Also
 '''
 
 # ....................{ SIGNS ~ type                       }....................
-HINT_SIGNS_TYPE_MIMIC: FrozenSetHintSign = frozenset((
+HINT_SIGNS_TYPE_MIMIC: FrozenSetHintSigns = frozenset((
     # ..................{ PEP 484                            }..................
     HintSignNewType,
 
@@ -562,7 +562,7 @@ I have no code and I must scream.
 '''
 
 # ....................{ SETS ~ pep : 484                   }....................
-HINT_SIGNS_PEP484_NEVER: FrozenSetHintSign = frozenset((
+HINT_SIGNS_PEP484_NEVER: FrozenSetHintSigns = frozenset((
     # ..................{ NON-PEP                            }..................
     # PEP-noncompliant "typing.Never" type hint singleton has yet to be
     # standardized but is increasingly popular (probably, due to its more
@@ -581,7 +581,7 @@ currently aliases of one other conveying identical semantics).
 '''
 
 # ....................{ SETS ~ pep : 557                   }....................
-HINT_SIGNS_PEP557_DATACLASS_NONFIELDS: FrozenSetHintSign = frozenset((
+HINT_SIGNS_PEP557_DATACLASS_NONFIELDS: FrozenSetHintSigns = frozenset((
     # ..................{ PEP 526                            }..................
     # PEP 526-compliant "typing.ClassVar[...]" type hints, signifying class
     # variables to actually be class variables rather than dataclass fields.
@@ -602,7 +602,7 @@ of those dataclasses).
 '''
 
 # ....................{ SETS ~ pep : 612                   }....................
-HINT_SIGNS_PEP612_CALLABLE_ARGLIST: FrozenSetHintSign = frozenset((
+HINT_SIGNS_PEP612_CALLABLE_ARGLIST: FrozenSetHintSigns = frozenset((
     # ..................{ PEP 612                            }..................
     HintSignConcatenate,
     HintSignParamSpec,
@@ -621,7 +621,7 @@ This set necessarily excludes:
 '''
 
 # ....................{ SETS ~ pep : 646                   }....................
-HINT_SIGNS_PEP646_TUPLE_HINT_CHILD_UNPACKED: FrozenSetHintSign = frozenset((
+HINT_SIGNS_PEP646_TUPLE_HINT_CHILD_UNPACKED: FrozenSetHintSigns = frozenset((
     # ..................{ PEP 646                            }..................
     # Sign ambiguously identifying unpacked child hints.
     HintSignUnpack,
@@ -643,7 +643,7 @@ sequences of child hints into parent tuple hints).
 '''
 
 # ....................{ SETS ~ supported : type            }....................
-HINT_SIGNS_SUPPORTED_TYPE_ISINSTANCEABLE: FrozenSetHintSign = frozenset((
+HINT_SIGNS_SUPPORTED_TYPE_ISINSTANCEABLE: FrozenSetHintSigns = frozenset((
     # ..................{ PEP 484                            }..................
     #FIXME: Ideally, "NamedTuple" subclasses should *NOT* simply be treated as
     #normal isinstanceable types. That's fine for the proper subset of
@@ -669,7 +669,7 @@ piths are instances of those classes).
 '''
 
 # ....................{ SETS ~ supported : shallow         }....................
-_HINT_SIGNS_SUPPORTED_SHALLOW: FrozenSetHintSign = frozenset((
+_HINT_SIGNS_SUPPORTED_SHALLOW: FrozenSetHintSigns = frozenset((
     # ..................{ PEP 484                            }..................
     HintSignTypeVar,
 
@@ -718,7 +718,7 @@ shallow type-checking code).
 '''
 
 # ....................{ SETS ~ supported : deep            }....................
-_HINT_SIGNS_SUPPORTED_DEEP_NONCONTAINER: FrozenSetHintSign = frozenset((
+_HINT_SIGNS_SUPPORTED_DEEP_NONCONTAINER: FrozenSetHintSigns = frozenset((
     # ..................{ PEP 484                            }..................
     # Note that the "NoReturn" type hint is invalid in almost all possible
     # syntactic contexts and thus intentionally omitted here. See the
@@ -773,7 +773,7 @@ annotated by a subscription of that attribute.
 '''
 
 
-HINT_SIGNS_SUPPORTED_DEEP: FrozenSetHintSign = (
+HINT_SIGNS_SUPPORTED_DEEP: FrozenSetHintSigns = (
     HINT_SIGNS_MAPPING |
     HINT_SIGNS_QUASIITERABLE |
     HINT_SIGNS_REITERABLE |
@@ -793,7 +793,7 @@ annotated by a subscription of that attribute.
 '''
 
 # ....................{ SETS ~ supported : all             }....................
-HINT_SIGNS_SUPPORTED: FrozenSetHintSign = frozenset((
+HINT_SIGNS_SUPPORTED: FrozenSetHintSigns = frozenset((
     # Set of all trivially supported signs checkable as isinstanceable types.
     HINT_SIGNS_SUPPORTED_TYPE_ISINSTANCEABLE |
     # Set of all shallowly supported signs originating from a class.

@@ -856,21 +856,6 @@ def make_check_expr(
                     #  "is_hint_parent_pep484585_mapping_key" from being
                     #  inherited. Force that metadata to its default values.
                     #  Trivial.
-                    #FIXME: Actual lastly, we can envision a proliferation of
-                    #wallable booleans resembling both
-                    #"is_hint_parent_pep484585_subclass" and
-                    #"is_hint_parent_pep484585_mapping_key". It would be *FAR*
-                    #more efficient to wall those off inside
-                    #HintSane.permute_sane() by isolating them to a nested
-                    #dataclass which could then be trivially reset. It's *NOT*
-                    #simply efficiency, though; it's also readability. Ergo,
-                    #rather than defining those boolean instance variables
-                    #directly inside the "HintSane" class, it's probably best
-                    #to:
-                    #* Modify the "ParentsHintSane" dataclass to resemble:
-                    #      class _HintSaneParent:
-                    #          is_pep484585_subclass: bool
-                    #          is_pep484585_mapping_key: bool
 
                     # Unignorable sane child key and value hints sanified from
                     # these possibly ignorable insane child key and value hints
