@@ -26,7 +26,10 @@ from beartype._util.cls.pep.clspep3119 import (
 )
 from beartype._util.hint.pep.proposal.pep484585.pep484585args import (
     get_hint_pep484585_arg)
-from beartype._util.hint.pep.utilpepget import get_hint_pep_childs
+from beartype._util.hint.pep.utilpepget import (
+    get_hint_pep_childs,
+    get_hint_pep_origin_type_isinstanceable_or_none,
+)
 from beartype._util.hint.pep.utilpepsign import get_hint_pep_sign_or_none
 
 # ....................{ FACTORIES                          }....................
@@ -119,6 +122,13 @@ def get_hint_pep484585_subclass_hint_child_sanified(
         hint_child = get_hint_pep_childs(hint_child)
     # Else, this child hint is *NOT* a union.
 
+    # Reduce type hints originating from a class (e.g., "typing.List",
+    # "list[int]") to that class, which is all issubclass() can check.
+    if isinstance(hint_child, tuple):
+        hint_child = tuple(map(_get_subclass_superclass, hint_child))
+    else:
+        hint_child = _get_subclass_superclass(hint_child)
+
     # If this child hint is *NOT* an issubclassable object, raise an exception.
     # Note that:
     # * The is_object_issubclassable() tester is faster and thus called before
@@ -150,3 +160,16 @@ def get_hint_pep484585_subclass_hint_child_sanified(
     # ....................{ RETURN                         }....................
     # Return this child hint.
     return hint_child  # pyright: ignore
+
+# ....................{ PRIVATE ~ getters                  }....................
+def _get_subclass_superclass(hint: object) -> object:
+    '''
+    Class originating the passed child hint of a subclass hint if this hint is
+    *not* itself issubclassable and originates from a class *or* this hint as is
+    otherwise (in which case the caller validates this hint).
+    '''
+
+    if is_object_issubclassable(hint, True):  # type: ignore[arg-type]
+        return hint
+
+    return get_hint_pep_origin_type_isinstanceable_or_none(hint) or hint

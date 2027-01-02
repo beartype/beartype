@@ -374,3 +374,40 @@ def test_door_is_bearable_warnings(iter_hints_piths_meta) -> None:
         with hint_pith_meta.warns_warnings_expected():
             is_bearable(
                 hint_pith_meta.pith, hint_meta.hint, conf=hint_meta.conf)
+
+
+def test_door_is_bearable_subclass_alias() -> None:
+    '''
+    Test the :class:`beartype.door.is_bearable` tester function with respect to
+    subclass type hints subscripted by type hints originating from classes.
+    '''
+
+    # ..................{ IMPORTS                            }..................
+    # Defer test-specific imports.
+    from beartype.door import is_bearable
+    from warnings import (
+        catch_warnings,
+        simplefilter,
+    )
+    from typing import (
+        Dict,
+        List,
+        Type,
+        Union,
+    )
+
+    # ....................{ ASSERTS                        }....................
+    # PEP 585 deprecates the "typing" hint factories tested here.
+    with catch_warnings():
+        simplefilter('ignore')
+
+        for hint in (
+            Type[List],
+            Type[List[int]],
+            Type[Union[List, str]],
+            type[list[int]],
+        ):
+            assert is_bearable(list, hint) is True
+            assert is_bearable(int, hint) is False
+
+        assert is_bearable(dict, Type[Union[List, Dict]]) is True
