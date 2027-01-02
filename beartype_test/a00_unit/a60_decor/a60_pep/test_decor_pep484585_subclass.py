@@ -14,6 +14,12 @@ generic and unsubscripted standard-library alias child hints.
 '''
 
 # ....................{ TESTS                              }....................
+from pytest import mark
+
+
+@mark.filterwarnings(
+    'ignore::beartype.roar.BeartypeDecorHintPep585DeprecationWarning'
+)
 def test_decor_pep484585_subclass_generic_alias() -> None:
     '''
     Test :func:`beartype.beartype` and :func:`beartype.door.is_bearable`
